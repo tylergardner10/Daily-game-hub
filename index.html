@@ -903,15 +903,16 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  else if(t.dataset.edit)startEdit(t.dataset.edit);
  else if(t.dataset.del)del(t,t.dataset.del)});
 
-let focusScore=false;
 const SCREENS=['boards','post','games','ranked','stats'];
 function route(){const h=decodeURIComponent(location.hash.slice(1));let scr=SCREENS.includes(h)?h:'boards';detailG='';
  if(h.startsWith('game-')){detailG=h.slice(5);scr='boards'}
  SCREENS.forEach(x=>{$('#s-'+x).hidden=x!==scr});
  document.querySelectorAll('[data-nav]').forEach(a=>a.dataset.nav===scr?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- renderBoard();renderStats();renderRanked();if(scr==='post')renderPick();window.scrollTo(0,0);
- if(scr==='post'&&focusScore){focusScore=false;requestAnimationFrame(()=>{if(matchMedia('(max-width:900px)').matches)$('#picked').scrollIntoView({block:'center'});$('#fScore').focus({preventScroll:true})})}}
+ renderBoard();renderStats();renderRanked();if(scr==='post')renderPick();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
+/* Post from the Games screen: jump to the score box */
+let focusScore=false;
+window.addEventListener('hashchange',()=>{if(!focusScore||location.hash!=='#post')return;focusScore=false;requestAnimationFrame(()=>{if(matchMedia('(max-width:900px)').matches)$('#picked').scrollIntoView({block:'center'});$('#fScore').focus({preventScroll:true})})});
 const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
 $('#back').addEventListener('click',()=>go('boards'));
 $('#today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
