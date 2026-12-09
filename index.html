@@ -186,6 +186,7 @@ td .lnk{color:var(--acc)!important}
 .gempty{background:var(--card);border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);padding:36px 24px;text-align:center;color:var(--mut)}
 .gempty p{margin:0 0 16px}
 @media(max-width:760px){
+.toast{bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 32px);text-align:center;z-index:30}
 #s-games .shd{flex-wrap:nowrap;align-items:center;margin-bottom:16px}
 #s-games .shd h1{font-size:34px}
 #s-games .lede,#gnote{display:none}
@@ -686,7 +687,7 @@ function card(id){const g=G(id),t=today(),inOurs=!!ours[id];
  const today2=inOurs?`<p class="gtoday">${ts.length?`Today’s best <b>${esc(fmt(g,ts[0].value))}</b><span class="xs"> by ${esc(nameOf(ts[0].uid))} · ${ts.length} played</span>`:(hiddenToday?.[id]?'Scores hidden until you post':'Nobody has posted today')}${mine?` · <span class="done">You: ${esc(fmt(g,mine.value))}</span>`:''}</p>`:'';
  return `<article class="gr"><div class="gmain"><div class="gname"><h3>${esc(g.name)}</h3>${badge}${view!=='ours'&&inOurs?'<span class="onlist">On our list</span>':''}</div>
   ${g.blurb?`<p class="gdesc">${esc(g.blurb)}</p>`:''}<p class="gmeta">${g.cat?esc(g.cat)+'<span class="xs"> · ':'<span class="xs">'}${esc(KIND[g.type]||'')}</span></p>${today2}</div>
-  <div class="gacts"><button class="heart" type="button" data-like="${esc(id)}" aria-pressed="${iLike(id)}" aria-label="Favorite ${esc(g.name)}">${HEART}${n?n:''}</button>${url?`<a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener">Play</a>`:''}${inOurs?`<button class="btn" type="button" data-post="${esc(id)}">${mine?'Edit':'Post'}<span class="xs"> score</span></button>`:`<button class="btn" type="button" data-adopt="${esc(id)}">Add</button>`}</div></article>`}
+  <div class="gacts"><button class="heart" type="button" data-like="${esc(id)}" aria-pressed="${iLike(id)}" aria-label="Favorite ${esc(g.name)}">${HEART}${n?n:''}</button>${url?`<a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener">Play</a>`:''}<button class="btn" type="button" data-post="${esc(id)}">${mine?'Edit':'Post'}<span class="xs"> score</span></button></div></article>`}
 
 function renderGames(){const qr=$('#q').value.trim(),q=key(qr);
  const favIds=[...new Set(likes.filter(l=>l.uid===uid).map(l=>l.game))].filter(G);
@@ -701,7 +702,7 @@ function renderGames(){const qr=$('#q').value.trim(),q=key(qr);
  if(gcat!=='all')ids=ids.filter(id=>(G(id).cat||'Other')===gcat);
  const byName=(a,b)=>G(a).name.localeCompare(G(b).name);
  ids.sort(view==='bank'?byName:(a,b)=>(!!ours[b]?.ranked-!!ours[a]?.ranked)||likeCount(b)-likeCount(a)||byName(a,b));
- $('#gnote').textContent=view==='bank'&&!q?'Tap Add to put a game on the group’s list.':'';
+ $('#gnote').textContent=view==='bank'&&!q?'Posting a score for a game puts it on the group’s list.':'';
  const elsewhere=q?allIds().filter(id=>{const g=G(id);return key(g.name+' '+(g.cat||'')+' '+(g.blurb||'')).includes(q)}).length:0;
  if(!ids.length){$("#glist").innerHTML=`<div class="gempty">${q?`<p>No games match “${esc(qr)}”${view!=='bank'?' in '+(view==='ours'?'Our games':'Favorites'):''}.</p>${view!=='bank'&&elsewhere?`<p><button type="button" class="btn ghost" data-goview="bank">See ${elsewhere} in All games</button></p>`:''}<button type="button" class="btn" data-add="${esc(qr)}">Add “${esc(qr)}” as a new game</button>`:view==='favs'?'<p>Tap the heart on any game to keep it here.</p>':'<p>No games yet. Pick some from All games.</p>'}</div>`;fillSelect();return}
  const sec=(title,list)=>`<section class="gsec">${title?`<h2>${esc(title)}<small>${list.length}</small></h2>`:''}${list.map(card).join('')}</section>`;
@@ -899,7 +900,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  else if(t.dataset.rank){const id=t.dataset.rank,v=!ours[id]?.ranked;const next=rankedIds.filter(x=>x!==id).concat(v?[id]:[]);try{if(live)await db.doc('config/main').update({ranked:next});else{rankedIds=next;applyRanked();renderAll(false)}toast(G(id).name+(v?' is now ranked':' is no longer ranked'))}catch(err){toast('Couldn’t change that: '+(err?.message||'no permission'))}}
  else if(t.dataset.like)toggleLike(t.dataset.like);
  else if(t.dataset.adopt){try{await adopt(t.dataset.adopt);toast(G(t.dataset.adopt).name+' added to our games');if(!live)renderAll(false)}catch(err){toast('Couldn’t add that game')}}
- else if(t.dataset.post){const mine=scores.find(s=>s.uid===uid&&s.game===t.dataset.post&&s.date===today());if(mine){focusScore=true;startEdit(mine.id)}else{resetForm();$('#fGame').value=t.dataset.post;syncScoreField();focusScore=true;go('post')}}
+ else if(t.dataset.post){if(!ours[t.dataset.post]){try{await adopt(t.dataset.post);if(!live)renderAll(false);toast(G(t.dataset.post).name+' added to our games')}catch(err){toast('Couldn’t add that game');return}}const mine=scores.find(s=>s.uid===uid&&s.game===t.dataset.post&&s.date===today());if(mine){focusScore=true;startEdit(mine.id)}else{resetForm();$('#fGame').value=t.dataset.post;syncScoreField();focusScore=true;go('post')}}
  else if(t.dataset.edit)startEdit(t.dataset.edit);
  else if(t.dataset.del)del(t,t.dataset.del)});
 
