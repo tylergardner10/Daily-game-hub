@@ -148,6 +148,57 @@ td .lnk{color:var(--acc)!important}
 .shelf .row2{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
 .shelf .row2>.g{flex:0 0 250px;scroll-snap-align:start}
 @media(max-width:600px){.pod .pv{font-size:20px}.pod.p1 .blk{height:110px}.pod.p2 .blk{height:80px}.pod.p3 .blk{height:60px}.lbt .hide-s{display:none}}
+/* Games screen: one easy list, search and category chips */
+.addg{display:inline-flex;align-items:center;gap:8px}
+.addg svg,.qwrap svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;flex:none}
+.gbar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-bottom:16px}
+.seg{display:flex;gap:4px;background:var(--card);border-radius:14px;padding:4px;box-shadow:inset 0 0 0 1px var(--line);margin:0!important}
+.seg button{border:0!important;border-radius:10px!important;padding:8px 16px!important;font:700 15px var(--fd)!important;color:var(--mut)!important;background:transparent;min-height:44px;cursor:pointer;white-space:nowrap}
+.seg button small{font:600 12px var(--ft);margin-left:7px;opacity:.75}
+.seg button[aria-pressed=true]{background:var(--acc)!important;color:var(--accInk)!important}
+.qwrap{position:relative;flex:1;min-width:220px;max-width:420px;margin-left:auto}
+.qwrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}
+.qwrap input{padding-left:42px;min-height:48px;border-radius:12px;background:var(--card)}
+.cchips{display:flex;flex-wrap:wrap;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:6px;scrollbar-width:none}
+.cchips::-webkit-scrollbar{display:none}
+.cchips button{flex:none;background:transparent;color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;font:600 14px var(--fd);min-height:40px;cursor:pointer;white-space:nowrap}
+.cchips button small{color:var(--mut);margin-left:6px;font-weight:500}
+.cchips button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.cchips button[aria-pressed=true] small{color:inherit}
+#gnote{margin:0 0 14px}
+#gnote:empty{display:none}
+.gsec{background:var(--card);border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;margin-bottom:24px}
+.gsec>h2{display:flex;align-items:baseline;gap:10px;margin:0;padding:16px 24px 14px;font-size:20px;border-bottom:1px solid var(--line)}
+.gsec>h2 small{font:500 14px var(--ft);color:var(--mut)}
+.gr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 24px;align-items:center;padding:18px 24px}
+.gr+.gr{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.gname{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.gname h3{margin:0;font:800 21px/1.15 var(--fd)}
+.gdesc{margin:3px 0 0;color:var(--ink);opacity:.85;font-size:15px}
+.gmeta{margin:4px 0 0;color:var(--mut);font-size:13px}
+.gtoday{margin:8px 0 0;font-size:14px;color:var(--mut)}
+.gtoday b{color:var(--ink);font-variant-numeric:tabular-nums}
+.gtoday .done{margin-left:2px}
+.onlist{font:700 12px var(--ft);color:#5fd49a;border:1px solid color-mix(in srgb,#5fd49a 50%,transparent);border-radius:6px;padding:1px 7px}
+.gr .gacts{display:flex;align-items:center;gap:8px}
+.gr .gacts .btn{min-width:96px;text-align:center;justify-content:center;text-decoration:none;display:inline-flex;align-items:center}
+.gr .heart{margin:0;min-width:44px;justify-content:center}
+.gempty{background:var(--card);border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);padding:36px 24px;text-align:center;color:var(--mut)}
+.gempty p{margin:0 0 16px}
+@media(max-width:760px){
+#s-games .shd{flex-wrap:nowrap;align-items:center;margin-bottom:18px}
+#s-games .lede{display:none}
+.addg{padding:8px 14px;font-size:15px}
+.cchips{flex-wrap:nowrap;margin-inline:calc(-1*max(5vw,16px));padding-inline:max(5vw,16px)}
+.gbar{gap:12px}
+.seg{width:100%}.seg button{flex:1;padding:8px 6px!important}
+.seg button small{display:none}
+.qwrap{max-width:none;min-width:0;width:100%;margin:0}
+.gsec{border-radius:16px;margin-bottom:18px}
+.gsec>h2{padding:14px 16px 12px}
+.gr{grid-template-columns:minmax(0,1fr);padding:16px}
+.gr .gacts .btn{flex:1;min-width:0}
+}
 /* App shell: separate screens, roomy spacing */
 .app{min-height:100vh}
 .nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:28px;padding:12px max(5vw,16px)}
@@ -376,14 +427,18 @@ label{margin:18px 0 6px}
 
  <section class="screen" id="s-games" hidden>
   <header class="shd"><div><h1>Games</h1><p class="lede">The games your group plays, your favorites, and a bank of daily games to discover.</p></div>
-   <input id="q" type="search" placeholder="Search games" aria-label="Search games"></header>
-  <div class="ftabs" role="group" aria-label="Which games">
-   <button data-v="ours" aria-pressed="true">Our games</button>
-   <button data-v="favs" aria-pressed="false">My favorites</button>
-   <button data-v="bank" aria-pressed="false">Game bank</button>
+   <button type="button" class="btn ghost addg" data-add=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a game</button></header>
+  <div class="gbar">
+   <div class="ftabs seg" role="group" aria-label="Which games">
+    <button type="button" data-v="ours" aria-pressed="true">Our games<small id="nOurs"></small></button>
+    <button type="button" data-v="favs" aria-pressed="false">Favorites<small id="nFavs"></small></button>
+    <button type="button" data-v="bank" aria-pressed="false">All games<small id="nBank"></small></button>
+   </div>
+   <div class="qwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off"></div>
   </div>
+  <div class="cchips" id="cchips" role="group" aria-label="Category"></div>
   <p class="hint" id="gnote"></p>
-  <div class="games" id="games"></div>
+  <div id="glist"></div>
  </section>
 
  <section class="screen" id="s-ranked" hidden>
@@ -646,24 +701,36 @@ const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-
 const likeCount=id=>likes.filter(l=>l.game===id).length;
 const iLike=id=>likes.some(l=>l.game===id&&l.uid===uid);
 
+let gcat='all';
 function card(id){const g=G(id),t=today(),inOurs=!!ours[id];
  const ts=scores.filter(s=>s.date===t&&s.game===id).sort((a,b)=>better(g,a.value,b.value));
  const mine=ts.find(s=>s.uid===uid);const url=/^https:\/\//.test(g.url||'')?g.url:'';const n=likeCount(id);
- return `<div class="g"><div class="top3"><h3>${esc(g.name)}</h3>${inOurs&&ours[id].ranked&&!isOwner?'<span class="rk-badge">Ranked</span>':''}${inOurs&&isOwner?`<button type="button" class="rtog" data-rank="${esc(id)}" aria-pressed="${!!ours[id].ranked}">Ranked</button>`:''}<button class="heart" type="button" data-like="${esc(id)}" aria-pressed="${iLike(id)}" aria-label="Favorite ${esc(g.name)}">${HEART}${n?n:''}</button></div>
-  <div class="kind">${g.cat?esc(g.cat)+' · ':''}${esc(KIND[g.type]||'')}${g.blurb?'. '+esc(g.blurb):''}</div>
-  ${inOurs||ts.length?`<div class="best">${ts.length?`Today’s best: <b>${esc(fmt(g,ts[0].value))}</b> by ${esc(nameOf(ts[0].uid))} · ${ts.length} played`:'Nobody has posted today'}</div>
-  <div class="mine">${mine?`<span class="done">You: ${esc(fmt(g,mine.value))}</span>`:'You haven’t posted today'}</div>`:''}
-  <div class="gacts">${url?`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Play</a>`:''}${inOurs?`<button class="btn ghost" type="button" data-post="${esc(id)}">${mine?'Edit score':'Post score'}</button>`:`<button class="btn ghost" type="button" data-adopt="${esc(id)}">Add to our games</button>`}</div></div>`}
+ const badge=inOurs&&isOwner?`<button type="button" class="rtog" data-rank="${esc(id)}" aria-pressed="${!!ours[id].ranked}">Ranked</button>`:inOurs&&ours[id].ranked?'<span class="rk-badge">Ranked</span>':'';
+ const today2=inOurs?`<p class="gtoday">${ts.length?`Today’s best <b>${esc(fmt(g,ts[0].value))}</b> by ${esc(nameOf(ts[0].uid))} · ${ts.length} played`:(hiddenToday?.[id]?'Scores hidden until you post':'Nobody has posted today')}${mine?` · <span class="done">You: ${esc(fmt(g,mine.value))}</span>`:''}</p>`:'';
+ return `<article class="gr"><div class="gmain"><div class="gname"><h3>${esc(g.name)}</h3>${badge}${view!=='ours'&&inOurs?'<span class="onlist">On our list</span>':''}</div>
+  ${g.blurb?`<p class="gdesc">${esc(g.blurb)}</p>`:''}<p class="gmeta">${g.cat?esc(g.cat)+' · ':''}${esc(KIND[g.type]||'')}</p>${today2}</div>
+  <div class="gacts"><button class="heart" type="button" data-like="${esc(id)}" aria-pressed="${iLike(id)}" aria-label="Favorite ${esc(g.name)}">${HEART}${n?n:''}</button>${url?`<a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener">Play</a>`:''}${inOurs?`<button class="btn" type="button" data-post="${esc(id)}">${mine?'Edit score':'Post score'}</button>`:`<button class="btn" type="button" data-adopt="${esc(id)}">Add</button>`}</div></article>`}
 
-function renderGames(){const q=key($('#q').value);
- let ids=view==='ours'?Object.keys(ours):view==='favs'?[...new Set(likes.filter(l=>l.uid===uid).map(l=>l.game))].filter(G):allIds();
+function renderGames(){const qr=$('#q').value.trim(),q=key(qr);
+ const favIds=[...new Set(likes.filter(l=>l.uid===uid).map(l=>l.game))].filter(G);
+ $('#nOurs').textContent=Object.keys(ours).length;$('#nFavs').textContent=favIds.length||'';$('#nBank').textContent=allIds().length;
+ let ids=view==='ours'?Object.keys(ours):view==='favs'?favIds:allIds();
  if(q)ids=ids.filter(id=>{const g=G(id);return key(g.name+' '+(g.cat||'')+' '+(g.blurb||'')).includes(q)});
- ids.sort((a,b)=>view==='bank'?(G(a).cat||'').localeCompare(G(b).cat||'')||G(a).name.localeCompare(G(b).name):likeCount(b)-likeCount(a)||G(a).name.localeCompare(G(b).name));
- $('#gnote').textContent=view==='bank'?ids.length+' games. Tap “Add to our games” to put one on the group’s list.':view==='favs'&&!ids.length?'Tap the heart on any game to keep it here.':'';
- const addCard=view!=='favs'?`<div class="g add"><h3>Found a new one?</h3><div class="kind">Not in the bank? Add any daily game so the group can play and score it.</div><div class="gacts"><button class="btn" type="button" id="addBtn">Add a game</button></div></div>`:'';
- if(view==='bank'&&!q){const by={};ids.forEach(id=>(by[G(id).cat||'Other']??=[]).push(id));
-  $('#games').innerHTML=Object.keys(by).sort().map(c=>`<div class="shelf"><h3 class="sh">${esc(c)}<small>${by[c].length}</small></h3><div class="row2">${by[c].map(card).join('')}</div></div>`).join('')+(addCard?'<div class="shelf"><div class="row2">'+addCard+'</div></div>':'');fillSelect();return}
- $('#games').innerHTML=ids.map(card).join('')+(view!=='favs'?`<div class="g add"><h3>Found a new one?</h3><div class="kind">Not in the bank? Add any daily game so the group can play and score it.</div><div class="gacts"><button class="btn" type="button" id="addBtn">Add a game</button></div></div>`:'');
+ const cats={};ids.forEach(id=>{const c=G(id).cat||'Other';cats[c]=(cats[c]||0)+1});
+ if(gcat!=='all'&&!cats[gcat])gcat='all';
+ const cl=Object.keys(cats).sort();
+ $('#cchips').hidden=cl.length<2;
+ $('#cchips').innerHTML=[['all','All',ids.length],...cl.map(c=>[c,c,cats[c]])].map(([v,l,n])=>`<button type="button" data-cat="${esc(v)}" aria-pressed="${gcat===v}">${esc(l)}<small>${n}</small></button>`).join('');
+ if(gcat!=='all')ids=ids.filter(id=>(G(id).cat||'Other')===gcat);
+ const byName=(a,b)=>G(a).name.localeCompare(G(b).name);
+ ids.sort(view==='bank'?byName:(a,b)=>(!!ours[b]?.ranked-!!ours[a]?.ranked)||likeCount(b)-likeCount(a)||byName(a,b));
+ $('#gnote').textContent=view==='bank'&&!q?'Tap Add to put a game on the group’s list.':'';
+ const elsewhere=q?allIds().filter(id=>{const g=G(id);return key(g.name+' '+(g.cat||'')+' '+(g.blurb||'')).includes(q)}).length:0;
+ if(!ids.length){$("#glist").innerHTML=`<div class="gempty">${q?`<p>No games match “${esc(qr)}”${view!=='bank'?' in '+(view==='ours'?'Our games':'Favorites'):''}.</p>${view!=='bank'&&elsewhere?`<p><button type="button" class="btn ghost" data-goview="bank">See ${elsewhere} in All games</button></p>`:''}<button type="button" class="btn" data-add="${esc(qr)}">Add “${esc(qr)}” as a new game</button>`:view==='favs'?'<p>Tap the heart on any game to keep it here.</p>':'<p>No games yet. Pick some from All games.</p>'}</div>`;fillSelect();return}
+ const sec=(title,list)=>`<section class="gsec">${title?`<h2>${esc(title)}<small>${list.length}</small></h2>`:''}${list.map(card).join('')}</section>`;
+ if(view==='bank'&&gcat==='all'&&!q){const by={};ids.forEach(id=>(by[G(id).cat||'Other']??=[]).push(id));
+  $("#glist").innerHTML=Object.keys(by).sort().map(c=>sec(c,by[c])).join('')}
+ else $("#glist").innerHTML=sec('',ids);
  fillSelect()}
 
 /* Stats per game */
@@ -871,7 +938,7 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on
 
 /* Events */
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{period=b.dataset.p;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p===period));renderBoard();renderRanked()}));
-document.querySelectorAll('.ftabs button').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.v;document.querySelectorAll('.ftabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderGames()}));
+document.querySelectorAll('.ftabs button').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.v;gcat='all';document.querySelectorAll('.ftabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderGames()}));
 $('#q').addEventListener('input',renderGames);
 $('#paste').addEventListener('input',onPaste);
 $('#fGame').addEventListener('change',()=>{syncScoreField();if($('#paste').value.trim())onPaste()});
@@ -881,7 +948,9 @@ $('#cancel').addEventListener('click',resetForm);
 $('#addForm').addEventListener('submit',addGame);
 $('#aCancel').addEventListener('click',()=>$('#addDlg').close());
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
- if(t.id==='addBtn'){$('#addDlg').showModal();$('#aName').focus()}
+ if(t.dataset.add!==undefined){$('#addForm').reset();$('#aName').value=t.dataset.add;$('#addDlg').showModal();$('#aName').focus()}
+ else if(t.dataset.cat){gcat=t.dataset.cat;renderGames()}
+ else if(t.dataset.goview)document.querySelector('.ftabs [data-v='+t.dataset.goview+']').click();
  else if(t.dataset.bg){boardG=t.dataset.bg;renderBoard()}
  else if(t.dataset.bgo)go('game-'+t.dataset.bgo);
  else if(t.dataset.pick){$('#fGame').value=t.dataset.pick;$('#fScore').value='';$('#fFail').checked=false;syncScoreField();if(matchMedia('(max-width:900px)').matches)$('#picked').scrollIntoView({block:'center'});$('#fScore').focus({preventScroll:true})}
