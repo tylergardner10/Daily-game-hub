@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/config/main)
+        && get(/databases/$(database)/documents/config/main).data.owner == request.auth.uid;
+    }
+
+    // The group's game list: anyone signed in can add a game; only the admin can change or remove one.
+    match /games/{gameId} {
+      allow read: if signedIn();
+      allow create: if signedIn();
+      allow update, delete: if isAdmin();
+    }
+
+    // Each player's profile (name, favorite games): only that player can write it.
+    match /players/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Scores: everyone signed in can read; only the player can add, change or delete their own.
+    match /scores/{uid}/e/{entryId} {
+      allow read: if signedIn();
+      allow delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.value is number
+        && request.resource.data.game is string
+        && request.resource.data.date is string;
+    }
+
+    // Hub settings (admin and ranked games): the first person to claim it becomes admin; after that only the admin can change it.
+    match /config/main {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid;
+      allow update: if isAdmin() && request.resource.data.owner == resource.data.owner;
+    }
+  }
+}

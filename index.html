@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en" data-shell="side">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Games Hub</title>
+<meta name="description" content="A shared hub where a group of friends lists the daily puzzle games they play, adds new ones they find, and posts their scores each day. Paste a game's share text and the score is read for you, or type it in by hand. Each game has its own leaderboard ranking friends by today's score or their average over a week, month or all time, plus per-game stats, a bank of daily games and favorites, styled like a bright dark arcade-style scoreboard in charcoal and light orange, split into screens for leaderboards, posting a score, games, a ranked points race and stats, with sidebar navigation and ranked lists for each game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a friendly game night with friends
+   IDEA a stadium scoreboard at night: a dark screen of ranked players per game
+   PICTURE the per-game leaderboard with big rank numerals, light orange for the leader
+   COLOUR charcoal ground and header, slate panels, light orange accent for leaders, buttons and active tabs
+   TYPE Barlow 700-800 for titles, numerals and buttons (crisp, sporty); Inter for text
+   LAYOUT an app with four screens; top tabs or sidebar on laptop, bottom tab bar on phone; generous spacing */
+:root{color-scheme:dark;--bg:#0e1116;--ink:#f2f4f7;--mut:#9aa3b2;--line:#252b36;--card:#161b23;--band:#1b2230;--bandInk:#fff;--board:#161b23;--acc:#ffa552;--accInk:#1a1206;--pri:#ffa552;--priInk:#1a1206;--tabOn:#ffa552;--tabOnInk:#1a1206;--coral:#ff6b4a;--fd:Barlow,"Arial Narrow",system-ui,sans-serif;--ft:Inter,system-ui,sans-serif}
+:root,:root[data-theme=light]{color-scheme:dark}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--ft);overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(22px,3vw,44px);padding-inline:max(5vw,16px)}
+.top{background:var(--band);color:var(--bandInk);border-bottom:1px solid var(--line)}
+h1{font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0}
+h2{font-weight:800;font-size:24px;line-height:1.1;letter-spacing:-.01em;margin:0 0 14px}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px;margin-bottom:22px}
+.date{opacity:.85;margin-top:6px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{background:transparent;color:var(--bandInk);border:2px solid color-mix(in srgb,var(--bandInk) 40%,transparent);border-radius:999px;padding:8px 16px;font:600 15px var(--fd);min-height:44px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--tabOn);border-color:var(--tabOn);color:var(--tabOnInk)}
+.first{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:22px;align-items:start}
+.board{background:var(--board);color:var(--ink);border-radius:22px;padding:12px 14px 14px;box-shadow:inset 0 0 0 1px var(--line)}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 12px;margin-top:8px;border-radius:14px;background:rgba(255,255,255,.06)}
+.row.lead{background:color-mix(in srgb,var(--acc) 12%,transparent);box-shadow:inset 0 0 0 2px var(--acc)}
+.rk{font:800 34px/1 var(--fd);text-align:center;color:rgba(255,255,255,.55)}
+.row.lead .rk{color:var(--acc)}
+.nm{font-weight:700;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.you{font:700 12px var(--ft);background:var(--acc);color:var(--accInk);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.14);margin:6px 0 4px}
+.bar i{display:block;height:100%;border-radius:5px;background:rgba(255,255,255,.75)}
+.row.lead .bar i{background:var(--acc)}
+.sub{font-size:13px;opacity:.8}
+.pts{font:800 30px/1 var(--fd);text-align:right;white-space:nowrap}
+.pts small{display:block;font:600 13px var(--ft);opacity:.75}
+.empty{padding:28px 8px;text-align:center;opacity:.85}
+.rule{font-size:13px;opacity:.85;margin:12px 2px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:6px;scrollbar-width:thin}
+.chips button{flex:none;background:color-mix(in srgb,var(--bandInk) 12%,transparent);color:var(--bandInk);border:0;border-radius:10px;padding:10px 14px;font:700 15px var(--fd);min-height:44px;cursor:pointer;white-space:nowrap}
+.chips button small{font-weight:500;opacity:.75;margin-left:6px}
+.chips button[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 4px 4px;flex-wrap:wrap}
+.bhead b{font:800 22px/1.1 var(--fd)}
+.bhead span{font-size:14px;opacity:.8}
+.slip{background:var(--card);color:var(--ink);border-radius:22px;padding:20px;box-shadow:inset 0 0 0 1px var(--line)}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,select,textarea{width:100%;font:16px var(--ft);color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{min-height:96px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btn{background:var(--pri);color:var(--priInk);border:0;border-radius:12px;box-shadow:0 3px 0 rgba(0,0,0,.25);padding:10px 18px;font:700 16px var(--fd);min-height:44px;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.hint{font-size:13px;color:var(--mut);margin-top:6px;min-height:1.2em}
+.hint.ok{color:#5fd49a}
+.hint.bad{color:var(--coral)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chk{display:flex;align-items:center;gap:8px;font-weight:500}
+.chk input{width:20px;min-height:20px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.g{background:var(--card);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 0 0 1px var(--line)}
+.g h3{margin:0;font:800 20px/1.15 var(--fd)}
+.g .kind{font-size:13px;color:var(--mut)}
+.g .best{font-size:14px}
+.g .best b{font-variant-numeric:tabular-nums}
+.g .mine{font-size:14px}
+.g .gacts{display:flex;gap:8px;margin-top:auto;padding-top:8px;flex-wrap:wrap}
+.g a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.g.add{background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
+.ghead{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:6px}
+.ghead h2{margin:0 auto 0 0}
+.ghead input{width:220px}
+.ftabs{display:flex;gap:6px;flex-wrap:wrap}
+.ftabs button{background:transparent;color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font:600 15px var(--fd);min-height:44px;cursor:pointer}
+.ftabs button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--priInk)}
+.heart{background:none;border:0;cursor:pointer;font:600 15px var(--fd);color:var(--mut);min-height:44px;padding:0 6px;display:inline-flex;align-items:center;gap:4px;margin-left:auto}
+.heart svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+.heart[aria-pressed=true]{color:var(--coral)}
+.heart[aria-pressed=true] svg{fill:currentColor}
+.g .top3{display:flex;align-items:start;gap:8px}
+.g .top3 h3{flex:1}
+.cat{font-size:12px;font-weight:600;color:var(--mut);background:var(--bg);border-radius:6px;padding:2px 8px;align-self:start}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px;margin:14px 0}
+.stat{background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 0 0 1px var(--line)}
+.stat b{display:block;font:800 clamp(26px,4vw,34px)/1.1 var(--fd);white-space:nowrap}
+.stat span{font-size:14px;color:var(--mut)}
+.stat.hi{background:var(--acc);color:var(--accInk);box-shadow:none}
+.stat.hi span{color:var(--accInk);opacity:.8}
+td .who{color:var(--mut);font-size:13px}
+.done{color:#5fd49a;font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:13px}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td .lnk{background:none;border:0;color:var(--pri);font:700 14px var(--ft);cursor:pointer;padding:4px 6px;min-height:32px}
+td .lnk{color:var(--acc)!important}
+.banner{background:var(--acc);color:var(--accInk);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.raw{font-size:13px;color:var(--mut);white-space:pre-wrap;max-height:3.2em;overflow:hidden}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}.bar i{transition:none}}
+.bar i{transition:width .5s ease}
+
+/* Leaderboard: podium */
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:10px;padding:10px 4px 0}
+.pod{text-align:center}
+.pod .pn{font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .pv{font:800 26px/1.1 var(--fd);margin:2px 0 6px}
+.pod .blk{border-radius:12px 12px 0 0;background:color-mix(in srgb,var(--ink) 10%,transparent);display:flex;align-items:start;justify-content:center;padding-top:10px;font:800 40px/1 var(--fd);color:var(--mut)}
+.pod.p1 .blk{background:var(--acc);color:var(--accInk);height:150px}
+.pod.p2 .blk{height:110px}
+.pod.p3 .blk{height:80px}
+.pod.empty .blk{opacity:.35}
+/* Leaderboard: table */
+.lbt{width:100%;font-size:15px}
+.lbt th{color:var(--mut)}
+.lbt td,.lbt th{border-bottom:1px solid var(--line);padding:10px 8px}
+.lbt tr.lead td{color:var(--acc);font-weight:700}
+.lbt .rkc{font:800 20px var(--fd);width:2.2em}
+/* Leaderboard: all games */
+.allg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;padding-top:6px}
+.mini{background:color-mix(in srgb,var(--ink) 5%,transparent);border-radius:14px;padding:12px 14px;cursor:pointer;border:0;color:var(--ink);text-align:left;font:inherit}
+.mini h4{margin:0 0 6px;font:800 18px var(--fd)}
+.mini ol{margin:0;padding:0;list-style:none}
+.mini li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:15px}
+.mini li:first-child{color:var(--acc);font-weight:700}
+.mini li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.mini .none{color:var(--mut);font-size:14px}
+/* Games: shelves */
+.shelf{margin-bottom:22px}
+.shelf h3.sh{font:800 20px var(--fd);margin:0 0 10px;display:flex;gap:8px;align-items:baseline}
+.shelf h3.sh small{font:500 14px var(--ft);color:var(--mut)}
+.shelf .row2{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
+.shelf .row2>.g{flex:0 0 250px;scroll-snap-align:start}
+@media(max-width:600px){.pod .pv{font-size:20px}.pod.p1 .blk{height:110px}.pod.p2 .blk{height:80px}.pod.p3 .blk{height:60px}.lbt .hide-s{display:none}}
+/* App shell: separate screens, roomy spacing */
+.app{min-height:100vh}
+.nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:28px;padding:12px max(5vw,16px)}
+.brand{display:flex;flex-direction:column;line-height:1.1}
+.brand b{font:800 22px var(--fd);letter-spacing:-.01em}
+.brand small{color:var(--mut);font-size:13px;margin-top:3px}
+.links{display:flex;gap:4px;flex:1}
+.links a{display:flex;align-items:center;gap:8px;color:var(--mut);text-decoration:none;font:700 16px var(--fd);padding:10px 14px;border-radius:12px;min-height:44px}
+.links a:hover{color:var(--ink);background:var(--card)}
+.links a[aria-current=page]{color:var(--ink);background:var(--card);box-shadow:inset 0 -3px 0 var(--acc)}
+.links a.cta{color:var(--acc)}
+.links svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.shellpick{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.shellpick button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font:600 13px var(--fd);min-height:32px;cursor:pointer}
+.shellpick button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.main{max-width:1080px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px) 120px}
+.screen>h2,#gstats>h2{margin:48px 0 18px;font-size:26px}
+.shd{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:20px 32px;margin-bottom:32px}
+.shd h1{font-size:clamp(36px,6vw,56px)}
+.lede{color:var(--mut);font-size:17px;margin:10px 0 0;max-width:56ch}
+.shd input[type=search]{width:260px}
+.back{background:none;border:0;color:var(--acc);font:700 15px var(--fd);padding:0 0 10px;cursor:pointer;min-height:36px}
+.tabs button{border-color:var(--line);color:var(--ink)}
+.board{padding:20px 22px 24px;border-radius:24px}
+.row{padding:16px 18px;margin-top:12px}
+.allg{gap:18px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.mini{padding:20px 22px;border-radius:18px;transition:transform .15s}
+.mini:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.mini{display:flex;flex-direction:column;justify-content:flex-start}
+.mini .go{margin-top:auto;padding-top:12px}
+.mini h4{font-size:22px;margin-bottom:12px}
+.mini li{padding:6px 0;font-size:16px}
+.mini .go{display:block;margin-top:12px;color:var(--mut);font-size:13px}
+.podium{gap:16px;padding-top:24px;margin-bottom:8px}
+.stats{gap:16px;margin:0 0 22px}
+.stat{padding:20px 22px;border-radius:18px}
+.games{gap:18px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.g{padding:22px;gap:10px;border-radius:20px}
+.ftabs{margin-bottom:12px}
+#gnote{margin:0 0 18px}
+table{font-size:16px}
+th,td{padding:14px 10px}
+.postgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px;align-items:start}
+.step h2{font-size:22px;margin:0 0 18px}
+.panel{background:var(--card);border-radius:24px;padding:28px;box-shadow:inset 0 0 0 1px var(--line);position:sticky;top:96px}
+.gpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.gpick button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;padding:18px 14px;font:800 18px var(--fd);min-height:84px;cursor:pointer;text-align:left}
+.gpick button small{display:block;font:500 13px var(--ft);color:var(--mut);margin-top:4px}
+.gpick button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card));box-shadow:0 0 0 1px var(--acc)}
+.gpick button.done small{color:#5fd49a}
+.more{font-weight:500;color:var(--mut);margin-top:22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.more select{width:auto;flex:1;min-width:180px}
+.pickedname{font:800 28px/1.1 var(--fd);color:var(--acc);margin:-6px 0 6px}
+.stepper{display:flex;gap:10px}
+.stepper input{flex:1;font:800 30px var(--fd);text-align:center;min-height:64px}
+.stp{width:64px;flex:none;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;font:700 28px var(--fd);cursor:pointer}
+.btn.big{width:100%;min-height:56px;font-size:19px}
+.acts{margin-top:18px}
+.or{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:14px;margin:28px 0 12px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+#paste{min-height:110px;background:var(--bg)}
+label{margin:18px 0 6px}
+.lists{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px;align-items:start}
+.lst{background:var(--card);border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.lsth{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:none;border:0;color:var(--ink);padding:18px 22px 14px;cursor:pointer;border-bottom:1px solid var(--line)}
+.lsth b{font:800 22px var(--fd)}
+.lsth span{font-size:13px;color:var(--mut)}
+.lsth:hover b{color:var(--acc)}
+.lst ol{list-style:none;margin:0;padding:6px 0}
+.lst li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 22px;font-size:16px}
+.lst li+li{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.lst li.lead{color:var(--acc);font-weight:700}
+.lr{font:800 20px var(--fd);color:var(--mut)}
+.lst li.lead .lr{color:var(--acc)}
+.ln{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv{font:800 18px var(--fd);white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.lists{grid-template-columns:minmax(0,1fr)}.lst li{padding:10px 16px}.lsth{padding:16px}}
+.hid{margin:0;padding:12px 22px;background:color-mix(in srgb,var(--acc) 10%,transparent);color:var(--acc);font-size:14px;font-weight:600}
+.board .hid{border-radius:12px;margin-top:10px}
+.rkgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;align-items:start}
+.rkside h2{font-size:20px;margin:0 0 12px}
+.rkside h2+div{margin-bottom:32px}
+.rgl{display:flex;flex-wrap:wrap;gap:8px}
+.rgl span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:700 14px var(--fd)}
+.aw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.aw b{font:800 17px var(--fd)}
+.aw .m{color:var(--mut);font-size:13px;grid-column:1/-1}
+.aw .p{color:var(--acc);font-weight:700;white-space:nowrap}
+.rk-badge{font:700 12px var(--ft);color:var(--accInk);background:var(--acc);border-radius:6px;padding:2px 7px;align-self:center}
+.rtog{background:transparent;color:var(--mut);border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font:700 13px var(--fd);min-height:36px;cursor:pointer}
+.rtog[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+@media(max-width:900px){.rkgrid{grid-template-columns:minmax(0,1fr)}}
+.gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px}
+.gbox{max-width:440px;text-align:center}
+.gbox h1{font-size:clamp(40px,8vw,60px);margin-bottom:12px}
+.gbox p{color:var(--mut);font-size:17px;margin:0 0 28px}
+.acct{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut)}
+.acct input{min-height:38px;padding:6px 10px;font-size:15px;background:var(--bg)}
+.acct button{background:none;border:0;color:var(--mut);text-align:left;padding:4px 0;cursor:pointer;font:600 13px var(--ft)}
+.acct button:hover{color:var(--ink)}
+.claim{background:var(--card);border:1.5px solid var(--acc);border-radius:16px;padding:18px 20px;margin-bottom:24px}
+.claim p{margin:0 0 12px}
+@media(max-width:760px){.acct{display:none!important}}
+/* Style B: sidebar navigation */
+:root[data-shell=side] .app{display:grid;grid-template-columns:260px minmax(0,1fr)}
+:root[data-shell=side] .nav{position:sticky;top:0;height:100vh;flex-direction:column;align-items:stretch;gap:32px;padding:28px 18px;border-bottom:0;border-right:1px solid var(--line);background:var(--card);backdrop-filter:none}
+:root[data-shell=side] .links{flex-direction:column;flex:1;gap:6px}
+:root[data-shell=side] .links a{padding:14px 16px;font-size:17px}
+:root[data-shell=side] .links a[aria-current=page]{background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:inset 3px 0 0 var(--acc)}
+:root[data-shell=side] .brand b{font-size:26px}
+:root[data-shell=side] .shellpick{flex-wrap:wrap}
+:root[data-shell=side] .main{max-width:1180px;margin:0}
+:root[data-shell=side] .panel{top:32px}
+@media(max-width:1000px){.shellpick span{display:none}}
+@media(max-width:900px){.postgrid{grid-template-columns:minmax(0,1fr)}.panel{position:static}:root[data-shell=side] .app{display:block}}
+/* Phones: tab bar at the bottom whatever the style */
+@media(max-width:760px){
+.nav,:root[data-shell=side] .nav{position:sticky;top:0;height:auto;flex-direction:row;align-items:center;justify-content:space-between;padding:12px 16px;border-right:0;border-bottom:1px solid var(--line);background:var(--bg)}
+.links,:root[data-shell=side] .links{position:fixed;left:0;right:0;bottom:0;z-index:20;flex-direction:row;justify-content:space-around;gap:0;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+.links a,:root[data-shell=side] .links a{flex-direction:column;gap:3px;font-size:12px;padding:6px 4px;flex:1;text-align:center;box-shadow:none!important;background:none!important}
+.links a[aria-current=page]{color:var(--acc)}
+.shellpick{display:none}
+.main{padding-top:24px}
+.shd{margin-bottom:22px}
+.board{padding:14px 12px 16px}
+.panel{padding:20px}
+}
+@media(max-width:900px){.first{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.rk{font-size:26px}.row{grid-template-columns:36px minmax(0,1fr) auto;gap:8px}.pts{font-size:24px}.two{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="gate" id="gate" hidden>
+ <div class="gbox">
+  <h1>Daily Games Hub</h1>
+  <p>Post your daily game scores and see how you stack up against your friends.</p>
+  <button type="button" class="btn big" id="signIn">Sign in with Google</button>
+  <p class="hint" id="gateMsg"></p>
+ </div>
+</div>
+<div class="app">
+<nav class="nav" aria-label="Main">
+ <div class="brand"><b>Daily Games Hub</b><small id="today"></small></div>
+ <div class="acct" id="acct" hidden><span>Signed in as</span><input id="myName" aria-label="Your name shown to friends" maxlength="30"><button type="button" id="signOut">Sign out</button></div>
+ <div class="links">
+  <a href="#boards" data-nav="boards"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Leaderboards</span></a>
+  <a href="#post" data-nav="post" class="cta"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Post a score</span></a>
+  <a href="#games" data-nav="games"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Games</span></a>
+  <a href="#ranked" data-nav="ranked"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg><span>Ranked</span></a>
+  <a href="#stats" data-nav="stats"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><span>Stats</span></a>
+ </div>
+ 
+</nav>
+<main class="main">
+ <div id="banner"></div>
+
+ <section class="screen" id="s-boards">
+  <header class="shd">
+   <div><button type="button" class="back" id="back" hidden>← All leaderboards</button><h1 id="bTitle">Leaderboards</h1><p class="lede" id="bLede"></p></div>
+   <div class="tabs" role="group" aria-label="Leaderboard period">
+    <button data-p="today" aria-pressed="true">Today</button>
+    <button data-p="week" aria-pressed="false">7 days</button>
+    <button data-p="month" aria-pressed="false">30 days</button>
+    <button data-p="all" aria-pressed="false">All time</button>
+   </div>
+  </header>
+  <div class="board" id="board"><div class="empty">Loading the scoreboard…</div></div>
+  <p class="rule" id="rule"></p>
+  <div id="gstats" hidden>
+   <h2>Stats for this game</h2>
+   <div id="sTop" class="stats"></div>
+   <div class="scroll"><table class="stack" id="sTable"><thead><tr><th>Player</th><th>Played</th><th>Wins</th><th>Win rate</th><th>Average</th><th>Personal best</th></tr></thead><tbody></tbody></table></div>
+  </div>
+ </section>
+
+ <section class="screen" id="s-post" hidden>
+  <header class="shd"><div><h1 id="slipTitle">Post a score</h1><p class="lede">Pick the game and enter your score, or paste the game’s Share text and it’s read for you.</p></div></header>
+  <form id="slip" class="postgrid" autocomplete="off">
+   <div class="step">
+    <h2>1. Pick a game</h2>
+    <div class="gpick" id="gpick" role="group" aria-label="Pick a game"></div>
+    <label for="fGame" class="more">Playing something else? <select id="fGame"></select></label>
+   </div>
+   <div class="step panel">
+    <h2>2. Your score</h2>
+    <div class="pickedname" id="picked"></div>
+    <label for="fScore" id="fScoreL">Score</label>
+    <div class="stepper"><button type="button" class="stp" data-step="-1" aria-label="Lower">−</button><input id="fScore" inputmode="decimal" placeholder="e.g. 842"><button type="button" class="stp" data-step="1" aria-label="Higher">+</button></div>
+    <label class="chk" id="failWrap"><input type="checkbox" id="fFail"> Didn’t solve it</label>
+    <label for="fDate">Date</label><input type="date" id="fDate">
+    <div class="hint" id="shint"></div>
+    <div class="acts">
+     <button class="btn big" type="submit" id="save">Save score</button>
+     <button class="btn ghost" type="button" id="cancel" hidden>Cancel edit</button>
+    </div>
+    <div class="or"><span>or paste your result</span></div>
+    <textarea id="paste" aria-label="Paste your result" placeholder="Tap Share in the game, then paste here."></textarea>
+    <div class="hint" id="phint"></div>
+   </div>
+  </form>
+ </section>
+
+ <section class="screen" id="s-games" hidden>
+  <header class="shd"><div><h1>Games</h1><p class="lede">The games your group plays, your favorites, and a bank of daily games to discover.</p></div>
+   <input id="q" type="search" placeholder="Search games" aria-label="Search games"></header>
+  <div class="ftabs" role="group" aria-label="Which games">
+   <button data-v="ours" aria-pressed="true">Our games</button>
+   <button data-v="favs" aria-pressed="false">My favorites</button>
+   <button data-v="bank" aria-pressed="false">Game bank</button>
+  </div>
+  <p class="hint" id="gnote"></p>
+  <div class="games" id="games"></div>
+ </section>
+
+ <section class="screen" id="s-ranked" hidden>
+  <header class="shd"><div><h1>Ranked</h1><p class="lede">A points race across the ranked games. Each day, the best players in each ranked game earn points.</p></div>
+   <div class="tabs" role="group" aria-label="Points period">
+    <button data-p="today" aria-pressed="true">Today</button>
+    <button data-p="week" aria-pressed="false">7 days</button>
+    <button data-p="month" aria-pressed="false">30 days</button>
+    <button data-p="all" aria-pressed="false">All time</button>
+   </div>
+  </header>
+  <div class="rkgrid">
+   <div><div class="board" id="pboard"></div><p class="rule" id="prule"></p></div>
+   <aside class="rkside">
+    <h2>Ranked games</h2><div id="rgames"></div>
+    <h2>Points today</h2><div id="ptoday"></div>
+   </aside>
+  </div>
+ </section>
+
+ <section class="screen" id="s-stats" hidden>
+  <header class="shd"><div><h1>Stats</h1><p class="lede">Who holds the high score and who’s best at each game, plus everything posted lately.</p></div></header>
+  <h2>Who’s best at each game</h2>
+  <div class="scroll"><table class="stack" id="best"><thead><tr><th>Game</th><th>High score</th><th>Most wins</th><th>Best average</th><th>Plays</th></tr></thead><tbody></tbody></table></div>
+  <h2 style="margin-top:48px">Recent scores</h2>
+  <div class="scroll"><table class="stack" id="recent"><thead><tr><th>Date</th><th>Player</th><th>Game</th><th>Score</th><th>Place that day</th><th></th></tr></thead><tbody></tbody></table></div>
+ </section>
+</main>
+</div>
+
+<dialog id="addDlg" style="border:0;border-radius:16px;padding:0;max-width:440px;width:calc(100% - 32px);background:var(--bg);color:var(--ink)">
+ <form class="slip" id="addForm" style="box-shadow:none">
+  <h2>Add a game</h2>
+  <label for="aName">Name</label><input id="aName" required maxlength="40" placeholder="e.g. Framed">
+  <label for="aUrl">Link to play</label><input id="aUrl" type="url" placeholder="https://…">
+  <label for="aType">How it’s scored</label>
+  <select id="aType">
+   <option value="points">Points, higher is better</option>
+   <option value="correct">Correct out of a total, higher is better (7/10)</option>
+   <option value="guesses">Guesses to solve, fewer is better (3/6)</option>
+   <option value="time">Time to solve, faster is better (1:23)</option>
+   <option value="mistakes">Mistakes, fewer is better</option>
+  </select>
+  <label for="aMax" id="aMaxL">Out of (total or max guesses)</label><input id="aMax" inputmode="numeric" placeholder="optional">
+  <label for="aBlurb">One line about it</label><input id="aBlurb" maxlength="90" placeholder="optional">
+  <div class="hint bad" id="ahint"></div>
+  <div class="acts"><button class="btn" type="submit">Add game</button><button class="btn ghost" type="button" id="aCancel">Cancel</button></div>
+ </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* Bridge: the page asks claude.use('db') / ('user'); here those come from Firebase. */
+window.HUB={};HUB.ready=new Promise(r=>HUB.resolve=r);
+window.claude={use:n=>HUB.ready.then(()=>n==='db'?HUB.db:n==='user'?HUB.user:null)};
+</script>
+<script src="firebase-config.js"></script>
+<script type="module">
+/* Firebase settings live in firebase-config.js */
+const firebaseConfig = window.FIREBASE_CONFIG || null;
+
+const V='13.4.0',B='https://www.gstatic.com/firebasejs/'+V+'/';
+const $=s=>document.querySelector(s);
+const STARTERS=['dailytens','krillion','costcodle','perceptle','weddle','whentaken','maptap'],RANKED=['dailytens','perceptle','maptap','whentaken'];
+if(!firebaseConfig){HUB.db=null;HUB.why='This copy isn’t connected to Firebase yet, so you’re seeing example data.';HUB.resolve()}
+else{
+ const [{initializeApp},A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+ const app=initializeApp(firebaseConfig),auth=A.getAuth(app),fs=F.getFirestore(app);
+ const names={};
+ const wrapDoc=p=>({id:p.split('/').pop(),path:p,
+  get:async()=>{const s=await F.getDoc(F.doc(fs,p));return{id:s.id,exists:s.exists(),data:()=>s.data()}},
+  set:d=>F.setDoc(F.doc(fs,p),d,{merge:true}),update:d=>F.updateDoc(F.doc(fs,p),d),delete:()=>F.deleteDoc(F.doc(fs,p)),
+  onSnapshot:(n,e)=>F.onSnapshot(F.doc(fs,p),s=>n({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:s.metadata}),e)});
+ const wrapCol=p=>({path:p,doc:id=>wrapDoc(p+'/'+id),
+  onSnapshot:(n,e)=>F.onSnapshot(F.collection(fs,p),s=>n({docs:s.docs.map(d=>({id:d.id,exists:true,data:()=>d.data()})),metadata:s.metadata}),e)});
+ const db={doc:wrapDoc,collection:wrapCol};
+ let started=false;
+ $('#signIn').addEventListener('click',async()=>{$('#gateMsg').textContent='';const pr=new A.GoogleAuthProvider();
+  try{await A.signInWithPopup(auth,pr)}catch(err){if(err?.code==='auth/popup-blocked'||err?.code==='auth/operation-not-supported-in-this-environment'){A.signInWithRedirect(auth,pr)}else if(err?.code!=='auth/popup-closed-by-user'){$('#gateMsg').textContent='Sign-in didn’t work: '+(err?.code||err?.message||'unknown error')}}});
+ $('#signOut').addEventListener('click',()=>A.signOut(auth).then(()=>location.reload()));
+ A.onAuthStateChanged(auth,async u=>{
+  if(!u){$('#gate').hidden=false;return}
+  $('#gate').hidden=true;if(started)return;started=true;
+  const me=wrapDoc('players/'+u.uid);
+  try{const cur=await me.get();if(!cur.exists||!cur.data().name)await me.set({name:(u.displayName||'Player').slice(0,30),favs:cur.exists?(cur.data().favs||[]):[],at:Date.now()})}catch(e){}
+  F.onSnapshot(F.collection(fs,'players'),s=>{s.docs.forEach(d=>{names[d.id]=String(d.data().name||'')});const n=$('#myName');if(document.activeElement!==n)n.value=names[u.uid]||''});
+  $('#acct').hidden=false;
+  $('#myName').addEventListener('change',e=>{const v=e.target.value.trim().slice(0,30);if(v)me.set({name:v})});
+  let cfg=null;try{cfg=await wrapDoc('config/main').get()}catch(e){}
+  if(cfg&&!cfg.exists){const b=document.createElement('div');b.className='claim';b.innerHTML='<p>This hub has no admin yet. The admin picks the ranked games. If this is your hub, claim it now (only the first person can).</p><button type="button" class="btn">Make me the admin</button>';
+   b.querySelector('button').addEventListener('click',async()=>{try{await F.setDoc(F.doc(fs,'config/main'),{owner:u.uid,ranked:RANKED});for(const g of STARTERS)await F.setDoc(F.doc(fs,'games/'+g),{from:'bank',at:Date.now()});location.reload()}catch(err){b.querySelector('p').textContent='Couldn’t claim it: '+(err?.code||err?.message)}});
+   $('#banner').after(b)}
+  HUB.db=db;
+  HUB.user={id:async()=>u.uid,isOwner:async()=>{try{const c=await wrapDoc('config/main').get();return c.exists&&c.data().owner===u.uid}catch(e){return false}},
+   profiles:async ids=>{const o={};for(const id of ids)o[id]={name:names[id]||''};return o},can:async()=>true};
+  HUB.resolve()});
+}
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>dstr(new Date());
+const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return dstr(d)};
+const nice=s=>parseD(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,40);
+const key=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const LOWER={guesses:1,time:1,mistakes:1};
+const KIND={points:'Points, higher wins',correct:'Correct answers, higher wins',guesses:'Guesses, fewer wins',time:'Time, faster wins',mistakes:'Mistakes, fewer wins'};
+const PLACE=[5,3,2];
+const STARTERS=['dailytens','krillion','costcodle','perceptle','weddle','whentaken'];
+
+/* The game bank: id, name, link, scoring, max, category, one line */
+const BANK={};[
+['dailytens','Daily Tens','https://dailytens.com','correct',10,'Trivia','Name the top 10 in today’s category'],
+['krillion','Krillion','https://krillion.io','points',0,'Trivia','Seven questions, rarer answers score more'],
+['costcodle','Costcodle','https://costcodle.com','guesses',6,'Trivia','Guess the price of a Costco item'],
+['perceptle','Perceptle','https://perceptle.com','points',100,'Skill','Five perception tests, scored out of 100'],
+['weddle','Weddle','https://weddlegame.com','guesses',8,'Sports','Guess the NFL player'],
+['whentaken','WhenTaken','https://whentaken.com','points',0,'Geography','Guess where and when each photo was taken'],
+['maptap','MapTap','https://www.maptap.gg','points',1000,'Geography','Tap five places on the map; score out of 1,000'],
+['wordle','Wordle','https://www.nytimes.com/games/wordle','guesses',6,'Words','Guess the five-letter word'],
+['connections','Connections','https://www.nytimes.com/games/connections','mistakes',4,'Words','Sort 16 words into four groups'],
+['strands','Strands','https://www.nytimes.com/games/strands','mistakes',0,'Words','Find the themed words; score is hints used'],
+['spellingbee','Spelling Bee','https://www.nytimes.com/puzzles/spelling-bee','points',0,'Words','Make words from seven letters'],
+['mini','The Mini','https://www.nytimes.com/crosswords/game/mini','time',0,'Words','Five-by-five crossword'],
+['nytsudoku','NYT Sudoku','https://www.nytimes.com/puzzles/sudoku','time',0,'Logic','Daily sudoku in three levels'],
+['quordle','Quordle','https://www.merriam-webster.com/games/quordle','guesses',9,'Words','Four Wordles at once'],
+['octordle','Octordle','https://www.britannica.com/games/octordle','guesses',13,'Words','Eight Wordles at once'],
+['waffle','Waffle','https://wafflegame.net','points',5,'Words','Swap letters to fix the grid; score is stars'],
+['squaredle','Squaredle','https://squaredle.app','points',0,'Words','Find words in a letter grid'],
+['contexto','Contexto','https://contexto.me','guesses',0,'Words','Find the secret word by meaning'],
+['semantle','Semantle','https://semantle.com','guesses',0,'Words','Guess the word by similarity'],
+['phrazle','Phrazle','https://solitaired.com/phrazle','guesses',6,'Words','Guess the hidden phrase'],
+['bracketcity','Bracket City','https://www.theatlantic.com/games/bracket-city/','points',100,'Words','Solve clues nested inside clues'],
+['pinpoint','Pinpoint','https://www.linkedin.com/games/pinpoint','guesses',5,'Words','Guess the category from clues'],
+['crossclimb','Crossclimb','https://www.linkedin.com/games/crossclimb','time',0,'Words','Trivia word ladder'],
+['queens','Queens','https://www.linkedin.com/games/queens','time',0,'Logic','One queen per row, column and color'],
+['tango','Tango','https://www.linkedin.com/games/tango','time',0,'Logic','Balance suns and moons'],
+['zip','Zip','https://www.linkedin.com/games/zip','time',0,'Logic','Draw one path through every cell'],
+['murdle','Murdle','https://murdle.com','time',0,'Logic','Solve a daily mini mystery'],
+['nerdle','Nerdle','https://www.nerdlegame.com','guesses',6,'Numbers','Guess the equation'],
+['angle','Angle','https://www.angle.wtf','guesses',4,'Numbers','Guess the angle'],
+['worldle','Worldle','https://worldle.teuteuf.fr','guesses',6,'Geography','Guess the country from its shape'],
+['globle','Globle','https://globle-game.com','guesses',0,'Geography','Find the mystery country on a globe'],
+['tradle','Tradle','https://oec.world/en/games/tradle','guesses',6,'Geography','Guess the country from its exports'],
+['travle','Travle','https://travle.earth','guesses',0,'Geography','Connect two countries'],
+['countryle','Countryle','https://countryle.com','guesses',0,'Geography','Guess the country from clues'],
+['flagle','Flagle','https://www.flagle.io','guesses',6,'Geography','Guess the flag piece by piece'],
+['geoguessr','GeoGuessr Daily','https://www.geoguessr.com','points',25000,'Geography','Daily challenge, five rounds'],
+['timeguessr','TimeGuessr','https://timeguessr.com','points',50000,'History','Guess when and where photos were taken'],
+['chronophoto','Chronophoto','https://www.chronophoto.app','points',0,'History','Guess the year of each photo'],
+['catfishing','Catfishing','https://catfishing.net','correct',10,'Trivia','Guess the Wikipedia article from its categories'],
+['framed','Framed','https://framed.wtf','guesses',6,'Movies','Guess the movie from stills'],
+['boxoffice','Box Office Game','https://boxofficega.me','points',0,'Movies','Guess the weekend’s top films'],
+['bandle','Bandle','https://bandle.app','guesses',6,'Music','Guess the song as instruments join'],
+['immaculategrid','Immaculate Grid','https://www.immaculategrid.com','correct',9,'Sports','Fill the baseball grid'],
+['poeltl','Poeltl','https://poeltl.dunk.gg','guesses',8,'Sports','Guess the NBA player'],
+['loldle','LoLdle','https://loldle.net','guesses',0,'Video games','Guess the League champion']
+].forEach(([id,name,url,type,max,cat,blurb])=>BANK[id]={name,url,type,max:max||undefined,cat,blurb});
+
+let db=null,user=null,uid=null,live=false,isOwner=false;
+const RPTS=[3,2,1];
+let ours={},custom={},scores=[],allScores=[],likes=[],players={},rankedIds=[],names={},period='today',view='ours',editing=null,statG='';
+const G=id=>ours[id]||custom[id]||BANK[id];
+const allIds=()=>[...new Set([...Object.keys(BANK),...Object.keys(custom)])];
+
+/* Example data, used only when shared saving can't load in this view */
+const SAMPLE_S=()=>{const t=today(),y=daysAgo(1),r=[];
+ const add=(u,g,d,v)=>r.push({id:u+'_'+d+'_'+g,uid:u,game:g,date:d,value:v});
+ add('a','dailytens',t,8);add('b','dailytens',t,6);add('c','dailytens',t,8);
+ add('a','costcodle',t,3);add('b','costcodle',t,2);add('c','costcodle',t,7);
+ add('a','krillion',t,1840);add('b','krillion',t,2210);
+ add('b','perceptle',t,87);add('c','perceptle',t,91);
+ add('a','whentaken',y,712);add('b','whentaken',y,655);add('c','weddle',y,4);add('a','weddle',y,5);
+ add('a','dailytens',y,9);add('b','dailytens',y,7);add('c','costcodle',y,2);add('a','costcodle',y,4);
+ return r};
+const SAMPLE_N={a:'Sam (example)',b:'Jordan (example)',c:'Riley (example)'};
+
+const failed=(g,v)=>g?.type==='guesses'&&g.max&&v>g.max;
+const fmt=(g,v)=>{if(!g)return String(v);
+ if(g.type==='guesses')return (failed(g,v)?'X':v)+(g.max?'/'+g.max:'');
+ if(g.type==='correct')return v+(g.max?'/'+g.max:'');
+ if(g.type==='time')return Math.floor(v/60)+':'+pad(Math.round(v%60));
+ if(g.type==='mistakes')return v+(v===1?' mistake':' mistakes');
+ return Number(v).toLocaleString()};
+const fmtAvg=(g,v)=>g?.type==='time'?fmt(g,Math.round(v)):(Math.round(v*10)/10).toLocaleString();
+const better=(g,a,b)=>LOWER[g?.type]?a-b:b-a;
+
+/* Points: in each game each day, rank players; ties share the higher place */
+function pointsFor(list){const out={},byGD={};
+ for(const s of list){(byGD[s.game+'|'+s.date]??=[]).push(s)}
+ for(const k in byGD){const arr=byGD[k],g=G(arr[0].game);
+  arr.sort((a,b)=>better(g,a.value,b.value));
+  arr.forEach((s,i)=>{let place=i;while(place>0&&arr[place-1].value===s.value)place--;
+   out[s.id]={pts:failed(g,s.value)?1:(PLACE[place]??1),place:place+1,field:arr.length}})}
+ return out}
+
+function inPeriod(s){if(period==='today')return s.date===today();
+ if(period==='week')return s.date>=daysAgo(6);if(period==='month')return s.date>=daysAgo(29);return true}
+const nameOf=id=>names[id]||(id===uid?'You':'Someone');
+const isWin=p=>p&&p.place===1&&p.field>1&&p.pts>1;
+
+const ORD=n=>{const t=n%100,o=n%10;return n+((t>10&&t<14)?'th':o===1?'st':o===2?'nd':o===3?'rd':'th')};
+let boardG='';
+function boardGames(){const t=today();return Object.keys(ours).sort((a,b)=>{const ca=scores.filter(s=>s.game===a&&s.date===t).length,cb=scores.filter(s=>s.game===b&&s.date===t).length;return cb-ca||G(a).name.localeCompare(G(b).name)})}
+let lbMode='all',bankMode='cards',detailG='';
+const PLBL={week:'last 7 days',month:'last 30 days',all:'all time'};
+function rankRows(id){const g=G(id),day=period==='today';const {pl}=gameStats(id,inPeriod);
+ const rows=Object.entries(pl).map(([uid2,p])=>({id:uid2,...p,v:day?p.last:p.avg}));
+ rows.sort((a,b)=>better(g,a.v,b.v)||b.wins-a.wins);
+ let prev=null,rank=0;rows.forEach((r,i)=>{if(r.v!==prev){rank=i+1;prev=r.v}r.rank=rank});
+ return{g,day,rows,show:r=>day?fmt(g,r.v):fmtAvg(g,r.v)}}
+const you=id=>id===uid?'<span class="you">you</span>':'';
+function renderBoard(){
+ const ids=boardGames(),day=period==='today';boardG=detailG&&G(detailG)?detailG:'';lbMode=boardG?'rows':'all';
+ $('#back').hidden=!boardG;$('#gstats').hidden=!boardG;
+ $('#bTitle').textContent=boardG?G(boardG).name:'Leaderboards';
+ $('#bLede').textContent=boardG?(KIND[G(boardG).type]||'')+'. '+(day?'Ranked by today’s score.':'Ranked by average score, '+PLBL[period]+'.'):'Every game has its own ranked list. Tap a game’s name for its full board and stats.';
+ if(!ids.length&&!boardG){$('#board').innerHTML='<div class="empty">Add a game on the Games screen to start a leaderboard.</div>';$('#rule').textContent='';return}
+ if(lbMode==='all'){
+  $('#board').className='';$('#board').innerHTML='<div class="lists">'+ids.map(id=>{const {g,rows,show}=rankRows(id);
+   return `<section class="lst"><button type="button" class="lsth" data-bgo="${esc(id)}"><b>${esc(g.name)}</b><span>${rows.length?rows.length+(rows.length===1?' player':' players'):(day&&hiddenToday[id]?'Scores hidden':'No scores '+(day?'yet today':'in this period'))} · Full board and stats →</span></button>${day&&hiddenToday[id]?'<p class="hid">'+esc(hidNote(id))+'</p>':''}${rows.length?'<ol>'+rows.map(r=>`<li class="${r.rank===1?'lead':''}"><span class="lr">${r.rank}</span><span class="ln">${esc(nameOf(r.id))}${you(r.id)}</span><span class="lv">${esc(show(r))}</span></li>`).join('')+'</ol>':''}</section>`}).join('')+'</div>';
+  $('#rule').textContent=day?'Each game ranked by today’s score.':'Each game ranked by average score, so playing better beats playing more.';return}
+ $('#board').className='board';
+ const {g,rows,show}=rankRows(boardG);
+ const head=`<div class="bhead"><b>${day?'Today':'Average score'}</b><span>${day?'':esc(PLBL[period])}</span></div>`+(hiddenToday[boardG]?`<p class="hid">${esc(hidNote(boardG))}</p>`:'');
+ $('#rule').textContent=day?'Ranked by today’s score. '+(KIND[g.type]||'')+'.':'Ranked by average score over the period, so playing more doesn’t help, playing better does. '+(g.type==='guesses'?'A miss counts as '+((g.max||6)+1)+' guesses. ':'')+'Ties go to whoever has more daily wins.';
+ if(!rows.length){$('#board').innerHTML=head+'<div class="empty">No '+esc(g.name)+' scores '+(day?'yet today':'in this period')+'. Post your result to start the board.</div>';return}
+ const lo=LOWER[g.type],vals=rows.map(r=>r.v),top=lo?Math.min(...vals):Math.max(...vals);
+ const sub=r=>day?(r.fails?'Didn’t solve it':''):`${r.n} ${r.n===1?'play':'plays'} · ${r.wins} ${r.wins===1?'win':'wins'} · best ${fmt(g,r.best)}`;
+ const rowHtml=r=>{const w=lo?(r.v>0?top/r.v:1):(top>0?r.v/top:1);
+  return `<div class="row${r.rank===1?' lead':''}"><div class="rk">${r.rank}</div><div><div class="nm">${esc(nameOf(r.id))}${you(r.id)}</div><div class="bar"><i style="width:${Math.max(4,Math.min(1,w)*100)}%"></i></div><div class="sub">${esc(sub(r))}</div></div><div class="pts">${esc(show(r))}<small>${day?'score':'average'}</small></div></div>`};
+ if(lbMode==='podium'){const p=[rows[1],rows[0],rows[2]],cls=['p2','p1','p3'];
+  $('#board').innerHTML=head+'<div class="podium">'+p.map((r,i)=>r?`<div class="pod ${cls[i]}"><div class="pn">${esc(nameOf(r.id))}${you(r.id)}</div><div class="pv">${esc(show(r))}</div><div class="blk">${r.rank}</div></div>`:`<div class="pod ${cls[i]} empty"><div class="pn">&nbsp;</div><div class="pv">&nbsp;</div><div class="blk"></div></div>`).join('')+'</div>'+rows.slice(3).map(rowHtml).join('');return}
+ if(lbMode==='table'){
+  $('#board').innerHTML=head+`<div class="scroll"><table class="lbt"><thead><tr><th></th><th>Player</th><th class="n">${day?'Score':'Average'}</th><th class="n">Best</th><th class="n hide-s">Wins</th><th class="n hide-s">Plays</th></tr></thead><tbody>`+rows.map(r=>`<tr class="${r.rank===1?'lead':''}"><td class="rkc">${r.rank}</td><td>${esc(nameOf(r.id))}${you(r.id)}</td><td class="n">${esc(show(r))}</td><td class="n">${esc(fmt(g,r.best))}</td><td class="n hide-s">${r.wins}</td><td class="n hide-s">${r.n}</td></tr>`).join('')+'</tbody></table></div>';return}
+ $('#board').innerHTML=head+rows.map(rowHtml).join('')}
+
+const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.3 3.2 5 6.4 5c2 0 3.6 1.2 4.4 2.6h2.4C14 6.2 15.6 5 17.6 5c3.2 0 5.1 3.3 3.6 6.4C19 15.6 12 20 12 20z"/></svg>';
+const likeCount=id=>likes.filter(l=>l.game===id).length;
+const iLike=id=>likes.some(l=>l.game===id&&l.uid===uid);
+
+function card(id){const g=G(id),t=today(),inOurs=!!ours[id];
+ const ts=scores.filter(s=>s.date===t&&s.game===id).sort((a,b)=>better(g,a.value,b.value));
+ const mine=ts.find(s=>s.uid===uid);const url=/^https:\/\//.test(g.url||'')?g.url:'';const n=likeCount(id);
+ return `<div class="g"><div class="top3"><h3>${esc(g.name)}</h3>${inOurs&&ours[id].ranked&&!isOwner?'<span class="rk-badge">Ranked</span>':''}${inOurs&&isOwner?`<button type="button" class="rtog" data-rank="${esc(id)}" aria-pressed="${!!ours[id].ranked}">Ranked</button>`:''}<button class="heart" type="button" data-like="${esc(id)}" aria-pressed="${iLike(id)}" aria-label="Favorite ${esc(g.name)}">${HEART}${n?n:''}</button></div>
+  <div class="kind">${g.cat?esc(g.cat)+' · ':''}${esc(KIND[g.type]||'')}${g.blurb?'. '+esc(g.blurb):''}</div>
+  ${inOurs||ts.length?`<div class="best">${ts.length?`Today’s best: <b>${esc(fmt(g,ts[0].value))}</b> by ${esc(nameOf(ts[0].uid))} · ${ts.length} played`:'Nobody has posted today'}</div>
+  <div class="mine">${mine?`<span class="done">You: ${esc(fmt(g,mine.value))}</span>`:'You haven’t posted today'}</div>`:''}
+  <div class="gacts">${url?`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Play</a>`:''}${inOurs?`<button class="btn ghost" type="button" data-post="${esc(id)}">${mine?'Edit score':'Post score'}</button>`:`<button class="btn ghost" type="button" data-adopt="${esc(id)}">Add to our games</button>`}</div></div>`}
+
+function renderGames(){const q=key($('#q').value);
+ let ids=view==='ours'?Object.keys(ours):view==='favs'?[...new Set(likes.filter(l=>l.uid===uid).map(l=>l.game))].filter(G):allIds();
+ if(q)ids=ids.filter(id=>{const g=G(id);return key(g.name+' '+(g.cat||'')+' '+(g.blurb||'')).includes(q)});
+ ids.sort((a,b)=>view==='bank'?(G(a).cat||'').localeCompare(G(b).cat||'')||G(a).name.localeCompare(G(b).name):likeCount(b)-likeCount(a)||G(a).name.localeCompare(G(b).name));
+ $('#gnote').textContent=view==='bank'?ids.length+' games. Tap “Add to our games” to put one on the group’s list.':view==='favs'&&!ids.length?'Tap the heart on any game to keep it here.':'';
+ const addCard=view!=='favs'?`<div class="g add"><h3>Found a new one?</h3><div class="kind">Not in the bank? Add any daily game so the group can play and score it.</div><div class="gacts"><button class="btn" type="button" id="addBtn">Add a game</button></div></div>`:'';
+ if(view==='bank'&&!q){const by={};ids.forEach(id=>(by[G(id).cat||'Other']??=[]).push(id));
+  $('#games').innerHTML=Object.keys(by).sort().map(c=>`<div class="shelf"><h3 class="sh">${esc(c)}<small>${by[c].length}</small></h3><div class="row2">${by[c].map(card).join('')}</div></div>`).join('')+(addCard?'<div class="shelf"><div class="row2">'+addCard+'</div></div>':'');fillSelect();return}
+ $('#games').innerHTML=ids.map(card).join('')+(view!=='favs'?`<div class="g add"><h3>Found a new one?</h3><div class="kind">Not in the bank? Add any daily game so the group can play and score it.</div><div class="gacts"><button class="btn" type="button" id="addBtn">Add a game</button></div></div>`:'');
+ fillSelect()}
+
+/* Stats per game */
+function gameStats(id,keep){const g=G(id),list=scores.filter(s=>s.game===id&&(!keep||keep(s))),pts=pointsFor(list),pl={};let hi=null;
+ for(const s of list){const p=pl[s.uid]??={n:0,wins:0,sum:0,best:null,fails:0,last:null,lastD:''};p.n++;if(isWin(pts[s.id]))p.wins++;
+  p.sum+=s.value;if(failed(g,s.value))p.fails++;
+  if(s.date>=p.lastD){p.lastD=s.date;p.last=s.value}
+  if(p.best===null||better(g,s.value,p.best)<0)p.best=s.value;
+  if(!hi||better(g,s.value,hi.value)<0||(s.value===hi.value&&s.date<hi.date))hi=s}
+ for(const k in pl)pl[k].avg=pl[k].sum/pl[k].n;
+ return{g,list,pl,hi}}
+function leader(pl,f,cmp){let b=null;for(const id in pl){const v=f(pl[id]);if(v==null)continue;if(!b||cmp(v,b.v)<0)b={id,v}}return b}
+
+function renderStats(){
+ const played=[...new Set(scores.map(s=>s.game))].filter(G).sort((a,b)=>G(a).name.localeCompare(G(b).name));
+ $('#best tbody').innerHTML=played.length?played.map(id=>{const {g,list,pl,hi}=gameStats(id);
+  const w=leader(pl,p=>p.wins||null,(a,b)=>b-a),av=leader(pl,p=>p.n>=2?p.avg:null,(a,b)=>better(g,a,b));
+  return `<tr><td><b>${esc(g.name)}</b></td><td>${hi?esc(fmt(g,hi.value))+' <span class="who">'+esc(nameOf(hi.uid))+'</span>':''}</td><td>${w?w.v+' <span class="who">'+esc(nameOf(w.id))+'</span>':'<span class="who">No wins yet</span>'}</td><td>${av?esc(fmtAvg(g,av.v))+' <span class="who">'+esc(nameOf(av.id))+'</span>':'<span class="who">Needs 2+ plays</span>'}</td><td class="n">${list.length}</td></tr>`}).join('')
+  :'<tr><td colspan="5">Stats appear once scores are posted.</td></tr>';
+ statG=detailG&&G(detailG)?detailG:'';
+ if(!statG){$('#sTop').innerHTML='';$('#sTable tbody').innerHTML='';return}
+ const {g,list,pl,hi}=gameStats(statG);
+ const w=leader(pl,p=>p.wins||null,(a,b)=>b-a),av=leader(pl,p=>p.n>=2?p.avg:null,(a,b)=>better(g,a,b));
+ $('#sTop').innerHTML=list.length?`<div class="stat hi"><span>High score</span><b>${esc(fmt(g,hi.value))}</b><span>${esc(nameOf(hi.uid))}, ${esc(nice(hi.date))}</span></div>
+  <div class="stat"><span>Most wins</span><b>${w?esc(nameOf(w.id)):'None yet'}</b><span>${w?w.v+(w.v===1?' win':' wins'):'A win needs 2+ players that day'}</span></div>
+  <div class="stat"><span>Best average</span><b>${av?esc(nameOf(av.id)):'Not yet'}</b><span>${av?esc(fmtAvg(g,av.v))+(g.type==='guesses'?' guesses':''):'Needs 2+ plays each'}</span></div>
+  <div class="stat"><span>Scores posted</span><b>${list.length}</b><span>${Object.keys(pl).length} ${Object.keys(pl).length===1?'player':'players'}</span></div>`:'<p class="hint">No scores for this game yet.</p>';
+ const rows=Object.entries(pl).sort((a,b)=>b[1].wins-a[1].wins||(a[1].avg==null)-(b[1].avg==null)||better(g,a[1].avg,b[1].avg));
+ $('#sTable tbody').innerHTML=rows.map(([id,p])=>`<tr><td>${esc(nameOf(id))}</td><td class="n">${p.n}</td><td class="n">${p.wins}</td><td class="n">${Math.round(p.wins/p.n*100)}%</td><td class="n">${p.avg==null?'':esc(fmtAvg(g,p.avg))}</td><td class="n">${p.best==null?'':esc(fmt(g,p.best))}</td></tr>`).join('')}
+
+function renderRecent(){
+ const pts=pointsFor(scores),list=[...scores].sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0)).slice(0,40);
+ $('#recent tbody').innerHTML=list.length?list.map(s=>{const g=G(s.game);
+  return `<tr><td>${esc(nice(s.date))}</td><td>${esc(nameOf(s.uid))}</td><td>${esc(g?.name||s.game)}</td><td class="n">${esc(fmt(g,s.value))}</td><td class="n">${pts[s.id]?(failed(g,s.value)?'Missed':ORD(pts[s.id].place)+' of '+pts[s.id].field):''}</td><td>${s.uid===uid?`<button class="lnk" data-edit="${esc(s.id)}">Edit</button><button class="lnk" data-del="${esc(s.id)}">Delete</button>`:''}</td></tr>`}).join('')
+  :'<tr><td colspan="6">No scores posted yet.</td></tr>'}
+
+async function resolveNames(){if(!live||!user)return;const ids=[...new Set(scores.map(s=>s.uid).concat(uid?[uid]:[]))];
+ try{const ps=await user.profiles(ids);let ch=false;for(const id of ids){const n=ps?.[id]?.name||'';if(n&&names[id]!==n){names[id]=n;ch=true}}if(ch)renderAll(false)}catch(e){}}
+/* Hide other people's scores for a game today until you've posted your own score in it */
+let hiddenToday={};
+function applyVis(){const t=today(),mine=new Set(allScores.filter(s=>s.uid===uid&&s.date===t).map(s=>s.game));hiddenToday={};
+ scores=allScores.filter(s=>{if(s.uid===uid||s.date!==t||mine.has(s.game))return true;hiddenToday[s.game]=(hiddenToday[s.game]||0)+1;return false})}
+const hidNote=id=>hiddenToday[id]?`${hiddenToday[id]} ${hiddenToday[id]===1?'friend has':'friends have'} posted today. Post yours to see ${hiddenToday[id]===1?'it':'them'}.`:'';
+const spath=s=>'scores/'+s.uid+'/e/'+s.date+'_'+s.game;
+function applyRanked(){for(const id in ours)ours[id]={...ours[id],ranked:rankedIds.includes(id)}}
+function applyPlayers(){likes=[];for(const id in players)for(const g of (players[id].favs||[]))likes.push({id:g+'_'+id,game:g,uid:id})}
+async function ensurePlayer(){if(!live||players[uid])return;await db.doc('players/'+uid).set({favs:[],at:Date.now()})}
+function rankedAwards(keep){const by={},out=[];
+ for(const s of scores){if(!ours[s.game]?.ranked||(keep&&!keep(s)))continue;(by[s.game+'|'+s.date]??=[]).push(s)}
+ for(const k in by){const arr=by[k],g=G(arr[0].game);if(arr.length<2)continue;arr.sort((a,b)=>better(g,a.value,b.value));
+  arr.forEach((s,i)=>{let pl=i;while(pl>0&&arr[pl-1].value===s.value)pl--;const pts=failed(g,s.value)?0:(RPTS[pl]||0);if(pts)out.push({s,place:pl+1,pts})})}
+ return out}
+function renderRanked(){const rg=Object.keys(ours).filter(id=>ours[id].ranked).sort((a,b)=>G(a).name.localeCompare(G(b).name));
+ $('#rgames').innerHTML=rg.length?'<div class="rgl">'+rg.map(id=>'<span>'+esc(G(id).name)+'</span>').join('')+'</div>':'<p class="hint">No ranked games yet. '+(isOwner?'Turn on “Ranked” for any game on the Games screen.':'Tyler picks them on the Games screen.')+'</p>';
+ const aw=rankedAwards(inPeriod),tot={};
+ for(const a of aw){const t=tot[a.s.uid]??={pts:0,gold:0,days:new Set()};t.pts+=a.pts;if(a.place===1)t.gold++;t.days.add(a.s.date)}
+ const played={};for(const s of scores)if(ours[s.game]?.ranked&&inPeriod(s))(played[s.uid]??=0,played[s.uid]++);
+ for(const id in played)tot[id]??={pts:0,gold:0,days:new Set()};
+ const rows=Object.entries(tot).sort((a,b)=>b[1].pts-a[1].pts||b[1].gold-a[1].gold);const max=rows[0]?.[1].pts||1;
+ let prev=null,rank=0;
+ $('#pboard').innerHTML=rows.length?`<div class="bhead"><b>Points</b><span>${period==='today'?'Today':esc(PLBL[period])}</span></div>`+rows.map(([id,t],i)=>{if(t.pts!==prev){rank=i+1;prev=t.pts}
+  return `<div class="row${rank===1&&t.pts>0?' lead':''}"><div class="rk">${rank}</div><div><div class="nm">${esc(nameOf(id))}${you(id)}</div><div class="bar"><i style="width:${Math.max(2,t.pts/max*100)}%"></i></div><div class="sub">${t.gold} ${t.gold===1?'first place':'first places'} · ${played[id]||0} ranked ${(played[id]||0)===1?'play':'plays'}</div></div><div class="pts">${t.pts}<small>points</small></div></div>`}).join('')
+  :'<div class="empty">'+(rg.length?'No points yet for this period. Points are awarded once two or more people post a score in a ranked game on the same day.':'Pick some ranked games to start the points race.')+'</div>';
+ $('#prule').textContent='How points work (first version, easy to change): in each ranked game, each day, 1st place earns 3 points, 2nd earns 2 and 3rd earns 1. Ties share the higher place. A day only counts when at least two people played, and a miss earns nothing.';
+ const td=rankedAwards(s=>s.date===today()).sort((a,b)=>a.s.game.localeCompare(b.s.game)||a.place-b.place);
+ $('#ptoday').innerHTML=td.length?td.map(a=>`<div class="aw"><b>${esc(nameOf(a.s.uid))}</b><span class="p">+${a.pts}</span><span class="m">${esc(ORD(a.place))} in ${esc(G(a.s.game).name)} with ${esc(fmt(G(a.s.game),a.s.value))}</span></div>`).join(''):'<p class="hint">No points awarded yet today.</p>'}
+function renderAll(look=true){applyVis();renderBoard();renderGames();renderStats();renderRecent();renderRanked();if(look)resolveNames()}
+
+/* Score form */
+function renderPick(){const cur=$('#fGame').value,t=today();
+ $('#gpick').innerHTML=Object.keys(ours).sort((a,b)=>G(a).name.localeCompare(G(b).name)).map(id=>{const m=scores.find(s=>s.uid===uid&&s.game===id&&s.date===t);return `<button type="button" data-pick="${esc(id)}" aria-pressed="${id===cur}" class="${m?'done':''}">${esc(G(id).name)}<small>${m?'Posted: '+esc(fmt(G(id),m.value)):esc(({guesses:'Guesses',correct:'Correct',time:'Time',mistakes:'Mistakes'})[G(id).type]||'Points')}</small></button>`}).join('')}
+function fillSelect(){const sel=$('#fGame'),cur=sel.value;const o=Object.keys(ours).sort((a,b)=>G(a).name.localeCompare(G(b).name));
+ const rest=allIds().filter(id=>!ours[id]).sort((a,b)=>G(a).name.localeCompare(G(b).name));
+ const opt=id=>`<option value="${esc(id)}">${esc(G(id).name)}</option>`;
+ sel.innerHTML=`<optgroup label="Our games">${o.map(opt).join('')}</optgroup><optgroup label="More from the game bank">${rest.map(opt).join('')}</optgroup>`;
+ if(cur&&G(cur))sel.value=cur;syncScoreField()}
+function syncScoreField(){const g=G($('#fGame').value);const t=g?.type;renderPick();$('#picked').textContent=g?g.name:'';
+ $('#fScoreL').textContent=t==='guesses'?'Guesses it took'+(g.max?' (out of '+g.max+')':''):t==='correct'?'Number correct'+(g.max?' (out of '+g.max+')':''):t==='time'?'Time (m:ss)':t==='mistakes'?'Mistakes':'Score'+(g?.max?' (out of '+g.max.toLocaleString()+')':'');
+ $('#fScore').placeholder=t==='guesses'?'e.g. 3':t==='correct'?'e.g. 7':t==='time'?'e.g. 1:23':t==='mistakes'?'e.g. 1':'e.g. 842';
+ $('#failWrap').hidden=!(t==='guesses'&&g.max);if($('#failWrap').hidden)$('#fFail').checked=false;$('#fScore').disabled=$('#fFail').checked}
+
+function detectGame(text){const k=key(text);let best=null,len=0;
+ const tryIds=[...Object.keys(ours),...allIds()];
+ for(const id of tryIds){const g=G(id);const cands=[key(g.name)];
+  try{if(g.url){const u=new URL(g.url);cands.push(key(u.hostname.replace(/^www\./,'').split('.')[0]));const last=u.pathname.split('/').filter(Boolean).pop();if(last)cands.push(key(last))}}catch(e){}
+  for(const c of cands)if(c.length>3&&!['games','puzzles','www'].includes(c)&&k.includes(c)&&c.length>len){best=id;len=c.length}}
+ return best}
+
+function parseScore(text,g){const t=text.replace(/https?:\/\/\S+/g,' ');
+ if(g.type==='time'){const m=t.match(/(\d{1,2}):(\d{2})/);return m?{v:+m[1]*60+ +m[2]}:null}
+ const fr=t.match(/(?:^|[^\d#,])(\d{1,3}|x)\s*\/\s*(\d{1,3})(?!\d)/i);
+ if(g.type==='guesses'||g.type==='correct'){if(!fr)return null;
+  if(/x/i.test(fr[1]))return{v:(g.max||+fr[2])+1,fail:true};return{v:+fr[1]}}
+ if(g.type==='mistakes'){const m=t.match(/(\d+)\s*mistakes?/i);return m?{v:+m[1]}:null}
+ const kw=t.match(/(?:score|points?|pts|total)\D{0,8}?(\d[\d,]*)/i)||t.match(/(\d[\d,]*)\s*(?:points?|pts)\b/i);
+ if(kw)return{v:+kw[1].replace(/,/g,'')};
+ if(fr)return{v:+fr[1]};
+ const nums=(t.replace(/#\s*\d[\d,]*/g,' ').replace(/\b\d{4}-\d{2}-\d{2}\b/g,' ').replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g,' ').match(/\d[\d,]*/g)||[]).map(n=>+n.replace(/,/g,'')).filter(n=>!isNaN(n)&&(!g.max||n<=g.max));
+ return nums.length?{v:Math.max(...nums),guess:true}:null}
+
+function onPaste(){const text=$('#paste').value.trim(),h=$('#phint');h.className='hint';
+ if(!text){h.textContent='';return}
+ const found=detectGame(text),id=found||$('#fGame').value,g=G(id);
+ if(!g){h.className='hint bad';h.textContent='Couldn’t tell which game this is. Pick it below.';return}
+ $('#fGame').value=id;syncScoreField();
+ const r=parseScore(text,g);
+ if(!r){h.className='hint bad';h.textContent=(found?'Looks like '+g.name+', but ':'')+'I couldn’t find a score. Type it below.';return}
+ if(r.fail){$('#fFail').checked=true;$('#fScore').value=''}else{$('#fFail').checked=false;$('#fScore').value=g.type==='time'?fmt(g,r.v):r.v}
+ syncScoreField();
+ h.className='hint ok';h.textContent=(found?'Read as '+g.name:'Game not named in the text, using '+g.name)+': '+fmt(g,r.v)+(r.guess?' (best guess, check it)':'')+'. Check it and save.'}
+
+function readForm(){const id=$('#fGame').value,g=G(id);if(!g)return{err:'Pick a game.'};
+ const date=$('#fDate').value||today();if(date>today())return{err:'That date is in the future.'};
+ if(g.type==='guesses'&&$('#fFail').checked)return{id,date,v:(g.max||6)+1};
+ const raw=$('#fScore').value.trim();if(!raw)return{err:'Enter a score.'};
+ let v;if(g.type==='time'){const m=raw.match(/^(\d+):(\d{1,2})$/);v=m?+m[1]*60+ +m[2]:Number(raw)}else v=Number(raw.replace(/,/g,''));
+ if(!isFinite(v)||v<0)return{err:'That score isn’t a number.'};
+ if(g.type==='guesses'&&(v<1||(g.max&&v>g.max)))return{err:'Guesses should be 1 to '+(g.max||'the max')+', or tick “Didn’t solve it”.'};
+ if(g.type!=='guesses'&&g.max&&v>g.max)return{err:'That’s more than the max of '+g.max.toLocaleString()+'.'};
+ return{id,date,v}}
+
+async function adopt(id){if(ours[id])return;const doc={from:'bank',addedBy:uid||'',at:Date.now()};
+ if(live)await db.collection('games').doc(id).set(doc);else{ours[id]={...BANK[id],...doc};}}
+
+async function save(e){e.preventDefault();const r=readForm(),h=$('#shint');h.className='hint';h.textContent='';
+ if(r.err){h.className='hint bad';h.textContent=r.err;return}
+ const me=uid||'you';const sid=me+'_'+r.date+'_'+r.id;
+ const doc={uid:me,game:r.id,date:r.date,value:r.v,raw:$('#paste').value.slice(0,500),at:Date.now()};
+ $('#save').disabled=true;
+ try{
+  if(!ours[r.id])await adopt(r.id);
+  const old=editing&&editing!==sid?allScores.find(x=>x.id===editing):null;
+  if(live){await ensurePlayer();if(old)await db.doc(spath(old)).delete();await db.doc(spath(doc)).set(doc)}
+  else{allScores=allScores.filter(s=>s.id!==sid&&s.id!==editing);allScores.push({id:sid,...doc});renderAll(false)}
+  toast(live?'Score saved':'Saved on this screen only');resetForm();go('game-'+r.id)
+ }catch(err){h.className='hint bad';h.textContent='Couldn’t save: '+(err?.message||'you may not have permission to post here.')}
+ $('#save').disabled=false}
+
+function resetForm(){editing=null;$('#paste').value='';$('#fScore').value='';$('#fFail').checked=false;$('#fDate').value=today();$('#phint').textContent='';$('#cancel').hidden=true;$('#slipTitle').textContent='Post a score';$('#save').textContent='Save score';syncScoreField()}
+
+function startEdit(sid){const s=scores.find(x=>x.id===sid);if(!s)return;const g=G(s.game);editing=sid;
+ $('#fGame').value=s.game;$('#fDate').value=s.date;syncScoreField();
+ const f=failed(g,s.value);$('#fFail').checked=!!f;$('#fScore').value=f?'':(g?.type==='time'?fmt(g,s.value):s.value);
+ $('#paste').value=s.raw||'';syncScoreField();$('#slipTitle').textContent='Edit your score';$('#save').textContent='Save changes';$('#cancel').hidden=false;
+ go('post')}
+
+async function del(b,sid){
+ if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Delete'}},4000);return}
+ try{const x=allScores.find(s=>s.id===sid);if(!x||x.uid!==uid)return;if(live)await db.doc(spath(x)).delete();else{allScores=allScores.filter(s=>s.id!==sid);renderAll(false)}toast('Score deleted')}catch(e){toast('Couldn’t delete that score')}}
+
+async function toggleLike(id){const me=uid||'you',on=iLike(id);
+ const favs=(players[me]?.favs||[]).filter(g=>g!==id);if(!on)favs.push(id);
+ try{if(live)await db.doc('players/'+me).set({...(players[me]||{}),favs,at:Date.now()});else{players[me]={...(players[me]||{}),favs};applyPlayers();renderGames()}}
+ catch(e){toast('Couldn’t save that favorite')}}
+
+/* Add a game that isn't in the bank */
+async function addGame(e){e.preventDefault();const name=$('#aName').value.trim(),id=slug(name),h=$('#ahint');
+ if(!id){h.textContent='Give it a name.';return}
+ if(G(id)){h.textContent=G(id).name+' is already '+(ours[id]?'on our list.':'in the game bank. Find it there and tap “Add to our games”.');return}
+ let url=$('#aUrl').value.trim();if(url&&!/^https:\/\//i.test(url))url='https://'+url.replace(/^http:\/\//i,'');
+ const max=parseInt($('#aMax').value,10);
+ const g={name,url,type:$('#aType').value,blurb:$('#aBlurb').value.trim(),cat:'Added by us',addedBy:uid||'',at:Date.now()};if(max>0)g.max=max;
+ if(g.type==='guesses'&&!g.max)g.max=6;
+ try{if(live)await db.collection('games').doc(id).set(g);else{ours[id]=g;renderAll(false)}
+  $('#addDlg').close();$('#addForm').reset();h.textContent='';toast(name+' added');$('#fGame').value=id;syncScoreField()}
+ catch(err){h.textContent='Couldn’t add it: '+(err?.message||'no permission')}}
+
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+
+/* Events */
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{period=b.dataset.p;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p===period));renderBoard();renderRanked()}));
+document.querySelectorAll('.ftabs button').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.v;document.querySelectorAll('.ftabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderGames()}));
+$('#q').addEventListener('input',renderGames);
+$('#paste').addEventListener('input',onPaste);
+$('#fGame').addEventListener('change',()=>{syncScoreField();if($('#paste').value.trim())onPaste()});
+$('#fFail').addEventListener('change',syncScoreField);
+$('#slip').addEventListener('submit',save);
+$('#cancel').addEventListener('click',resetForm);
+$('#addForm').addEventListener('submit',addGame);
+$('#aCancel').addEventListener('click',()=>$('#addDlg').close());
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.id==='addBtn'){$('#addDlg').showModal();$('#aName').focus()}
+ else if(t.dataset.bg){boardG=t.dataset.bg;renderBoard()}
+ else if(t.dataset.bgo)go('game-'+t.dataset.bgo);
+ else if(t.dataset.pick){$('#fGame').value=t.dataset.pick;$('#fScore').value='';$('#fFail').checked=false;syncScoreField();if(matchMedia('(max-width:900px)').matches)$('#picked').scrollIntoView({block:'center'});$('#fScore').focus({preventScroll:true})}
+ else if(t.dataset.step){const g=G($('#fGame').value);let v=g?.type==='time'?0:Number($('#fScore').value)||0;if(g?.type==='time'){const m=$('#fScore').value.match(/^(\d+):(\d{1,2})$/);v=m?+m[1]*60+ +m[2]:0;v=Math.max(0,v+ +t.dataset.step*5);$('#fScore').value=fmt(g,v)}else{v=Math.max(g?.type==='guesses'?1:0,v+ +t.dataset.step);if(g?.max)v=Math.min(g.max,v);$('#fScore').value=v}}
+ else if(t.dataset.rank){const id=t.dataset.rank,v=!ours[id]?.ranked;const next=rankedIds.filter(x=>x!==id).concat(v?[id]:[]);try{if(live)await db.doc('config/main').update({ranked:next});else{rankedIds=next;applyRanked();renderAll(false)}toast(G(id).name+(v?' is now ranked':' is no longer ranked'))}catch(err){toast('Couldn’t change that: '+(err?.message||'no permission'))}}
+ else if(t.dataset.like)toggleLike(t.dataset.like);
+ else if(t.dataset.adopt){try{await adopt(t.dataset.adopt);toast(G(t.dataset.adopt).name+' added to our games');if(!live)renderAll(false)}catch(err){toast('Couldn’t add that game')}}
+ else if(t.dataset.post){const mine=scores.find(s=>s.uid===uid&&s.game===t.dataset.post&&s.date===today());if(mine)startEdit(mine.id);else{resetForm();$('#fGame').value=t.dataset.post;syncScoreField();go('post')}}
+ else if(t.dataset.edit)startEdit(t.dataset.edit);
+ else if(t.dataset.del)del(t,t.dataset.del)});
+
+const SCREENS=['boards','post','games','ranked','stats'];
+function route(){const h=decodeURIComponent(location.hash.slice(1));let scr=SCREENS.includes(h)?h:'boards';detailG='';
+ if(h.startsWith('game-')){detailG=h.slice(5);scr='boards'}
+ SCREENS.forEach(x=>{$('#s-'+x).hidden=x!==scr});
+ document.querySelectorAll('[data-nav]').forEach(a=>a.dataset.nav===scr?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ renderBoard();renderStats();renderRanked();if(scr==='post')renderPick();window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
+$('#back').addEventListener('click',()=>go('boards'));
+$('#today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+$('#fDate').value=today();$('#fDate').max=today();
+
+function useSample(why){if(live)return;ours={};STARTERS.forEach(id=>ours[id]=BANK[id]);isOwner=true;rankedIds=['dailytens','costcodle','krillion','perceptle'];applyRanked();allScores=SAMPLE_S().filter(s=>!(s.uid==='a'&&s.game==='perceptle'));names={...SAMPLE_N};uid='a';
+ players={a:{favs:['costcodle']},b:{favs:['costcodle']},c:{favs:['krillion']}};applyPlayers();
+ $('#banner').innerHTML='<div class="banner">'+esc(why)+' You’re seeing example players and scores; anything you post here stays on this screen.</div>';renderAll(false)}
+
+async function boot(){
+ try{db=await claude.use('db');user=await claude.use('user')}catch(e){db=null}
+ const timer=setTimeout(()=>useSample('The scoreboard is taking too long to load. Check your connection and refresh.'),15000);
+ if(!db){clearTimeout(timer);useSample(window.HUB.why||'The hub isn’t connected to its database yet.');return}
+ try{uid=await user?.id()}catch(e){}
+ try{isOwner=(await user?.isOwner())??false}catch(e){}
+ const got={g:0,p:0,c:0};const ready=()=>{if(got.g&&got.p&&got.c){clearTimeout(timer);if(!live){live=true;$('#banner').innerHTML='';names={}}renderAll()}};
+ const fail=w=>()=>{if(!live){clearTimeout(timer);useSample(w)}};
+ const per={},subbed=new Set();
+ const subScores=id=>{if(!id||subbed.has(id))return;subbed.add(id);
+  db.collection('scores/'+id+'/e').onSnapshot(snap=>{per[id]=snap.docs.map(d=>({...d.data(),uid:id})).filter(s=>s.game&&s.date&&typeof s.value==='number').map(s=>({...s,id:id+'_'+s.date+'_'+s.game}));allScores=Object.values(per).flat();if(live)renderAll()},()=>{})};
+ subScores(uid);
+ db.collection('games').onSnapshot(snap=>{ours={};custom={};for(const d of snap.docs){const v=d.data();const base=BANK[d.id];if(!base&&!v.name)continue;ours[d.id]={...(base||{}),...v};if(!base)custom[d.id]=ours[d.id]}applyRanked();got.g=1;ready()},fail('The shared game list couldn’t load.'));
+ db.collection('players').onSnapshot(snap=>{players={};for(const d of snap.docs){players[d.id]=d.data();subScores(d.id)}applyPlayers();got.p=1;ready()},fail('Players couldn’t load.'));
+ db.doc('config/main').onSnapshot(snap=>{rankedIds=Array.isArray(snap.data()?.ranked)?snap.data().ranked.filter(x=>typeof x==='string'):[];applyRanked();got.c=1;ready()},fail('Settings couldn’t load.'))}
+
+STARTERS.forEach(id=>ours[id]=BANK[id]);
+renderGames();renderRecent();route();
+boot();
+}
+</script>
+</body>
+</html>
