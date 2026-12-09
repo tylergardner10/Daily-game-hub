@@ -899,16 +899,18 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  else if(t.dataset.rank){const id=t.dataset.rank,v=!ours[id]?.ranked;const next=rankedIds.filter(x=>x!==id).concat(v?[id]:[]);try{if(live)await db.doc('config/main').update({ranked:next});else{rankedIds=next;applyRanked();renderAll(false)}toast(G(id).name+(v?' is now ranked':' is no longer ranked'))}catch(err){toast('Couldn’t change that: '+(err?.message||'no permission'))}}
  else if(t.dataset.like)toggleLike(t.dataset.like);
  else if(t.dataset.adopt){try{await adopt(t.dataset.adopt);toast(G(t.dataset.adopt).name+' added to our games');if(!live)renderAll(false)}catch(err){toast('Couldn’t add that game')}}
- else if(t.dataset.post){const mine=scores.find(s=>s.uid===uid&&s.game===t.dataset.post&&s.date===today());if(mine)startEdit(mine.id);else{resetForm();$('#fGame').value=t.dataset.post;syncScoreField();go('post')}}
+ else if(t.dataset.post){const mine=scores.find(s=>s.uid===uid&&s.game===t.dataset.post&&s.date===today());if(mine){focusScore=true;startEdit(mine.id)}else{resetForm();$('#fGame').value=t.dataset.post;syncScoreField();focusScore=true;go('post')}}
  else if(t.dataset.edit)startEdit(t.dataset.edit);
  else if(t.dataset.del)del(t,t.dataset.del)});
 
+let focusScore=false;
 const SCREENS=['boards','post','games','ranked','stats'];
 function route(){const h=decodeURIComponent(location.hash.slice(1));let scr=SCREENS.includes(h)?h:'boards';detailG='';
  if(h.startsWith('game-')){detailG=h.slice(5);scr='boards'}
  SCREENS.forEach(x=>{$('#s-'+x).hidden=x!==scr});
  document.querySelectorAll('[data-nav]').forEach(a=>a.dataset.nav===scr?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- renderBoard();renderStats();renderRanked();if(scr==='post')renderPick();window.scrollTo(0,0)}
+ renderBoard();renderStats();renderRanked();if(scr==='post')renderPick();window.scrollTo(0,0);
+ if(scr==='post'&&focusScore){focusScore=false;requestAnimationFrame(()=>{if(matchMedia('(max-width:900px)').matches)$('#picked').scrollIntoView({block:'center'});$('#fScore').focus({preventScroll:true})})}}
 window.addEventListener('hashchange',route);
 const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
 $('#back').addEventListener('click',()=>go('boards'));
