@@ -518,7 +518,9 @@ const firebaseConfig = window.FIREBASE_CONFIG || null;
 const V='13.4.0',B='https://www.gstatic.com/firebasejs/'+V+'/';
 const $=s=>document.querySelector(s);
 const STARTERS=['dailytens','krillion','costcodle','perceptle','weddle','whentaken','maptap'],RANKED=['dailytens','perceptle','maptap','whentaken'];
-if(!firebaseConfig){HUB.db=null;HUB.why='This copy isn’t connected to Firebase yet, so you’re seeing example data.';HUB.resolve()}
+const isPreview=/^deploy-preview-|--daygamehub\.netlify\.app$/.test(location.hostname)&&location.hostname!=='daygamehub.netlify.app';
+if(isPreview){HUB.db=null;HUB.why='This is a test copy, so there’s no sign-in and you’re seeing example data. Nothing you post here is saved.';HUB.resolve()}
+else if(!firebaseConfig){HUB.db=null;HUB.why='This copy isn’t connected to Firebase yet, so you’re seeing example data.';HUB.resolve()}
 else{
  const [{initializeApp},A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
  const app=initializeApp(firebaseConfig),auth=A.getAuth(app),fs=F.getFirestore(app);
