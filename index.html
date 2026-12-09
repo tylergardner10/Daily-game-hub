@@ -323,7 +323,12 @@ label{margin:18px 0 6px}
 .acct button:hover{color:var(--ink)}
 .claim{background:var(--card);border:1.5px solid var(--acc);border-radius:16px;padding:18px 20px;margin-bottom:24px}
 .claim p{margin:0 0 12px}
-@media(max-width:760px){.acct{display:none!important}.links .lg{display:none}.links .sh{display:inline}}
+@media(max-width:760px){.acct{display:none!important}.links .lg{display:none}.links .sh{display:inline}
+.links a[data-nav=boards]{order:1}.links a[data-nav=games]{order:2}.links a[data-nav=post]{order:3}.links a[data-nav=ranked]{order:4}.links a[data-nav=stats]{order:5}.links a[data-nav=friends]{display:none}
+.nav .topfr{display:flex}}
+.topfr{display:none;align-items:center;gap:6px;color:var(--mut);text-decoration:none;font:700 14px var(--fd);padding:8px 12px;border-radius:999px;border:1px solid var(--line);min-height:40px}
+.topfr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.topfr[aria-current=page]{color:var(--acc);border-color:var(--acc)}
 /* Style B: sidebar navigation */
 :root[data-shell=side] .app{display:grid;grid-template-columns:260px minmax(0,1fr)}
 :root[data-shell=side] .nav{position:sticky;top:0;height:100vh;flex-direction:column;align-items:stretch;gap:32px;padding:28px 18px;border-bottom:0;border-right:1px solid var(--line);background:var(--card);backdrop-filter:none}
@@ -365,6 +370,7 @@ label{margin:18px 0 6px}
 <div class="app">
 <nav class="nav" aria-label="Main">
  <div class="brand"><b>Daily Games Hub</b><small id="today"></small></div>
+ <a href="#friends" class="topfr" data-nav="friends" aria-label="Friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Friends</span></a>
  <div class="acct" id="acct" hidden><span>Signed in as</span><input id="myName" aria-label="Your name shown to friends" maxlength="30"><button type="button" id="signOut">Sign out</button></div>
  <div class="links">
   <a href="#post" data-nav="post" class="cta"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lg">Post a score</span><span class="sh">Post</span></a>
