@@ -8,21 +8,31 @@ A website where Tyler and his friends list the daily puzzle games they play, add
 
 ## Files
 
-There is no build step and no package.json. It is a static site served as-is.
+A Vite + TypeScript app (vanilla TS, no UI framework). The `firebase` npm package is bundled and loaded lazily.
 
-- `index.html`: the whole app (HTML, CSS and JS in one file, about 1,000 lines). Firebase JS SDK v13.4.0 is loaded as ES modules from gstatic.com.
-- `firebase-config.js`: sets `window.FIREBASE_CONFIG` for Firebase project `daily-game-hub-14799`. These values are public by design; access is controlled by `firestore.rules`.
+- `index.html`: page markup only. Entry script is `src/main.ts`.
+- `src/main.ts`: boot (Firebase, preview or example mode), hash routing, click handlers, add-game dialog.
+- `src/state.ts`: the single store `S` plus lookups (`G(id)`, `nameOf`, `isRanked`, `canChange`, `scorePath`).
+- `src/core/`: pure logic with no DOM or Firebase, covered by unit tests:
+  - `games.ts` (`BANK`, `STARTERS`, `DEFAULT_RANKED`, `KIND`, `LOWER`), `format.ts` (`fmt`, `better`, `failed`, `esc`), `dates.ts`,
+  - `scoring.ts` (`placesFor`, `gameStats`, `rankRows`, `rankedAwards`, `rankedStandings`), `visibility.ts` (hide-until-you-post), `profile.ts`,
+  - `parse.ts` (`detectGame`, `parseScore`, with special readers for Connections and Strands), `validate.ts` (score form checks).
+- `src/ui/`: one module per screen (`boards`, `post`, `games`, `ranked`, `stats`, `friends`) plus `dom.ts` helpers.
+- `src/data/`: `firebase.ts` (auth, live listeners, writes), `sample.ts` (example data + in-memory backend), `backend.ts` (the `Backend` interface both implement).
+- `src/firebase-config.ts`: Firebase web settings for project `daily-game-hub-14799`. Public by design; access is controlled by `firestore.rules`.
+- `src/styles.css`: all styles.
 - `firestore.rules`: Firestore security rules. **Changing this file does nothing on its own.** After editing it, the rules must be pasted into Firebase console > Firestore Database > Rules and published by hand. Always tell Tyler when that is needed, with exact steps.
-- `netlify.toml`: publish the repo root, no build command.
+- `tests/unit/`: Vitest unit tests (`npm test`). `tests/rules/`: rules tests against the Firestore emulator (`npm run test:rules`, needs Java).
+- `netlify.toml`: build with `npm run build`, publish `dist/`.
 - `README.md`: short human-facing notes.
 
-To run locally: serve the folder (for example `python3 -m http.server 8000`) and open http://localhost:8000. Google sign-in only works on Firebase authorized domains (`localhost` is authorized by default; check if it fails).
+To run locally: `npm install`, then `npm run dev` and open http://localhost:5173. Add `?demo` for example data without sign-in. Google sign-in only works on Firebase authorized domains (`localhost` is authorized by default; check if it fails). Before committing, run `npm test` and `npm run build`.
 
 ## Hosting and deploys
 
 - Netlify project `daygamehub` deploys `main` automatically on push.
 - The repo is private on Netlify's free plan, so Netlify **skips deploys for commits authored by anyone who isn't a recognized contributor** (for example commits authored as Claude via a cloud session). Commits made by Tyler locally deploy normally. If a deploy shows "Skipped", Tyler can force it: Netlify > daygamehub > Deploys > Trigger deploy > Deploy site.
-- Pull requests get deploy previews (`deploy-preview-N--daygamehub.netlify.app`). Preview hosts are not Firebase authorized domains, so the app detects them (`isPreview` in `index.html`), skips sign-in and shows example data. Nothing posted there is saved. The same example-data mode runs if `FIREBASE_CONFIG` is null.
+- Pull requests get deploy previews (`deploy-preview-N--daygamehub.netlify.app`). Preview hosts are not Firebase authorized domains, so the app detects them (`isPreview` in `src/main.ts`), skips sign-in and shows example data. Nothing posted there is saved. The same example-data mode runs if `FIREBASE_CONFIG` is null.
 - If the site ever moves to a new domain, add it in Firebase console > Authentication > Settings > Authorized domains or Google sign-in will fail.
 
 ## Firebase
@@ -31,19 +41,25 @@ To run locally: serve the folder (for example `python3 -m http.server 8000`) and
 - Firestore data:
   - `players/{uid}`: `{name, favs: [gameId], at}`. Only that player can write it.
   - `scores/{uid}/e/{date}_{gameId}`: `{uid, game, date: 'YYYY-MM-DD', value: number, raw, at}`. Only that player can write their own scores.
-  - `games/{gameId}`: games the group plays. Bank games are `{from: 'bank'}`; custom games carry `name, url, type, max`. Anyone signed in can add; only the admin can change or remove.
+  - `games/{gameId}`: games that have a leaderboard. Bank games are `{from: 'bank', addedBy, at}`; custom games carry `name, url, type, max, blurb, cat`. Anyone signed in can add; only the admin can change or remove.
   - `config/main`: `{owner: uid, ranked: [gameId]}`. The first person to click "Make me the admin" becomes owner (Tyler). Only the owner can change it.
 - All reads require sign-in.
+- The rules check the shape of every write (allowed fields, types, lengths; score doc id must be `{date}_{game}`).
+- Players can add, change or delete their own scores only for today or yesterday (the page enforces exactly that; the rules allow a 60-hour window to cover every time zone). Older scores are locked.
+- The admin (config owner) can fix or delete any score, on any date. The page shows "Fix" on others' scores for the admin.
 
 ## Product rules (Tyler's decisions; keep them)
 
 - **One leaderboard per game**, ranked by skill, not by how much someone plays. Today tab = today's score. Week / month / all time = average score over that period, ties broken by daily wins. Tyler rejected a single combined points leaderboard for all games.
 - Score types: `points`, `correct` (higher wins), `guesses`, `time`, `mistakes` (lower wins). A miss in a guesses game counts as max+1.
 - **Ranked points race** across games the owner marks as Ranked (currently Dailytens, Perceptle, MapTap, WhenTaken). Each day in each ranked game: 1st = 3 points, 2nd = 2, 3rd = 1. Ties share the higher place. A day only counts when 2 or more players post that game. Failed scores earn 0. Good ranked games: points-based with a wide score range (avoids ties), a spread of skills, easy on a phone. Other candidates Tyler mentioned: TimeGuessr, Spelling Bee.
-- **No editing other people's scores.** Each person can only change their own. Tyler said the owner should be able to fix scores, but the current rules do not allow that yet.
+- **No editing other people's scores.** Each person can only change their own. The admin can fix any score.
+- A daily win = 1st place (ties share it) on a day when 2+ people posted that game, and not a miss.
 - **Others' scores for a game today stay hidden until you post yours** (`applyVis`). This is client-side only; Firestore rules can't enforce it.
 - Score entry: paste the game's Share text (auto-parsed by `detectGame` / `parseScore`) or enter it by hand. No automatic pulling of scores from game sites.
-- Game bank: a static list of about 45 known daily games in `BANK` in `index.html`. Users can add their own games. Per-user favorites (likes).
+- Game bank: a static list of about 45 known daily games in `BANK` in `src/core/games.ts`. Users can add their own games. Per-user favorites (likes).
+- Games screen tabs: **Ranked games, Favorites, All games** (Tyler's choice; there is no "Our games" tab). Posting a score for a game gives it a leaderboard.
+- A game's own leaderboard (`#game-<id>`) has a **Play** button linking to the game.
 - Friends screen with player profiles. Profiles only show scores the viewer is allowed to see (the hide-until-you-post rule still applies).
 - Stats screen: per game, who's best, high scores, recent results.
 

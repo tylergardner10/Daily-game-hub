@@ -1,0 +1,98 @@
+import { today } from '../core/dates';
+import { better, esc, fmt, key } from '../core/format';
+import { KIND } from '../core/games';
+import { allIds, favsOf, G, iLike, isRanked, likeCount, nameOf, ownerName, S } from '../state';
+import { $, HEART, playUrl } from './dom';
+import { fillSelect } from './post';
+
+const matches = (id: string, q: string) => {
+  const g = G(id)!;
+  return key(g.name + ' ' + (g.cat || '') + ' ' + (g.blurb || '')).includes(q);
+};
+
+function card(id: string) {
+  const g = G(id)!, t = today(), onList = !!S.ours[id];
+  const ts = S.scores.filter((s) => s.date === t && s.game === id).sort((a, b) => better(g, a.value, b.value));
+  const mine = ts.find((s) => s.uid === S.uid);
+  const url = playUrl(g.url), n = likeCount(id);
+  const badge = S.isOwner
+    ? `<button type="button" class="rtog" data-rank="${esc(id)}" aria-pressed="${isRanked(id)}">Ranked</button>`
+    : isRanked(id)
+      ? '<span class="rk-badge">Ranked</span>'
+      : '';
+  const todayLine = onList
+    ? `<p class="gtoday">${
+        ts.length
+          ? `Today’s best <b>${esc(fmt(g, ts[0].value))}</b><span class="xs"> by ${esc(nameOf(ts[0].uid))} · ${ts.length} played</span>`
+          : S.hiddenToday[id]
+            ? 'Scores hidden until you post'
+            : 'Nobody has posted today'
+      }${mine ? ` · <span class="done">You: ${esc(fmt(g, mine.value))}</span>` : ''}</p>`
+    : '';
+  return `<article class="gr"><div class="gmain"><div class="gname"><h3>${esc(g.name)}</h3>${badge}${
+    S.view === 'bank' && onList ? '<span class="onlist">Has a board</span>' : ''
+  }</div>
+  ${g.blurb ? `<p class="gdesc">${esc(g.blurb)}</p>` : ''}<p class="gmeta">${g.cat ? esc(g.cat) + '<span class="xs"> · ' : '<span class="xs">'}${esc(KIND[g.type])}</span></p>${todayLine}</div>
+  <div class="gacts"><button class="heart" type="button" data-like="${esc(id)}" aria-pressed="${iLike(id)}" aria-label="Favorite ${esc(g.name)}">${HEART}${n || ''}</button>${
+    url ? `<a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener">Play</a>` : ''
+  }<button class="btn" type="button" data-post="${esc(id)}">${mine ? 'Edit' : 'Post'}<span class="xs">&nbsp;score</span></button></div></article>`;
+}
+
+/** The Games screen: Ranked games, Favorites, All games. */
+export function renderGames() {
+  const qr = $<HTMLInputElement>('#q').value.trim(), q = key(qr);
+  const rankedList = Object.keys(S.ours).filter(isRanked);
+  const favIds = [...new Set(favsOf(S.uid))].filter((id) => G(id));
+  $('#nRanked').textContent = String(rankedList.length || '');
+  $('#nFavs').textContent = String(favIds.length || '');
+  $('#nBank').textContent = String(allIds().length);
+
+  let ids = S.view === 'ranked' ? rankedList : S.view === 'favs' ? favIds : allIds();
+  if (q) ids = ids.filter((id) => matches(id, q));
+  const cats: Record<string, number> = {};
+  for (const id of ids) {
+    const c = G(id)!.cat || 'Other';
+    cats[c] = (cats[c] || 0) + 1;
+  }
+  if (S.gcat !== 'all' && !cats[S.gcat]) S.gcat = 'all';
+  const cl = Object.keys(cats).sort();
+  const chips = $('#cchips');
+  chips.hidden = cl.length < 2;
+  chips.innerHTML = ([['all', 'All', ids.length], ...cl.map((c) => [c, c, cats[c]])] as [string, string, number][])
+    .map(([v, l, n]) => `<button type="button" data-cat="${esc(v)}" aria-pressed="${S.gcat === v}">${esc(l)}<small>${n}</small></button>`)
+    .join('');
+  if (S.gcat !== 'all') ids = ids.filter((id) => (G(id)!.cat || 'Other') === S.gcat);
+
+  const byName = (a: string, b: string) => G(a)!.name.localeCompare(G(b)!.name);
+  ids.sort(S.view === 'bank' ? byName : (a, b) => likeCount(b) - likeCount(a) || byName(a, b));
+  $('#gnote').textContent = S.view === 'bank' && !q ? 'Posting a score for a game gives it a leaderboard.' : '';
+
+  const list = $('#glist');
+  if (!ids.length) {
+    const tabName = S.view === 'ranked' ? 'Ranked games' : 'Favorites';
+    const elsewhere = q ? allIds().filter((id) => matches(id, q)).length : 0;
+    const emptyMsg =
+      S.view === 'favs'
+        ? '<p>Tap the heart on any game to keep it here.</p>'
+        : S.view === 'ranked'
+          ? `<p>No ranked games yet. ${S.isOwner ? 'Turn on “Ranked” for any game in All games.' : esc(ownerName()) + ' picks them.'}</p><button type="button" class="btn ghost" data-goview="bank">Browse all games</button>`
+          : '<p>No games yet.</p>';
+    list.innerHTML = `<div class="gempty">${
+      q
+        ? `<p>No games match “${esc(qr)}”${S.view !== 'bank' ? ' in ' + tabName : ''}.</p>${
+            S.view !== 'bank' && elsewhere ? `<p><button type="button" class="btn ghost" data-goview="bank">See ${elsewhere} in All games</button></p>` : ''
+          }<button type="button" class="btn" data-add="${esc(qr)}">Add “${esc(qr)}” as a new game</button>`
+        : emptyMsg
+    }</div>`;
+    fillSelect();
+    return;
+  }
+  const sec = (title: string, l: string[]) =>
+    `<section class="gsec">${title ? `<h2>${esc(title)}<small>${l.length}</small></h2>` : ''}${l.map(card).join('')}</section>`;
+  if (S.view === 'bank' && S.gcat === 'all' && !q) {
+    const by: Record<string, string[]> = {};
+    for (const id of ids) (by[G(id)!.cat || 'Other'] ??= []).push(id);
+    list.innerHTML = Object.keys(by).sort().map((c) => sec(c, by[c])).join('');
+  } else list.innerHTML = sec('', ids);
+  fillSelect();
+}

@@ -1,4 +1,7 @@
-# Netlify: no build step, serve the repo root as-is.
+# Netlify: install packages, build with Vite, serve the built site in dist/.
 [build]
-  publish = "."
-  command = ""
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
