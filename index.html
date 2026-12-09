@@ -227,6 +227,7 @@ td .lnk{color:var(--acc)!important}
 .links a:hover{color:var(--ink);background:var(--card)}
 .links a[aria-current=page]{color:var(--ink);background:var(--card);box-shadow:inset 0 -3px 0 var(--acc)}
 .links a.cta{color:var(--acc)}
+.links .sh{display:none}
 .links svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .shellpick{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
 .shellpick button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font:600 13px var(--fd);min-height:32px;cursor:pointer}
@@ -308,6 +309,27 @@ label{margin:18px 0 6px}
 .rtog{background:transparent;color:var(--mut);border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font:700 13px var(--fd);min-height:36px;cursor:pointer}
 .rtog[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 @media(max-width:900px){.rkgrid{grid-template-columns:minmax(0,1fr)}}
+/* Friends and profiles */
+.plink{color:inherit;text-decoration:none}
+.plink:hover{color:var(--acc);text-decoration:underline;text-underline-offset:3px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.fcard{display:flex;flex-direction:column;gap:14px;background:var(--card);border-radius:20px;padding:22px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);text-decoration:none;transition:transform .15s}
+.fcard:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.fcard h3{font:800 24px/1.1 var(--fd);margin:0;display:flex;align-items:center;gap:6px;overflow:hidden}
+.fcard h3 .you{flex:none}
+.fnums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fnums div{background:var(--bg);border-radius:12px;padding:10px 12px}
+.fnums b{display:block;font:800 22px/1.1 var(--fd)}
+.fnums span{font-size:12px;color:var(--mut)}
+.fmeta{font-size:14px;color:var(--mut)}
+.fmeta b{color:var(--ink);font-weight:600}
+.fcard .go{margin-top:auto;color:var(--acc);font:700 14px var(--fd)}
+.favs{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 8px}
+.favs a,.favs span{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font:700 15px var(--fd);color:var(--ink);text-decoration:none;min-height:40px}
+.favs a:hover{border-color:var(--acc);color:var(--acc)}
+.favs svg{width:16px;height:16px;fill:var(--acc)}
+#s-friends .stats{margin-bottom:8px}
+.rec{font:700 11px var(--ft);color:var(--accInk);background:var(--acc);border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:2px;white-space:nowrap}
 .gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px}
 .gbox{max-width:440px;text-align:center}
 .gbox h1{font-size:clamp(40px,8vw,60px);margin-bottom:12px}
@@ -318,7 +340,12 @@ label{margin:18px 0 6px}
 .acct button:hover{color:var(--ink)}
 .claim{background:var(--card);border:1.5px solid var(--acc);border-radius:16px;padding:18px 20px;margin-bottom:24px}
 .claim p{margin:0 0 12px}
-@media(max-width:760px){.acct{display:none!important}}
+@media(max-width:760px){.acct{display:none!important}.links .lg{display:none}.links .sh{display:inline}
+.links a[data-nav=boards]{order:1}.links a[data-nav=games]{order:2}.links a[data-nav=post]{order:3}.links a[data-nav=ranked]{order:4}.links a[data-nav=stats]{order:5}.links a[data-nav=friends]{display:none}
+.nav .topfr{display:flex}}
+.topfr{display:none;align-items:center;gap:6px;color:var(--mut);text-decoration:none;font:700 14px var(--fd);padding:8px 12px;border-radius:999px;border:1px solid var(--line);min-height:40px}
+.topfr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.topfr[aria-current=page]{color:var(--acc);border-color:var(--acc)}
 /* Style B: sidebar navigation */
 :root[data-shell=side] .app{display:grid;grid-template-columns:260px minmax(0,1fr)}
 :root[data-shell=side] .nav{position:sticky;top:0;height:100vh;flex-direction:column;align-items:stretch;gap:32px;padding:28px 18px;border-bottom:0;border-right:1px solid var(--line);background:var(--card);backdrop-filter:none}
@@ -360,13 +387,15 @@ label{margin:18px 0 6px}
 <div class="app">
 <nav class="nav" aria-label="Main">
  <div class="brand"><b>Daily Games Hub</b><small id="today"></small></div>
+ <a href="#friends" class="topfr" data-nav="friends" aria-label="Friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Friends</span></a>
  <div class="acct" id="acct" hidden><span>Signed in as</span><input id="myName" aria-label="Your name shown to friends" maxlength="30"><button type="button" id="signOut">Sign out</button></div>
  <div class="links">
-  <a href="#boards" data-nav="boards"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Leaderboards</span></a>
-  <a href="#post" data-nav="post" class="cta"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Post a score</span></a>
+  <a href="#post" data-nav="post" class="cta"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lg">Post a score</span><span class="sh">Post</span></a>
+  <a href="#boards" data-nav="boards"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lg">Leaderboards</span><span class="sh">Boards</span></a>
   <a href="#games" data-nav="games"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Games</span></a>
   <a href="#ranked" data-nav="ranked"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg><span>Ranked</span></a>
   <a href="#stats" data-nav="stats"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><span>Stats</span></a>
+  <a href="#friends" data-nav="friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Friends</span></a>
  </div>
  
 </nav>
@@ -460,6 +489,21 @@ label{margin:18px 0 6px}
   <h2 style="margin-top:48px">Recent scores</h2>
   <div class="scroll"><table class="stack" id="recent"><thead><tr><th>Date</th><th>Player</th><th>Game</th><th>Score</th><th>Place that day</th><th></th></tr></thead><tbody></tbody></table></div>
  </section>
+
+ <section class="screen" id="s-friends" hidden>
+  <header class="shd"><div><button type="button" class="back" id="fback" hidden>← All friends</button><h1 id="fTitle">Friends</h1><p class="lede" id="fLede">Tap anyone to see their scores, favorite games and stats.</p></div></header>
+  <div id="flist"></div>
+  <div id="fprof" hidden>
+   <p class="hid" id="fHid" style="border-radius:12px;margin-bottom:24px" hidden></p>
+   <div id="fTop" class="stats"></div>
+   <h2 style="margin-top:48px">Favorite games</h2>
+   <div id="fFavs"></div>
+   <h2 style="margin-top:48px">Game by game</h2>
+   <div class="scroll"><table class="stack" id="fGames"><thead><tr><th>Game</th><th>Plays</th><th>Best</th><th>Average</th><th>Daily wins</th><th>Last score</th></tr></thead><tbody></tbody></table></div>
+   <h2 style="margin-top:48px">Score history</h2>
+   <div class="scroll"><table class="stack" id="fHist"><thead><tr><th>Date</th><th>Game</th><th>Score</th><th>Place that day</th></tr></thead><tbody></tbody></table></div>
+  </div>
+ </section>
 </main>
 </div>
 
@@ -497,7 +541,9 @@ const firebaseConfig = window.FIREBASE_CONFIG || null;
 const V='13.4.0',B='https://www.gstatic.com/firebasejs/'+V+'/';
 const $=s=>document.querySelector(s);
 const STARTERS=['dailytens','krillion','costcodle','perceptle','weddle','whentaken','maptap'],RANKED=['dailytens','perceptle','maptap','whentaken'];
-if(!firebaseConfig){HUB.db=null;HUB.why='This copy isn’t connected to Firebase yet, so you’re seeing example data.';HUB.resolve()}
+const isPreview=/^deploy-preview-|--daygamehub\.netlify\.app$/.test(location.hostname)&&location.hostname!=='daygamehub.netlify.app';
+if(isPreview){HUB.db=null;HUB.why='This is a test copy, so there’s no sign-in and you’re seeing example data. Nothing you post here is saved.';HUB.resolve()}
+else if(!firebaseConfig){HUB.db=null;HUB.why='This copy isn’t connected to Firebase yet, so you’re seeing example data.';HUB.resolve()}
 else{
  const [{initializeApp},A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
  const app=initializeApp(firebaseConfig),auth=A.getAuth(app),fs=F.getFirestore(app);
@@ -649,6 +695,7 @@ function rankRows(id){const g=G(id),day=period==='today';const {pl}=gameStats(id
  rows.sort((a,b)=>better(g,a.v,b.v)||b.wins-a.wins);
  let prev=null,rank=0;rows.forEach((r,i)=>{if(r.v!==prev){rank=i+1;prev=r.v}r.rank=rank});
  return{g,day,rows,show:r=>day?fmt(g,r.v):fmtAvg(g,r.v)}}
+const plink=id=>`<a class="plink" href="#player-${encodeURIComponent(id)}">${esc(nameOf(id))}</a>`;
 const you=id=>id===uid?'<span class="you">you</span>':'';
 function renderBoard(){
  const ids=boardGames(),day=period==='today';boardG=detailG&&G(detailG)?detailG:'';lbMode=boardG?'rows':'all';
@@ -658,7 +705,7 @@ function renderBoard(){
  if(!ids.length&&!boardG){$('#board').innerHTML='<div class="empty">Add a game on the Games screen to start a leaderboard.</div>';$('#rule').textContent='';return}
  if(lbMode==='all'){
   $('#board').className='';$('#board').innerHTML='<div class="lists">'+ids.map(id=>{const {g,rows,show}=rankRows(id);
-   return `<section class="lst"><button type="button" class="lsth" data-bgo="${esc(id)}"><b>${esc(g.name)}</b><span>${rows.length?rows.length+(rows.length===1?' player':' players'):(day&&hiddenToday[id]?'Scores hidden':'No scores '+(day?'yet today':'in this period'))} · Full board and stats →</span></button>${day&&hiddenToday[id]?'<p class="hid">'+esc(hidNote(id))+'</p>':''}${rows.length?'<ol>'+rows.map(r=>`<li class="${r.rank===1?'lead':''}"><span class="lr">${r.rank}</span><span class="ln">${esc(nameOf(r.id))}${you(r.id)}</span><span class="lv">${esc(show(r))}</span></li>`).join('')+'</ol>':''}</section>`}).join('')+'</div>';
+   return `<section class="lst"><button type="button" class="lsth" data-bgo="${esc(id)}"><b>${esc(g.name)}</b><span>${rows.length?rows.length+(rows.length===1?' player':' players'):(day&&hiddenToday[id]?'Scores hidden':'No scores '+(day?'yet today':'in this period'))} · Full board and stats →</span></button>${day&&hiddenToday[id]?'<p class="hid">'+esc(hidNote(id))+'</p>':''}${rows.length?'<ol>'+rows.map(r=>`<li class="${r.rank===1?'lead':''}"><span class="lr">${r.rank}</span><span class="ln">${plink(r.id)}${you(r.id)}</span><span class="lv">${esc(show(r))}</span></li>`).join('')+'</ol>':''}</section>`}).join('')+'</div>';
   $('#rule').textContent=day?'Each game ranked by today’s score.':'Each game ranked by average score, so playing better beats playing more.';return}
  $('#board').className='board';
  const {g,rows,show}=rankRows(boardG);
@@ -668,7 +715,7 @@ function renderBoard(){
  const lo=LOWER[g.type],vals=rows.map(r=>r.v),top=lo?Math.min(...vals):Math.max(...vals);
  const sub=r=>day?(r.fails?'Didn’t solve it':''):`${r.n} ${r.n===1?'play':'plays'} · ${r.wins} ${r.wins===1?'win':'wins'} · best ${fmt(g,r.best)}`;
  const rowHtml=r=>{const w=lo?(r.v>0?top/r.v:1):(top>0?r.v/top:1);
-  return `<div class="row${r.rank===1?' lead':''}"><div class="rk">${r.rank}</div><div><div class="nm">${esc(nameOf(r.id))}${you(r.id)}</div><div class="bar"><i style="width:${Math.max(4,Math.min(1,w)*100)}%"></i></div><div class="sub">${esc(sub(r))}</div></div><div class="pts">${esc(show(r))}<small>${day?'score':'average'}</small></div></div>`};
+  return `<div class="row${r.rank===1?' lead':''}"><div class="rk">${r.rank}</div><div><div class="nm">${plink(r.id)}${you(r.id)}</div><div class="bar"><i style="width:${Math.max(4,Math.min(1,w)*100)}%"></i></div><div class="sub">${esc(sub(r))}</div></div><div class="pts">${esc(show(r))}<small>${day?'score':'average'}</small></div></div>`};
  if(lbMode==='podium'){const p=[rows[1],rows[0],rows[2]],cls=['p2','p1','p3'];
   $('#board').innerHTML=head+'<div class="podium">'+p.map((r,i)=>r?`<div class="pod ${cls[i]}"><div class="pn">${esc(nameOf(r.id))}${you(r.id)}</div><div class="pv">${esc(show(r))}</div><div class="blk">${r.rank}</div></div>`:`<div class="pod ${cls[i]} empty"><div class="pn">&nbsp;</div><div class="pv">&nbsp;</div><div class="blk"></div></div>`).join('')+'</div>'+rows.slice(3).map(rowHtml).join('');return}
  if(lbMode==='table'){
@@ -742,10 +789,10 @@ function renderStats(){
 function renderRecent(){
  const pts=pointsFor(scores),list=[...scores].sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0)).slice(0,40);
  $('#recent tbody').innerHTML=list.length?list.map(s=>{const g=G(s.game);
-  return `<tr><td>${esc(nice(s.date))}</td><td>${esc(nameOf(s.uid))}</td><td>${esc(g?.name||s.game)}</td><td class="n">${esc(fmt(g,s.value))}</td><td class="n">${pts[s.id]?(failed(g,s.value)?'Missed':ORD(pts[s.id].place)+' of '+pts[s.id].field):''}</td><td>${s.uid===uid?`<button class="lnk" data-edit="${esc(s.id)}">Edit</button><button class="lnk" data-del="${esc(s.id)}">Delete</button>`:''}</td></tr>`}).join('')
+  return `<tr><td>${esc(nice(s.date))}</td><td>${plink(s.uid)}</td><td>${esc(g?.name||s.game)}</td><td class="n">${esc(fmt(g,s.value))}</td><td class="n">${pts[s.id]?(failed(g,s.value)?'Missed':ORD(pts[s.id].place)+' of '+pts[s.id].field):''}</td><td>${s.uid===uid?`<button class="lnk" data-edit="${esc(s.id)}">Edit</button><button class="lnk" data-del="${esc(s.id)}">Delete</button>`:''}</td></tr>`}).join('')
   :'<tr><td colspan="6">No scores posted yet.</td></tr>'}
 
-async function resolveNames(){if(!live||!user)return;const ids=[...new Set(scores.map(s=>s.uid).concat(uid?[uid]:[]))];
+async function resolveNames(){if(!live||!user)return;const ids=friendIds();
  try{const ps=await user.profiles(ids);let ch=false;for(const id of ids){const n=ps?.[id]?.name||'';if(n&&names[id]!==n){names[id]=n;ch=true}}if(ch)renderAll(false)}catch(e){}}
 /* Hide other people's scores for a game today until you've posted your own score in it */
 let hiddenToday={};
@@ -775,7 +822,43 @@ function renderRanked(){const rg=Object.keys(ours).filter(id=>ours[id].ranked).s
  $('#prule').textContent='How points work (first version, easy to change): in each ranked game, each day, 1st place earns 3 points, 2nd earns 2 and 3rd earns 1. Ties share the higher place. A day only counts when at least two people played, and a miss earns nothing.';
  const td=rankedAwards(s=>s.date===today()).sort((a,b)=>a.s.game.localeCompare(b.s.game)||a.place-b.place);
  $('#ptoday').innerHTML=td.length?td.map(a=>`<div class="aw"><b>${esc(nameOf(a.s.uid))}</b><span class="p">+${a.pts}</span><span class="m">${esc(ORD(a.place))} in ${esc(G(a.s.game).name)} with ${esc(fmt(G(a.s.game),a.s.value))}</span></div>`).join(''):'<p class="hint">No points awarded yet today.</p>'}
-function renderAll(look=true){applyVis();renderBoard();renderGames();renderStats();renderRecent();renderRanked();if(look)resolveNames()}
+/* Friends: everyone's profile, built only from scores you're allowed to see */
+let profU='';
+function friendIds(){return[...new Set([...(uid?[uid]:[]),...Object.keys(players),...allScores.map(s=>s.uid)])]}
+function profile(id){const mine=scores.filter(s=>s.uid===id),per={},days=new Set(mine.map(s=>s.date));let wins=0;
+ for(const gid of new Set(mine.map(s=>s.game))){if(!G(gid))continue;const {pl,hi}=gameStats(gid);const p=pl[id];if(!p)continue;
+  const list=mine.filter(s=>s.game===gid).sort((a,b)=>b.date.localeCompare(a.date));
+  per[gid]={...p,lastS:list[0],rec:hi&&hi.uid===id&&hi.value===p.best};wins+=p.wins}
+ const played=new Set(allScores.filter(s=>s.uid===id).map(s=>s.date));let streak=0;const d=new Date();if(!played.has(today()))d.setDate(d.getDate()-1);
+ while(played.has(dstr(d))){streak++;d.setDate(d.getDate()-1)}
+ const most=Object.entries(per).sort((a,b)=>b[1].n-a[1].n||G(a[0]).name.localeCompare(G(b[0]).name))[0];
+ const first=[...days].sort()[0]||'';
+ const hidden=[...new Set(allScores.filter(s=>s.uid===id&&s.uid!==uid&&s.date===today()&&!scores.some(x=>x.uid===id&&x.game===s.game&&x.date===s.date)).map(s=>s.game))].filter(G);
+ return{list:mine,per,days:days.size,wins,streak,most,first,hidden,favs:(players[id]?.favs||[]).filter(G)}}
+function renderFriends(){const on=!!profU;$('#flist').hidden=on;$('#fprof').hidden=!on;$('#fback').hidden=!on;
+ if(!on){$('#fTitle').textContent='Friends';$('#fLede').textContent='Tap anyone to see their scores, favorite games and stats.';
+  const ids=friendIds().map(id=>({id,p:profile(id)})).sort((a,b)=>(b.id===uid)-(a.id===uid)||b.p.list.length-a.p.list.length||nameOf(a.id).localeCompare(nameOf(b.id)));
+  $('#flist').innerHTML=ids.length?'<div class="fgrid">'+ids.map(({id,p})=>`<a class="fcard" href="#player-${encodeURIComponent(id)}"><h3><span class="ln">${esc(nameOf(id))}</span>${you(id)}</h3>
+   <div class="fnums"><div><b>${p.list.length}</b><span>${p.list.length===1?'score':'scores'}</span></div><div><b>${p.wins}</b><span>daily ${p.wins===1?'win':'wins'}</span></div><div><b>${p.streak}</b><span>day streak</span></div></div>
+   <div class="fmeta">${p.most?'Plays most: <b>'+esc(G(p.most[0]).name)+'</b>':'No scores yet'}${p.favs.length?'<br>Favorites: <b>'+esc(p.favs.slice(0,3).map(g=>G(g).name).join(', '))+(p.favs.length>3?' +'+(p.favs.length-3):'')+'</b>':''}</div>
+   <span class="go">View profile →</span></a>`).join('')+'</div>':'<div class="empty">Nobody has signed in yet.</div>';return}
+ const id=profU,p=profile(id),me=id===uid;
+ $('#fTitle').innerHTML=esc(nameOf(id))+you(id);
+ $('#fLede').textContent=p.first?'Posting scores since '+nice(p.first)+'.':'No scores yet.';
+ $('#fHid').hidden=!p.hidden.length;
+ $('#fHid').textContent=p.hidden.length?`${me?'':nameOf(id)+' posted today in '}${p.hidden.map(g=>G(g).name).join(', ')}. Post yours to see ${p.hidden.length===1?'that score':'those scores'}.`:'';
+ const mp=p.most?G(p.most[0]):null,bestWin=Object.entries(p.per).sort((a,b)=>b[1].wins-a[1].wins)[0];
+ $('#fTop').innerHTML=`<div class="stat hi"><span>Most played</span><b>${mp?esc(mp.name):'None yet'}</b><span>${p.most?p.most[1].n+(p.most[1].n===1?' play':' plays'):'Post a score to start'}</span></div>
+  <div class="stat"><span>Scores posted</span><b>${p.list.length}</b><span>${Object.keys(p.per).length} ${Object.keys(p.per).length===1?'game':'games'} · ${p.days} ${p.days===1?'day':'days'}</span></div>
+  <div class="stat"><span>Daily wins</span><b>${p.wins}</b><span>${bestWin&&bestWin[1].wins?'Most in '+esc(G(bestWin[0]).name):'First place on a day with 2+ players'}</span></div>
+  <div class="stat"><span>Current streak</span><b>${p.streak} ${p.streak===1?'day':'days'}</b><span>Days in a row with a score</span></div>`;
+ const heart='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.3 3.2 5 6.4 5c2 0 3.6 1.2 4.4 2.6h2.4C14 6.2 15.6 5 17.6 5c3.2 0 5.1 3.3 3.6 6.4C19 15.6 12 20 12 20z"/></svg>';
+ $('#fFavs').innerHTML=p.favs.length?'<div class="favs">'+p.favs.map(g=>{const x=G(g),url=/^https:\/\//.test(x.url||'')?x.url:'';return url?`<a href="${esc(url)}" target="_blank" rel="noopener">${heart}${esc(x.name)}</a>`:`<span>${heart}${esc(x.name)}</span>`}).join('')+'</div>':`<p class="hint">${me?'Tap the heart on any game on the Games screen to add it here.':'No favorites picked yet.'}</p>`;
+ const rows=Object.entries(p.per).sort((a,b)=>b[1].n-a[1].n||G(a[0]).name.localeCompare(G(b[0]).name));
+ $('#fGames tbody').innerHTML=rows.length?rows.map(([gid,r])=>{const g=G(gid);return `<tr><td><a class="plink" href="#game-${encodeURIComponent(gid)}"><b>${esc(g.name)}</b></a></td><td class="n">${r.n}</td><td class="n"><span>${esc(fmt(g,r.best))}${r.rec?'<span class="rec">Group record</span>':''}</span></td><td class="n">${esc(fmtAvg(g,r.avg))}</td><td class="n">${r.wins}</td><td class="n"><span>${esc(fmt(g,r.lastS.value))} <span class="who">${esc(nice(r.lastS.date))}</span></span></td></tr>`}).join(''):'<tr><td colspan="6">No scores yet.</td></tr>';
+ const pts=pointsFor(scores),hist=[...p.list].sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0)).slice(0,60);
+ $('#fHist tbody').innerHTML=hist.length?hist.map(s=>{const g=G(s.game);return `<tr><td>${esc(nice(s.date))}</td><td>${esc(g?.name||s.game)}</td><td class="n">${esc(fmt(g,s.value))}</td><td class="n">${pts[s.id]?(failed(g,s.value)?'Missed':ORD(pts[s.id].place)+' of '+pts[s.id].field):''}</td></tr>`}).join(''):'<tr><td colspan="4">No scores yet.</td></tr>'}
+function renderAll(look=true){applyVis();renderBoard();renderGames();renderStats();renderRecent();renderRanked();renderFriends();if(look)resolveNames()}
 
 /* Score form */
 function renderPick(){const cur=$('#fGame').value,t=today();
@@ -904,18 +987,20 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  else if(t.dataset.edit)startEdit(t.dataset.edit);
  else if(t.dataset.del)del(t,t.dataset.del)});
 
-const SCREENS=['boards','post','games','ranked','stats'];
+const SCREENS=['boards','post','games','ranked','stats','friends'];
 function route(){const h=decodeURIComponent(location.hash.slice(1));let scr=SCREENS.includes(h)?h:'boards';detailG='';
- if(h.startsWith('game-')){detailG=h.slice(5);scr='boards'}
+ profU='';if(h.startsWith('game-')){detailG=h.slice(5);scr='boards'}
+ if(h.startsWith('player-')){profU=h.slice(7);scr='friends'}
  SCREENS.forEach(x=>{$('#s-'+x).hidden=x!==scr});
  document.querySelectorAll('[data-nav]').forEach(a=>a.dataset.nav===scr?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- renderBoard();renderStats();renderRanked();if(scr==='post')renderPick();window.scrollTo(0,0)}
+ renderBoard();renderStats();renderRanked();renderFriends();if(scr==='post')renderPick();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 /* Post from the Games screen: jump to the score box */
 let focusScore=false;
 window.addEventListener('hashchange',()=>{if(!focusScore||location.hash!=='#post')return;focusScore=false;requestAnimationFrame(()=>{if(matchMedia('(max-width:900px)').matches)$('#picked').scrollIntoView({block:'center'});$('#fScore').focus({preventScroll:true})})});
 const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
 $('#back').addEventListener('click',()=>go('boards'));
+$('#fback').addEventListener('click',()=>go('friends'));
 $('#today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
 $('#fDate').value=today();$('#fDate').max=today();
 
