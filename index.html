@@ -186,18 +186,34 @@ td .lnk{color:var(--acc)!important}
 .gempty{background:var(--card);border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);padding:36px 24px;text-align:center;color:var(--mut)}
 .gempty p{margin:0 0 16px}
 @media(max-width:760px){
-#s-games .shd{flex-wrap:nowrap;align-items:center;margin-bottom:18px}
-#s-games .lede{display:none}
-.addg{padding:8px 14px;font-size:15px}
-.cchips{flex-wrap:nowrap;margin-inline:calc(-1*max(5vw,16px));padding-inline:max(5vw,16px)}
-.gbar{gap:12px}
-.seg{width:100%}.seg button{flex:1;padding:8px 6px!important}
+#s-games .shd{flex-wrap:nowrap;align-items:center;margin-bottom:16px}
+#s-games .shd h1{font-size:34px}
+#s-games .lede,#gnote{display:none}
+.addg{padding:6px 12px;font-size:14px;min-height:40px}
+.addg svg{width:16px;height:16px}
+.gbar{gap:10px;margin-bottom:12px}
+.seg{width:100%;padding:3px;border-radius:12px}
+.seg button{flex:1;padding:6px 4px!important;font-size:14px!important;min-height:38px}
 .seg button small{display:none}
 .qwrap{max-width:none;min-width:0;width:100%;margin:0}
-.gsec{border-radius:16px;margin-bottom:18px}
-.gsec>h2{padding:14px 16px 12px}
-.gr{grid-template-columns:minmax(0,1fr);padding:16px}
-.gr .gacts .btn{flex:1;min-width:0}
+.qwrap input{min-height:44px;font-size:16px}
+.cchips{flex-wrap:nowrap;gap:6px;margin-inline:calc(-1*max(5vw,16px));padding-inline:max(5vw,16px);padding-bottom:6px}
+.cchips button{padding:5px 12px;font-size:13px;min-height:34px}
+.gsec{border-radius:14px;margin-bottom:16px}
+.gsec>h2{padding:12px 14px 10px;font-size:17px}
+.gr{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px 14px}
+.gname{gap:4px 8px}
+.gname h3{font-size:17px}
+.gdesc,.xs{display:none}
+.gmeta{margin-top:2px;font-size:12px}
+.gtoday{margin-top:3px;font-size:12px}
+.gr .gacts{gap:6px}
+.gr .gacts .btn{min-width:0;min-height:36px;padding:6px 12px;font-size:14px;border-radius:10px}
+.gr .gacts .btn:not(.ghost){box-shadow:none}
+.gr .heart{min-width:30px;min-height:36px;padding:0 2px;font-size:13px}
+.gr .heart svg{width:20px;height:20px}
+.rk-badge,.onlist{font-size:10px;padding:1px 5px}
+.gr .rtog{min-height:26px;padding:2px 8px;font-size:11px}
 }
 /* App shell: separate screens, roomy spacing */
 .app{min-height:100vh}
@@ -667,10 +683,10 @@ function card(id){const g=G(id),t=today(),inOurs=!!ours[id];
  const ts=scores.filter(s=>s.date===t&&s.game===id).sort((a,b)=>better(g,a.value,b.value));
  const mine=ts.find(s=>s.uid===uid);const url=/^https:\/\//.test(g.url||'')?g.url:'';const n=likeCount(id);
  const badge=inOurs&&isOwner?`<button type="button" class="rtog" data-rank="${esc(id)}" aria-pressed="${!!ours[id].ranked}">Ranked</button>`:inOurs&&ours[id].ranked?'<span class="rk-badge">Ranked</span>':'';
- const today2=inOurs?`<p class="gtoday">${ts.length?`Today’s best <b>${esc(fmt(g,ts[0].value))}</b> by ${esc(nameOf(ts[0].uid))} · ${ts.length} played`:(hiddenToday?.[id]?'Scores hidden until you post':'Nobody has posted today')}${mine?` · <span class="done">You: ${esc(fmt(g,mine.value))}</span>`:''}</p>`:'';
+ const today2=inOurs?`<p class="gtoday">${ts.length?`Today’s best <b>${esc(fmt(g,ts[0].value))}</b><span class="xs"> by ${esc(nameOf(ts[0].uid))} · ${ts.length} played</span>`:(hiddenToday?.[id]?'Scores hidden until you post':'Nobody has posted today')}${mine?` · <span class="done">You: ${esc(fmt(g,mine.value))}</span>`:''}</p>`:'';
  return `<article class="gr"><div class="gmain"><div class="gname"><h3>${esc(g.name)}</h3>${badge}${view!=='ours'&&inOurs?'<span class="onlist">On our list</span>':''}</div>
-  ${g.blurb?`<p class="gdesc">${esc(g.blurb)}</p>`:''}<p class="gmeta">${g.cat?esc(g.cat)+' · ':''}${esc(KIND[g.type]||'')}</p>${today2}</div>
-  <div class="gacts"><button class="heart" type="button" data-like="${esc(id)}" aria-pressed="${iLike(id)}" aria-label="Favorite ${esc(g.name)}">${HEART}${n?n:''}</button>${url?`<a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener">Play</a>`:''}${inOurs?`<button class="btn" type="button" data-post="${esc(id)}">${mine?'Edit score':'Post score'}</button>`:`<button class="btn" type="button" data-adopt="${esc(id)}">Add</button>`}</div></article>`}
+  ${g.blurb?`<p class="gdesc">${esc(g.blurb)}</p>`:''}<p class="gmeta">${g.cat?esc(g.cat)+'<span class="xs"> · ':'<span class="xs">'}${esc(KIND[g.type]||'')}</span></p>${today2}</div>
+  <div class="gacts"><button class="heart" type="button" data-like="${esc(id)}" aria-pressed="${iLike(id)}" aria-label="Favorite ${esc(g.name)}">${HEART}${n?n:''}</button>${url?`<a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener">Play</a>`:''}${inOurs?`<button class="btn" type="button" data-post="${esc(id)}">${mine?'Edit':'Post'}<span class="xs"> score</span></button>`:`<button class="btn" type="button" data-adopt="${esc(id)}">Add</button>`}</div></article>`}
 
 function renderGames(){const qr=$('#q').value.trim(),q=key(qr);
  const favIds=[...new Set(likes.filter(l=>l.uid===uid).map(l=>l.game))].filter(G);
