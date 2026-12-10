@@ -83,6 +83,12 @@ export function localBackend(rerender: () => void): Backend {
       applyRanked();
       return done();
     },
+    deletePlayer(id) {
+      S.allScores = S.allScores.filter((s) => s.uid !== id);
+      delete S.players[id];
+      delete S.sampleNames[id];
+      return done();
+    },
     startSeason(c) {
       S.season = c.season;
       S.past = c.past;

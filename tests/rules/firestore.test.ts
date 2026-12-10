@@ -102,6 +102,12 @@ describe('players', () => {
     await assertFails(setDoc(doc(as(BOB), 'players/' + BOB), { name: 'Bob', admin: true }));
   });
 
+  it('lets only the admin (or the player) delete a profile', async () => {
+    await assertFails(deleteDoc(doc(as(BOB), 'players/' + ALICE)));
+    await assertSucceeds(deleteDoc(doc(as(ADMIN), 'players/' + ALICE)));
+    await assertSucceeds(deleteDoc(doc(as(ADMIN), path(ALICE, 'wordle', day(10)))));
+  });
+
   it('lets you set your icon and Google photo, within limits', async () => {
     await assertSucceeds(setDoc(doc(as(ALICE), 'players/' + ALICE), { name: 'Alice', icon: '🦊', at: 2 }, { merge: true }));
     await assertSucceeds(setDoc(doc(as(ALICE), 'players/' + ALICE), { photo: 'https://lh3.googleusercontent.com/a/abc' }, { merge: true }));

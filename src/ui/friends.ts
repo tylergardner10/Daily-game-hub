@@ -3,7 +3,8 @@ import { esc, fmt, fmtAvg, plural } from '../core/format';
 import { profile } from '../core/profile';
 import { placesFor } from '../core/scoring';
 import { favsOf, friendIds, G, nameOf, S } from '../state';
-import { $, avatar, HEART, playUrl, you } from './dom';
+import { $, avatar, HEART, playUrl, toast, you } from './dom';
+import { backend } from '../data/backend';
 import { placeText, scoreActions } from './stats';
 
 const profileOf = (id: string) => profile(id, S.scores, S.allScores, S.uid, G);
@@ -40,6 +41,7 @@ export function renderFriends() {
   }
 
   const id = S.profU, p = profileOf(id), me = id === S.uid;
+  $('#fAdmin').hidden = !S.isOwner || me;
   $('#fTitle').innerHTML = avatar(id, 'av hav') + esc(nameOf(id)) + you(id);
   $('#fLede').textContent = p.first ? 'Posting scores since ' + nice(p.first) + '.' : 'No scores yet.';
   const fHid = $('#fHid');
@@ -89,4 +91,34 @@ export function renderFriends() {
         })
         .join('')
     : '<tr><td colspan="5">No scores yet.</td></tr>';
+}
+
+/* ---------- Admin: delete a player ---------- */
+
+/** Open the "Delete this player?" box for the player shown. */
+export function openDeletePlayer() {
+  const id = S.profU;
+  if (!S.isOwner || !id || id === S.uid) return;
+  const n = S.allScores.filter((s) => s.uid === id).length;
+  $('#dTitle').textContent = `Delete ${nameOf(id)}?`;
+  $('#dNote').textContent = `This removes ${nameOf(id)}’s profile (name, icon and favorites) and all ${plural(n, 'score')} they posted, so they drop off every leaderboard, the Ranked points and the stats. If they sign in again later, they start over as a new player.`;
+  $('#dHint').textContent = '';
+  $<HTMLDialogElement>('#delDlg').showModal();
+  $('#dNo').focus();
+}
+
+export async function confirmDeletePlayer(after: () => void) {
+  const id = S.profU, name = nameOf(id);
+  const btn = $<HTMLButtonElement>('#dYes');
+  btn.disabled = true;
+  try {
+    await backend().deletePlayer(id);
+    $<HTMLDialogElement>('#delDlg').close();
+    toast(name + ' was deleted');
+    after();
+  } catch (err) {
+    $('#dHint').textContent = 'Couldn’t delete: ' + ((err as Error)?.message || 'no permission') + '. Has the new firestore.rules been published?';
+  } finally {
+    btn.disabled = false;
+  }
 }
