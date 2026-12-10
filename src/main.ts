@@ -14,7 +14,7 @@ import { onNameInput, pickIcon, renderAccount, renderMe, saveMe } from './ui/me'
 import { confirmScore } from './ui/confirm';
 import { commit, del, fillSelect, focusScoreBox, onPaste, pick, prepare, renderPick, resetForm, startEdit, step, syncPasteSave, syncScoreField } from './ui/post';
 import { confirmSeason, openSeasonDialog, openWeekly, renderRanked, saveWeekly, weeklyClick } from './ui/ranked';
-import { renderRecent, renderStats } from './ui/stats';
+import { renderStats } from './ui/stats';
 
 /* ---------- Rendering ---------- */
 
@@ -25,7 +25,6 @@ function renderAll() {
   renderBoard();
   renderGames();
   renderStats();
-  renderRecent();
   renderRanked();
   renderFriends();
   renderAccount();

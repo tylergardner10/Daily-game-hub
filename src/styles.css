@@ -694,7 +694,6 @@ button.hid:hover{background:color-mix(in srgb,var(--acc) 16%,transparent)}
 
 /* ---------- Stats screen: last 7 days, record cards, recent scores feed ---------- */
 #s-stats>h2{margin:44px 0 16px}
-#s-stats>h2.srh{margin-top:52px}
 
 /* Last 7 days strip */
 .sweek:empty{display:none}
@@ -733,30 +732,6 @@ button.hid:hover{background:color-mix(in srgb,var(--acc) 16%,transparent)}
 .srgo{margin-top:10px;font:700 14px var(--fd);color:var(--acc)}
 .srcard:hover .srgo{text-decoration:underline;text-underline-offset:3px}
 
-/* Recent scores feed, grouped by day */
-.feed>.empty{text-align:left;padding:8px 2px}
-.sfday+.sfday{margin-top:26px}
-.sfday h3{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;font:800 19px var(--fd)}
-.sfday h3 small{font:500 13px var(--ft);color:var(--mut)}
-.sfday ol{list-style:none;margin:0;padding:4px 0;background:var(--card);border-radius:18px;box-shadow:inset 0 0 0 1px var(--line)}
-.sfrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto 6.5em auto;grid-template-areas:"av who score place acts";align-items:center;gap:14px;padding:8px 18px;min-height:60px}
-.sfrow+.sfrow{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
-.sfrow>.av{grid-area:av;width:32px;height:32px;font-size:14px}
-.sfrow>.av.emo{font-size:18px}
-.sfwho{grid-area:who;display:flex;align-items:baseline;gap:4px 12px;min-width:0}
-.sfwho .ln{font-weight:600;flex:0 1 auto}
-.sfgame{color:var(--mut);text-decoration:none;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sfgame:hover{color:var(--acc);text-decoration:underline;text-underline-offset:3px}
-.sfscore{grid-area:score;font:800 19px var(--fd);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-.sfscore.miss{color:var(--mut)}
-.sfplace{grid-area:place;font:700 14px var(--fd);color:var(--mut);white-space:nowrap}
-.sfplace.gold,.sfplace.silver,.sfplace.bronze{color:var(--m)}
-.sfacts{grid-area:acts;display:flex;gap:6px;justify-content:flex-end}
-.sfbtn{background:transparent;border:0;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--acc);font:700 14px var(--fd);min-height:44px;min-width:64px;padding:0 14px;cursor:pointer}
-.sfbtn:hover{box-shadow:inset 0 0 0 1.5px var(--acc)}
-.sfbtn.del{color:var(--mut)}
-.sfbtn.del:hover{color:var(--coral);box-shadow:inset 0 0 0 1.5px var(--coral)}
-
 @media(max-width:900px){.swgrid{grid-template-columns:minmax(0,1fr)}
   /* One card with a line per fact: label on the left, the answer on the right */
   .swgrid{gap:0;background:var(--card);border-radius:18px;box-shadow:inset 0 0 0 1px var(--line)}
@@ -771,8 +746,4 @@ button.hid:hover{background:color-mix(in srgb,var(--acc) 16%,transparent)}
 @media(max-width:600px){
   .recs{grid-template-columns:minmax(0,1fr)}
   .srcard{padding:16px 16px 14px}
-  .sfrow{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"av who score" "av who place" "acts acts acts";gap:2px 12px;padding:10px 14px}
-  .sfwho{flex-direction:column;align-items:flex-start;gap:0}
-  .sfplace{text-align:right;font-size:13px}
-  .sfacts{margin-top:6px}
 }

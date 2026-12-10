@@ -1,10 +1,9 @@
-import { dayLabel, inPeriod, nice } from '../core/dates';
-import { better, esc, failed, fmt, fmtAvg, ORD, plural } from '../core/format';
+import { inPeriod, nice } from '../core/dates';
+import { better, esc, fmt, fmtAvg, ORD, plural } from '../core/format';
 import { gameStats, leader, placesFor, type Place } from '../core/scoring';
 import type { Score } from '../core/types';
 import { canChange, G, isRanked, nameOf, S } from '../state';
 import { $, avatar, nameTag, plink, RANK_CHIP } from './dom';
-import { medalClass } from './podium';
 
 /** "2nd of 5", or "Missed". */
 export const placeText = (p: Place | undefined) => (!p ? '' : p.missed ? 'Missed' : ORD(p.place) + ' of ' + p.field);
@@ -101,38 +100,3 @@ export function renderStats() {
 /** Edit and Delete for your own open scores; Fix and Delete on any score for the admin. */
 export const scoreActions = (s: Score) =>
   canChange(s) ? `<button class="lnk" data-edit="${esc(s.id)}">${s.uid === S.uid ? 'Edit' : 'Fix'}</button><button class="lnk" data-del="${esc(s.id)}">Delete</button>` : '';
-
-/** Edit/Fix and Delete as 44px pills for the Recent scores feed. Same data-edit / data-del as everywhere else. */
-const feedActions = (s: Score) =>
-  canChange(s)
-    ? `<span class="sfacts"><button type="button" class="sfbtn" data-edit="${esc(s.id)}">${s.uid === S.uid ? 'Edit' : 'Fix'}</button><button type="button" class="sfbtn del" data-del="${esc(s.id)}">Delete</button></span>`
-    : '';
-
-/** Stats screen "Recent scores": the last 40 you can see, one line each, grouped by day. */
-export function renderRecent() {
-  const places = placesFor(S.scores, G);
-  const list = [...S.scores].sort((a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0)).slice(0, 40);
-  const days: { date: string; items: Score[] }[] = [];
-  for (const s of list) {
-    if (days[days.length - 1]?.date !== s.date) days.push({ date: s.date, items: [] });
-    days[days.length - 1].items.push(s);
-  }
-  $('#recent').innerHTML = days.length
-    ? days
-        .map(
-          (d) =>
-            `<section class="sfday"><h3>${esc(dayLabel(d.date))}<small>${plural(d.items.length, 'score')}</small></h3><ol>${d.items
-              .map((s) => {
-                const g = G(s.game), p = places[s.id];
-                const miss = failed(g, s.value);
-                // Medal colors only for a real 1st–3rd: two or more played and not a miss.
-                const cls = !p || miss ? 'miss' : p.field > 1 ? medalClass(p.place) : '';
-                return `<li class="sfrow">${avatar(s.uid)}<span class="sfwho">${nameTag(s.uid)}<a class="sfgame" href="#game-${encodeURIComponent(s.game)}">${esc(g?.name || s.game)}</a></span><span class="sfscore${
-                  miss ? ' miss' : ''
-                }">${esc(fmt(g, s.value))}</span><span class="sfplace ${cls}">${esc(placeText(p))}</span>${feedActions(s)}</li>`;
-              })
-              .join('')}</ol></section>`,
-        )
-        .join('')
-    : '<p class="empty">No scores posted yet.</p>';
-}
