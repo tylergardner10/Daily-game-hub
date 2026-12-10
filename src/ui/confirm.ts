@@ -1,8 +1,18 @@
 import { dayLabel, nextDay, nice, today } from '../core/dates';
 import { failed, fmt } from '../core/format';
+import type { Game } from '../core/types';
 import { G, nameOf, S } from '../state';
 import { $ } from './dom';
 import type { Pending } from './post';
+
+/** The word under the big number: "guesses", "points"… (time and mistakes already say it). */
+function unitOf(g: Game, v: number) {
+  if (failed(g, v)) return '';
+  if (g.type === 'guesses') return v === 1 ? 'guess' : 'guesses';
+  if (g.type === 'points') return v === 1 ? 'point' : 'points';
+  if (g.type === 'correct') return 'correct';
+  return '';
+}
 
 /** Show the "Post this score?" box. Resolves true on Confirm, false on Go back, Esc or closing it. */
 export function confirmScore(p: Pending): Promise<boolean> {
@@ -17,6 +27,7 @@ export function confirmScore(p: Pending): Promise<boolean> {
   $('#cWho').textContent = other ? who : '';
   $('#cGame').textContent = g.name;
   $('#cScore').textContent = fmt(g, doc.value);
+  $('#cUnit').textContent = unitOf(g, doc.value);
   const day = dayLabel(doc.date);
   $('#cDate').textContent =
     (failed(g, doc.value) ? 'Didn’t solve it · ' : '') + (day === 'Today' || day === 'Yesterday' ? `${day}, ${nice(doc.date)}` : day);

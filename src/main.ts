@@ -6,13 +6,13 @@ import { backend, setBackend } from './data/backend';
 import { loadSample, localBackend } from './data/sample';
 import { firebaseConfig } from './firebase-config';
 import { applyRanked, applyVis, G, iLike, favsOf, isRanked, S } from './state';
-import { renderBoard } from './ui/boards';
-import { $, $$, input, labelStackedTables, toast } from './ui/dom';
+import { renderBoard, showResult } from './ui/boards';
+import { $, $$, calm, input, labelStackedTables, toast } from './ui/dom';
 import { confirmDeletePlayer, openDeletePlayer, renderFriends } from './ui/friends';
 import { renderGames, toggleGameBoard } from './ui/games';
 import { onNameInput, pickIcon, renderAccount, renderMe, saveMe } from './ui/me';
 import { confirmScore } from './ui/confirm';
-import { commit, del, fillSelect, focusScoreBox, onPaste, pick, prepare, renderPick, resetForm, startEdit, step, syncScoreField } from './ui/post';
+import { commit, del, fillSelect, focusScoreBox, onPaste, pick, prepare, renderPick, resetForm, startEdit, step, syncPasteSave, syncScoreField } from './ui/post';
 import { confirmSeason, openSeasonDialog, openWeekly, renderRanked, saveWeekly, weeklyClick } from './ui/ranked';
 import { renderRecent, renderStats } from './ui/stats';
 
@@ -37,6 +37,8 @@ function renderAll() {
 const SCREENS = ['boards', 'post', 'games', 'ranked', 'stats', 'friends', 'me'];
 /** After "Post" on the Games screen, put the cursor in the score box once the Post screen shows. */
 let focusScore = false;
+/** After posting your own score, scroll to "Saved. You're 2nd…" once the game's board shows. */
+let revealResult = false;
 
 /** The route shown before this one, so a game's board knows where Back should go. */
 let prevRoute = '';
@@ -69,6 +71,12 @@ function route() {
   if (scr === 'post') renderPick();
   if (scr === 'me') renderMe(true);
   window.scrollTo(0, 0);
+  // Just posted: on phones, scroll so the result line and the podium are in view.
+  if (revealResult) {
+    revealResult = false;
+    if (matchMedia('(max-width:760px)').matches)
+      requestAnimationFrame(() => $('#result')?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }));
+  }
   if (focusScore && scr === 'post') {
     focusScore = false;
     requestAnimationFrame(focusScoreBox);
@@ -158,13 +166,18 @@ async function addGame(e: Event) {
   }
 }
 
+/** The Leaderboards period (Today, 7 days…), with its tabs kept in step. */
+function setPeriod(p: Period) {
+  S.period = p;
+  for (const x of $$('.tabs button[data-p]')) x.setAttribute('aria-pressed', String(x.dataset.p === p));
+}
+
 /* ---------- Events ---------- */
 
 function wireEvents() {
   for (const b of $$<HTMLButtonElement>('.tabs button[data-p]'))
     b.addEventListener('click', () => {
-      S.period = b.dataset.p as Period;
-      for (const x of $$('.tabs button[data-p]')) x.setAttribute('aria-pressed', String(x.dataset.p === S.period));
+      setPeriod(b.dataset.p as Period);
       renderBoard();
     });
   for (const b of $$<HTMLButtonElement>('#rkTabs button'))
@@ -186,12 +199,21 @@ function wireEvents() {
     if ($<HTMLTextAreaElement>('#paste').value.trim()) onPaste();
   });
   $('#fFail').addEventListener('change', syncScoreField);
+  $('#fScore').addEventListener('input', syncPasteSave);
   $('#slip').addEventListener('submit', async (e) => {
     e.preventDefault();
     const p = prepare();
     if (!p || !(await confirmScore(p))) return;
     const id = await commit(p);
-    if (id) go('game-' + id);
+    if (!id) return;
+    if (p.doc.uid !== S.uid) toast(S.live ? 'Score saved' : 'Saved on this screen only');
+    else {
+      // Your own score: the game's board opens on Today with a line saying where you placed.
+      showResult(id, p.doc.date);
+      if (p.doc.date === today()) setPeriod('today');
+    }
+    revealResult = p.doc.uid === S.uid;
+    go('game-' + id);
   });
   $('#cancel').addEventListener('click', resetForm);
   $('#addForm').addEventListener('submit', addGame);
@@ -319,7 +341,10 @@ async function boot() {
 
 labelStackedTables();
 wireEvents();
-$('#today').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+// The long date in the sidebar, a short one in the phone's top bar so it fits on one line.
+$('#today').innerHTML =
+  `<span class="dlong">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span>` +
+  `<span class="dshort">${new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>`;
 input('#fDate').value = today();
 fillSelect();
 route();

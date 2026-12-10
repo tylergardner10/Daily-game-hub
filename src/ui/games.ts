@@ -3,7 +3,7 @@ import { better, esc, fmt, key } from '../core/format';
 import { KIND } from '../core/games';
 import { allIds, favsOf, G, iLike, isRanked, likeCount, nameOf, ownerName, S, thisWeek } from '../state';
 import { miniBoard } from './boards';
-import { $, HEART, playUrl } from './dom';
+import { $, HEART, playUrl, RANK_CHIP } from './dom';
 import { fillSelect } from './post';
 
 const matches = (id: string, q: string) => {
@@ -30,16 +30,16 @@ function card(id: string) {
   const badge = S.isOwner && !thisWeek()
     ? `<button type="button" class="rtog" data-rank="${esc(id)}" aria-pressed="${isRanked(id)}">Ranked</button>`
     : isRanked(id)
-      ? '<span class="rk-badge">Ranked</span>'
+      ? RANK_CHIP
       : '';
   const todayLine = onList
-    ? `<p class="gtoday">${
+    ? `<p class="gtoday"><span>${
         ts.length
           ? `Today’s best <b>${esc(fmt(g, ts[0].value))}</b><span class="xs"> by ${esc(nameOf(ts[0].uid))} · ${ts.length} played</span>`
           : S.hiddenToday[id]
             ? 'Scores hidden until you post'
             : 'Nobody has posted today'
-      }${mine ? ` · <span class="done">You: ${esc(fmt(g, mine.value))}</span>` : ''}</p>`
+      }</span>${mine ? `<span class="mine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>You: ${esc(fmt(g, mine.value))}</span>` : ''}</p>`
     : '';
   return `<article class="gr"><div class="gmain"><div class="gname"><h3><button type="button" class="glink" data-gopen="${esc(id)}" aria-expanded="${isOpen}">${esc(g.name)}</button></h3>${badge}${
     S.view === 'bank' && onList ? '<span class="onlist">Has a board</span>' : ''
@@ -47,7 +47,11 @@ function card(id: string) {
   ${g.blurb ? `<p class="gdesc">${esc(g.blurb)}</p>` : ''}<p class="gmeta">${g.cat ? esc(g.cat) + '<span class="xs"> · ' : '<span class="xs">'}${esc(KIND[g.type])}</span></p>${todayLine}<button type="button" class="gboard" data-gopen="${esc(id)}" aria-expanded="${isOpen}">${isOpen ? 'Hide leaderboard' : 'Leaderboard'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
   <div class="gacts"><button class="heart" type="button" data-like="${esc(id)}" aria-pressed="${iLike(id)}" aria-label="Favorite ${esc(g.name)}">${HEART}${n || ''}</button>${
     url ? `<a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener">Play</a>` : ''
-  }<button class="btn" type="button" data-post="${esc(id)}">${mine ? 'Edit' : 'Post'}<span class="xs">&nbsp;score</span></button></div>${isOpen ? `<div class="gdrop">${miniBoard(id)}</div>` : ''}</article>`;
+  }${
+    mine
+      ? `<button class="btn ghost" type="button" data-post="${esc(id)}" aria-label="Edit your ${esc(g.name)} score">Edit</button>`
+      : `<button class="btn" type="button" data-post="${esc(id)}">Post<span class="xs">&nbsp;score</span></button>`
+  }</div>${isOpen ? `<div class="gdrop">${miniBoard(id)}</div>` : ''}</article>`;
 }
 
 /** The Games screen: Ranked games, Favorites, All games. */

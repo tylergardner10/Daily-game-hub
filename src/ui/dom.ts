@@ -25,6 +25,19 @@ export const you = (id: string) => (id === S.uid ? '<span class="you">you</span>
 /** A player's name linking to their profile. */
 export const plink = (id: string) => `<a class="plink" href="#player-${encodeURIComponent(id)}">${esc(nameOf(id))}</a>`;
 
+/**
+ * A name plus the "you" tag, in a row where the name shortens with "…" and the tag always shows.
+ * `link` false shows the plain name instead of a link to the profile.
+ */
+export const nameTag = (id: string, link = true) =>
+  `<span class="ln lnf">${link ? plink(id) : `<span class="lnn">${esc(nameOf(id))}</span>`}${you(id)}</span>`;
+
+/** The one "Ranked" chip used everywhere a game is ranked. */
+export const RANK_CHIP = '<i class="rtag">Ranked</i>';
+
+/** True when the phone wants less motion. */
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /** A game's link if it is a safe https address. */
 export const playUrl = (url?: string) => (url && /^https:\/\//.test(url) ? url : '');
 

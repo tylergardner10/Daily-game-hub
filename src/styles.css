@@ -4,7 +4,7 @@
    COLOUR charcoal ground and header, slate panels, light orange accent for leaders, buttons and active tabs
    TYPE Barlow 700-800 for titles, numerals and buttons (crisp, sporty); Inter for text
    LAYOUT an app with four screens; top tabs or sidebar on laptop, bottom tab bar on phone; generous spacing */
-:root{color-scheme:dark;--gold:#f6c445;--silver:#c9d2de;--bronze:#c27f52;--bg:#0e1116;--ink:#f2f4f7;--mut:#9aa3b2;--line:#252b36;--card:#161b23;--band:#1b2230;--bandInk:#fff;--board:#161b23;--acc:#ffa552;--accInk:#1a1206;--pri:#ffa552;--priInk:#1a1206;--tabOn:#ffa552;--tabOnInk:#1a1206;--coral:#ff6b4a;--fd:Barlow,"Arial Narrow",system-ui,sans-serif;--ft:Inter,system-ui,sans-serif}
+:root{color-scheme:dark;--gold:#f6c445;--silver:#c9d2de;--bronze:#c27f52;--bg:#0e1116;--ink:#f2f4f7;--mut:#9aa3b2;--line:#252b36;--card:#161b23;--band:#1b2230;--bandInk:#fff;--board:#161b23;--acc:#ffa552;--accInk:#1a1206;--pri:#ffa552;--priInk:#1a1206;--tabOn:#ffa552;--tabOnInk:#1a1206;--coral:#ff6b4a;--ok:#5fd49a;--fd:Barlow,"Arial Narrow",system-ui,sans-serif;--ft:Inter,system-ui,sans-serif}
 :root,:root[data-theme=light]{color-scheme:dark}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -49,7 +49,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
 .btn:disabled{opacity:.5;cursor:default}
 .hint{font-size:13px;color:var(--mut);margin-top:6px;min-height:1.2em}
-.hint.ok{color:#5fd49a}
+.hint.ok{color:var(--ok)}
 .hint.bad{color:var(--coral)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .chk{display:flex;align-items:center;gap:8px;font-weight:500}
@@ -63,19 +63,20 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .heart[aria-pressed=true]{color:var(--coral)}
 .heart[aria-pressed=true] svg{fill:currentColor}
 
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px;margin:14px 0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
 .stat{background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 0 0 1px var(--line)}
-.stat b{display:block;font:800 clamp(26px,4vw,34px)/1.1 var(--fd);white-space:nowrap}
+.stat b{display:block;font:800 clamp(22px,2.6vw,32px)/1.1 var(--fd);overflow-wrap:anywhere;margin:2px 0}
 .stat span{font-size:14px;color:var(--mut)}
 .stat.hi{background:var(--acc);color:var(--accInk);box-shadow:none}
 .stat.hi span{color:var(--accInk);opacity:.8}
 td .who{color:var(--mut);font-size:13px}
-.done{color:#5fd49a;font-weight:600}
+.done{color:var(--ok);font-weight:600}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:600;color:var(--mut);font-size:13px}
 td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th.n{text-align:right}
 .lnk{background:none;border:0;color:var(--acc);font:700 14px var(--ft);cursor:pointer;padding:4px 6px;min-height:32px}
 .lnk:hover{text-decoration:underline;text-underline-offset:3px}
 .row .lnk{font-size:13px;padding:2px 4px;min-height:28px;margin-left:4px;vertical-align:baseline}
@@ -125,7 +126,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .gtoday{margin:8px 0 0;font-size:14px;color:var(--mut)}
 .gtoday b{color:var(--ink);font-variant-numeric:tabular-nums}
 .gtoday .done{margin-left:2px}
-.onlist{font:700 12px var(--ft);color:#5fd49a;border:1px solid color-mix(in srgb,#5fd49a 50%,transparent);border-radius:6px;padding:1px 7px}
+.onlist{font:700 12px var(--ft);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 50%,transparent);border-radius:6px;padding:1px 7px}
 .gr .gacts{display:flex;align-items:center;gap:8px}
 .gr .gacts .btn{min-width:96px;text-align:center;justify-content:center;text-decoration:none;display:inline-flex;align-items:center}
 .gr .heart{margin:0;min-width:44px;justify-content:center}
@@ -201,7 +202,7 @@ th,td{padding:14px 10px}
 .gpick button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;padding:18px 14px;font:800 18px var(--fd);min-height:84px;cursor:pointer;text-align:left}
 .gpick button small{display:block;font:500 13px var(--ft);color:var(--mut);margin-top:4px}
 .gpick button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card));box-shadow:0 0 0 1px var(--acc)}
-.gpick button.done small{color:#5fd49a}
+.gpick button.done small{color:var(--ok)}
 .more{font-weight:500;color:var(--mut);margin-top:22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .more select{width:auto;flex:1;min-width:180px}
 .pickedname{font:800 28px/1.1 var(--fd);color:var(--acc);margin:-6px 0 6px}
@@ -342,23 +343,23 @@ label{margin:18px 0 6px}
 .pval{font:800 30px/1.05 var(--fd);color:var(--m);font-variant-numeric:tabular-nums}
 .gold .pval{font-size:38px}
 .psub{font-size:12px;color:var(--mut);line-height:1.35}
-.pwho .lnk{min-height:28px;font-size:13px}
+.pwho .lnk{font-size:14px}
 .pstep{width:100%;border-radius:14px 14px 6px 6px;display:flex;justify-content:center;padding-top:12px;transform-origin:bottom;
   background:linear-gradient(180deg,color-mix(in srgb,var(--m) 30%,var(--card)) 0%,color-mix(in srgb,var(--m) 8%,var(--card)) 100%);
   box-shadow:inset 0 3px 0 var(--m),inset 0 0 0 1px color-mix(in srgb,var(--m) 30%,transparent)}
 .pstep span{font:800 26px/1 var(--fd);color:var(--m)}
-.gold .pstep{height:132px}.silver .pstep,.open.s2 .pstep{height:96px}.bronze .pstep,.open.s3 .pstep{height:70px}
+.gold .pstep,.open.s1 .pstep{height:132px}.silver .pstep,.open.s2 .pstep{height:96px}.bronze .pstep,.open.s3 .pstep{height:70px}
 .gold .pstep span{font-size:34px}
 .pspot.open .pav{background:transparent;box-shadow:0 0 0 2px var(--line);color:var(--mut);font-size:20px}
 .pspot.open .pname{color:var(--mut);font-weight:600;font-size:14px}
 .pspot.open .pstep{background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--line)}
 .pspot.open .pstep span{color:var(--mut);opacity:.6}
-.podium.grow .pstep{animation:pgrow .55s cubic-bezier(.2,.8,.2,1) both}
-.podium.grow .s1 .pstep{animation-delay:.12s}.podium.grow .s3 .pstep{animation-delay:.06s}
-.podium.grow .pwho{animation:pfade .5s ease-out .25s both}
+.podium.grow .pstep{animation:pgrow .24s cubic-bezier(.2,.8,.2,1) both}
+.podium.grow .s1 .pstep{animation-delay:.04s}.podium.grow .s3 .pstep{animation-delay:.02s}
+.podium.grow .pwho{animation:pfade .2s ease-out .08s both}
 @keyframes pgrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes pfade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.podium.grow .pstep,.podium.grow .pwho{animation:none}}
+@media(prefers-reduced-motion:reduce){.podium.grow .pstep,.podium.grow .pwho,.crown.drop{animation:none}}
 @media(max-width:600px){
   .podium{gap:6px;margin-top:12px}
   .pav{width:44px;height:44px;font-size:19px}
@@ -366,7 +367,7 @@ label{margin:18px 0 6px}
   .pname{font-size:14px}
   .pval{font-size:22px}.gold .pval{font-size:28px}
   .psub{font-size:11px}
-  .gold .pstep{height:104px}.silver .pstep,.open.s2 .pstep{height:76px}.bronze .pstep,.open.s3 .pstep{height:54px}
+  .gold .pstep,.open.s1 .pstep{height:104px}.silver .pstep,.open.s2 .pstep{height:76px}.bronze .pstep,.open.s3 .pstep{height:54px}
   .pstep span{font-size:20px}.gold .pstep span{font-size:26px}
 }
 
@@ -388,7 +389,7 @@ label{margin:18px 0 6px}
 
 /* Ranked: game leaders */
 .glh{margin:40px 0 14px}
-.gleaders{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.gleaders{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 .gl{display:block;background:var(--card);border-radius:18px;padding:16px 18px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);text-decoration:none}
 .gl:hover{box-shadow:inset 0 0 0 1px var(--acc)}
 .gl>b{font:800 19px var(--fd);display:block;margin-bottom:8px}
@@ -435,8 +436,6 @@ label{margin:18px 0 6px}
 .rcg{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .rcg summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 2px;cursor:pointer;list-style:none}
 .rcg summary::-webkit-details-marker{display:none}
-.rcg summary::after{content:"▾";grid-row:1;grid-column:2;color:var(--mut);font-size:13px;transition:transform .2s}
-.rcg[open] summary::after{transform:rotate(180deg)}
 .rcn{font:800 17px var(--fd);display:flex;align-items:center;gap:8px;min-width:0}
 .rtag{font:700 11px var(--ft);font-style:normal;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 50%,transparent);border-radius:6px;padding:1px 6px;text-transform:uppercase;letter-spacing:.04em}
 .rcw{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:15px;--m:var(--gold)}
@@ -476,8 +475,8 @@ label{margin:18px 0 6px}
 .fcard h3{display:flex;align-items:center;gap:10px}
 .fcard h3 .av{width:34px;height:34px;font-size:15px}
 .fcard h3 .av.emo{font-size:20px}
-.hav{width:52px;height:52px;font-size:22px;margin-right:14px;vertical-align:middle}
-.hav.emo{font-size:30px}
+.hav{width:72px;height:72px;font-size:30px;margin-right:18px;vertical-align:middle;--m:var(--acc);box-shadow:0 0 0 3px var(--acc)}
+.hav.emo{font-size:40px}
 @media(max-width:900px){.megrid{grid-template-columns:minmax(0,1fr)}}
 
 /* Admin: delete a player */
@@ -529,3 +528,151 @@ label{margin:18px 0 6px}
 .gdrop .hid,.gdrop .hint{margin:6px 18px}
 .gfull{display:inline-block;margin:10px 18px 0;font:700 14px var(--fd);color:var(--acc);text-decoration:none}
 .gfull:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- Design quick wins (Dec 2026) ---------- */
+.brand .dshort{display:none}
+
+/* Names that shorten with "…" while the "you" tag always shows */
+.lnf{display:flex;align-items:center;min-width:0}
+.lnf>.plink,.lnf>.lnn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lnf>.you{flex:none}
+.nm .lnf{overflow:visible}
+
+/* One Ranked chip everywhere */
+.rtag{display:inline-block;flex:none;font:700 11px/1.5 var(--ft);font-style:normal;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);border-radius:6px;padding:0 6px;text-transform:uppercase;letter-spacing:.04em;vertical-align:3px;margin-left:8px}
+.gname .rtag,.rcn .rtag{margin-left:0}
+.brank{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0 0;font-size:15px;color:var(--mut)}
+.brank .rtag{margin:0;vertical-align:0}
+
+/* Misses: greyed out and labelled, never medal-colored */
+li.miss .lr,li.miss .mr{color:var(--mut);background:transparent!important}
+li.miss .lv{color:var(--mut)!important;font-weight:700}
+.lv small,.pval small{display:block;font:600 11px var(--ft);color:var(--mut);text-align:right;text-transform:none}
+.row.miss .pts{color:var(--mut)}
+.pspot.miss .pval{color:var(--mut)}
+
+/* "N friends have posted today" opens Post */
+button.hid{display:block;width:100%;border:0;text-align:left;cursor:pointer;font-family:var(--ft);line-height:1.45;min-height:44px}
+button.hid:hover{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.board button.hid{border-radius:12px}
+.gdrop button.hid{width:auto;margin:6px 18px;border-radius:10px}
+.fhid{margin:0 0 24px}
+.fhid .hid{border-radius:12px}
+.hidbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+
+/* After posting: "Saved. You're 2nd in Globle." */
+.result{margin:0 0 14px;padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--acc) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent);font-size:16px;line-height:1.45;scroll-margin-top:84px}
+.result b{font-family:var(--fd);font-weight:800;color:var(--acc)}
+.crown.drop{animation:crown .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes crown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+
+/* Empty game board: open podium and a Post button */
+.pempty{text-align:center;padding:14px 8px 4px}
+.pempty p{margin:0 0 12px;color:var(--mut)}
+
+/* Edit / Fix as 44px pills */
+.lnk.pill,.row .lnk.pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:64px;padding:0 16px;margin:6px 0 0;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--line);font:700 14px var(--fd);text-decoration:none}
+.row .lnk.pill{margin-left:10px}
+.lnk.pill:hover{box-shadow:inset 0 0 0 1.5px var(--acc);text-decoration:none}
+
+/* Yesterday recap: "Full order" */
+.rcn small{font:500 13px var(--ft);color:var(--mut)}
+.rcmore{grid-row:1;grid-column:2;display:inline-flex;align-items:center;gap:4px;font:700 13px var(--fd);color:var(--acc);white-space:nowrap}
+.rcmore svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.rcg[open] .rcmore svg{transform:rotate(180deg)}
+.rcg summary:hover .rcmore{text-decoration:underline;text-underline-offset:3px}
+.rcg li .lv small{display:inline;margin-left:6px}
+
+/* Ranked: status under the podium, How it works summary */
+.rkstat{display:flex;flex-direction:column;align-items:center;gap:2px;margin:16px 0 4px;text-align:center}
+.rkstat .rkme{font:800 18px var(--fd);color:var(--ink)}
+.rkstat .rkdays{font:600 14px var(--ft);color:var(--mut)}
+.how summary{display:flex;flex-direction:column;gap:2px;list-style:none}
+.how summary::-webkit-details-marker{display:none}
+.howt::before{content:"▸";display:inline-block;width:1.1em;transition:transform .2s}
+.how[open] .howt::before{transform:rotate(90deg)}
+.howsum{font:600 14px var(--ft);color:var(--mut);padding-left:1.4em}
+.how[open] summary{color:var(--ink)}
+.how[open] .howt{color:var(--acc)}
+.gl .lv small{display:inline;margin-left:6px}
+
+/* Games cards: your score as a chip; Edit is quiet once you've posted */
+.gtoday{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.gtoday>span{white-space:nowrap}
+.mine{display:inline-flex;align-items:center;gap:4px;font:700 13px var(--ft);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);border-radius:999px;padding:1px 9px 1px 6px}
+.mine svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+
+/* Post screen */
+.pastecard{background:var(--card);border-radius:24px;padding:22px 24px;box-shadow:inset 0 0 0 1px var(--line);max-width:760px}
+.pastel{font:800 22px/1.1 var(--fd);margin:0 0 12px}
+#slip>.or{max-width:760px;margin:28px 0 24px}
+#pasteSave{margin-top:12px}
+.pickedname.none{color:var(--mut);font-size:22px}
+.pickedname .narrow{display:none}
+@media(max-width:900px){.pickedname .wide{display:none}.pickedname .narrow{display:inline}}
+.stepper.nostep .stp{display:none}
+.stp:disabled,#fScore:disabled{opacity:.45;cursor:default}
+.gpn{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.gpn .rtag{margin:0}
+.gpick button.done{opacity:.6}
+.gpick button.done[aria-pressed=true]{opacity:1}
+.gpick .ck{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:4px}
+
+/* Confirm box: the unit under the big number */
+.cunit{font:700 15px var(--fd);color:var(--acc);margin:-4px 0 6px;text-transform:lowercase}
+.cunit:empty{display:none}
+
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Phones */
+@media(max-width:760px){
+  /* Top bar: one-line title, 44px buttons */
+  .brand b,:root[data-shell=side] .brand b{font-size:20px;white-space:nowrap}
+  .brand small{font-size:12px;margin-top:1px;white-space:nowrap}
+  .brand .dlong{display:none}.brand .dshort{display:inline}
+  .nav,:root[data-shell=side] .nav{padding:10px 16px}
+  .topfr{min-height:44px;padding:8px 14px}
+  .topme .av{width:44px;height:44px;font-size:18px}
+  .topme .av.emo{font-size:24px}
+
+  /* Bottom bar: raised round Post in the middle; the current tab is white with a small bar */
+  .links a,:root[data-shell=side] .links a{position:relative;min-height:52px}
+  .links a[aria-current=page]{color:var(--ink)}
+  .links a[aria-current=page]::before{content:"";position:absolute;top:-6px;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:var(--ink)}
+  .links a.cta{color:var(--ink)}
+  .links a.cta svg{width:56px;height:56px;padding:15px;margin:-30px 0 -2px;border-radius:50%;background:var(--acc);stroke:var(--accInk);stroke-width:2.6;box-shadow:0 0 0 5px var(--card),0 6px 16px rgba(0,0,0,.4)}
+  .links a.cta[aria-current=page]::before{display:none}
+  .links a.cta:active svg{filter:brightness(1.1)}
+
+  /* Period tabs stay on one row */
+  .shd .tabs{width:100%;flex-wrap:nowrap;gap:6px}
+  .shd .tabs button{flex:1;padding:8px 4px;font-size:14px;white-space:nowrap}
+
+  /* Toast at the top, under the top bar, so it never covers the podium */
+  .toast{top:calc(76px + env(safe-area-inset-top,0px));bottom:auto}
+
+  /* Games cards: actions get their own full-width row */
+  .gr{grid-template-columns:minmax(0,1fr)}
+  .gr .gacts{justify-content:flex-end}
+  .gr .gacts .btn{min-height:44px;padding:8px 16px;min-width:72px}
+  .gr .heart{min-height:44px;min-width:44px;margin-right:auto}
+
+  /* Post screen */
+  .pastecard{padding:18px 18px 20px;border-radius:20px}
+  .pastel{font-size:20px}
+  #paste{min-height:88px}
+
+  /* Confirm box sits at the bottom, near your thumb */
+  #confirmDlg{margin:auto auto 0;width:100%;max-width:none;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  #confirmDlg[open]{animation:sheet .22s ease-out}
+  .hav{width:56px;height:56px;font-size:24px;margin-right:12px}
+  .hav.emo{font-size:32px}
+}
+@keyframes sheet{from{transform:translateY(24px);opacity:0}}
+@media(prefers-reduced-motion:reduce){#confirmDlg[open]{animation:none}}
+
+/* Phones: stacked tables keep each value in one block */
+@media(max-width:600px){
+  .stack td>.cv{text-align:right}
+  .stack td .cv b{font-weight:700}
+}

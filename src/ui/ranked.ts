@@ -1,11 +1,11 @@
 import { daysAgo, inPeriod, nice, PERIOD_LABEL, today } from '../core/dates';
-import { esc, fmt, fmtAvg, ORD, plural } from '../core/format';
+import { esc, failed, fmt, fmtAvg, ORD, plural } from '../core/format';
 import { inSeason, nextSeason, pastStandings, RANKED_POINTS, rankedAwards, rankedStandings, rankRows, type RaceRow } from '../core/scoring';
 import type { PastSeason } from '../core/types';
 import { backend } from '../data/backend';
 import { addDays, mondayOf, nextMonday, pastWeeks, weekOf, weekStandings, type Week } from '../core/weeks';
 import { allIds, G, isRanked, nameOf, ownerName, S, thisWeek } from '../state';
-import { $, avatar, input, plink, toast, you } from './dom';
+import { $, avatar, input, nameTag, toast } from './dom';
 import { medalClass, podiumHtml, splitPodium } from './podium';
 
 const rankedGames = () => Object.keys(S.ours).filter(isRanked).sort((a, b) => G(a)!.name.localeCompare(G(b)!.name));
@@ -79,10 +79,11 @@ function renderPoints(rg: string[]) {
             'Points leaders',
           )
         : '<p class="hint" style="text-align:center;margin:16px 0 4px">No points yet. A game-day earns points once two or more people post it.</p>') +
+      raceLine(rows) +
       [...rest, ...zero]
         .map(
           (r) =>
-            `<div class="row"><div class="rk">${r.rank}</div><div><div class="nm">${plink(r.id)}${you(r.id)}</div><div class="bar"><i style="width:${Math.max(2, (r.pts / max) * 100)}%"></i></div><div class="sub">${esc(note(r))}</div></div><div class="pts">${r.pts}<small>points</small></div></div>`,
+            `<div class="row"><div class="rk">${r.rank}</div><div><div class="nm">${nameTag(r.id)}</div><div class="bar"><i style="width:${Math.max(2, (r.pts / max) * 100)}%"></i></div><div class="sub">${esc(note(r))}</div></div><div class="pts">${r.pts}<small>points</small></div></div>`,
         )
         .join('')
     : '<div class="empty">' +
@@ -90,6 +91,32 @@ function renderPoints(rg: string[]) {
         ? 'No ranked scores yet for this period. Points are awarded once two or more people post a score in a ranked game on the same day.'
         : 'Pick some ranked games to start the points race.') +
       '</div>';
+}
+
+/** Days left in the week, counting today (Sunday is the last day). */
+function daysLeft(end: string) {
+  let n = 0;
+  for (let d = today(); d <= end && n < 8; d = addDays(d, 1)) n++;
+  return n;
+}
+
+/** Under the podium: how long the week has left, and where you stand. */
+function raceLine(rows: RaceRow[]) {
+  const wk = thisWeek();
+  const me = rows.find((r) => r.id === S.uid);
+  const lead = rows[0];
+  let mine = '';
+  if (!me || !lead) mine = 'Post a ranked game to get on the board';
+  else if (!lead.pts) mine = '';
+  else if (me.rank === 1) {
+    const tied = rows.filter((r) => r.rank === 1).length > 1;
+    const next = rows.find((r) => r.rank > 1);
+    mine = tied ? 'You’re tied for 1st' : next ? `You’re leading by ${plural(me.pts - next.pts, 'pt')}` : 'You’re in 1st';
+  } else mine = `You’re ${plural(lead.pts - me.pts, 'pt')} behind ${nameOf(lead.id)}`;
+  const n = wk ? daysLeft(wk.end) : 0;
+  const days = wk ? (n <= 1 ? 'Last day of the week' : `${n} days left this week`) : '';
+  if (!mine && !days) return '';
+  return `<p class="rkstat">${mine ? `<span class="rkme">${esc(mine)}</span>` : ''}${days ? `<span class="rkdays">${esc(days)}</span>` : ''}</p>`;
 }
 
 /** One card per ranked game with its top three for the period. */
@@ -106,7 +133,9 @@ function renderLeaders(rg: string[]) {
               top
                 .map(
                   (r) =>
-                    `<li class="${medalClass(r.rank)}"><span class="mr">${r.rank}</span>${avatar(r.id)}<span class="ln">${esc(nameOf(r.id))}${you(r.id)}</span><span class="lv">${esc(day ? fmt(g, r.v) : fmtAvg(g, r.v))}</span></li>`,
+                    day && failed(g, r.v)
+                      ? `<li class="miss"><span class="mr">${r.rank}</span>${avatar(r.id)}${nameTag(r.id, false)}<span class="lv">${esc(fmt(g, r.v))}<small>Missed</small></span></li>`
+                      : `<li class="${medalClass(r.rank)}"><span class="mr">${r.rank}</span>${avatar(r.id)}${nameTag(r.id, false)}<span class="lv">${esc(day ? fmt(g, r.v) : fmtAvg(g, r.v))}</span></li>`,
                 )
                 .join('') +
               '</ol>'
@@ -118,18 +147,10 @@ function renderLeaders(rg: string[]) {
   $('#glHead').hidden = !rg.length;
 }
 
-const HOW_SEEN = 'dgh.rankedHowSeen';
-
+/** "How Ranked works" starts closed; its one-line summary shows the points. */
 function renderHow(rg: string[]) {
   const [p1, p2, p3] = RANKED_POINTS;
-  const how = $<HTMLDetailsElement>('#how');
-  if (!how.dataset.init) {
-    how.dataset.init = '1';
-    how.open = !localStorage.getItem(HOW_SEEN);
-    how.addEventListener('toggle', () => {
-      if (!how.open) localStorage.setItem(HOW_SEEN, '1');
-    });
-  }
+  $('#howSum').textContent = `1st +${p1} · 2nd +${p2} · 3rd +${p3}`;
   const games = rg.map((id) => G(id)!.name);
   const wk = thisWeek();
   const points = `

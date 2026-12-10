@@ -42,7 +42,7 @@
 
  <section class="screen" id="s-boards">
   <header class="shd">
-   <div><button type="button" class="back" id="back" hidden>← All leaderboards</button><h1 id="bTitle">Leaderboards</h1><p class="lede" id="bLede"></p><div class="bacts" id="bActs" hidden><a class="btn playg" id="bPlay" href="#" target="_blank" rel="noopener" hidden><span>Play</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><button type="button" class="btn ghost postg" id="bPost"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Post a score</span></button></div></div>
+   <div><button type="button" class="back" id="back" hidden>← All leaderboards</button><h1 id="bTitle">Leaderboards</h1><p class="brank" id="bRank" hidden></p><p class="lede" id="bLede"></p><div class="bacts" id="bActs" hidden><a class="btn playg" id="bPlay" href="#" target="_blank" rel="noopener" hidden><span>Play</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><button type="button" class="btn ghost postg" id="bPost"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Post a score</span></button></div></div>
    <div class="tabs" role="group" aria-label="Leaderboard period">
     <button data-p="today" aria-pressed="true">Today</button>
     <button data-p="week" aria-pressed="false">7 days</button>
@@ -55,33 +55,39 @@
   <div id="gstats" hidden>
    <h2>Stats for this game</h2>
    <div id="sTop" class="stats"></div>
-   <div class="scroll"><table class="stack" id="sTable"><thead><tr><th>Player</th><th>Played</th><th>Wins</th><th>Win rate</th><th>Average</th><th>Personal best</th></tr></thead><tbody></tbody></table></div>
+   <div class="scroll"><table class="stack" id="sTable"><thead><tr><th>Player</th><th class="n">Played</th><th class="n">Wins</th><th class="n">Win rate</th><th class="n">Average</th><th class="n">Personal best</th></tr></thead><tbody></tbody></table></div>
   </div>
  </section>
 
  <section class="screen" id="s-post" hidden>
-  <header class="shd"><div><h1 id="slipTitle">Post a score</h1><p class="lede">Pick the game and enter your score, or paste the game’s Share text and it’s read for you.</p></div></header>
-  <form id="slip" class="postgrid" autocomplete="off">
-   <div class="step">
-    <h2>1. Pick a game</h2>
-    <div class="gpick" id="gpick" role="group" aria-label="Pick a game"></div>
-    <label for="fGame" class="more">Playing something else? <select id="fGame"></select></label>
-   </div>
-   <div class="step panel">
-    <h2>2. Your score</h2>
-    <div class="pickedname" id="picked"></div>
-    <label for="fScore" id="fScoreL">Score</label>
-    <div class="stepper"><button type="button" class="stp" data-step="-1" aria-label="Lower">−</button><input id="fScore" inputmode="decimal" placeholder="e.g. 842"><button type="button" class="stp" data-step="1" aria-label="Higher">+</button></div>
-    <label class="chk" id="failWrap"><input type="checkbox" id="fFail"> Didn’t solve it</label>
-    <label for="fDate">Date</label><input type="date" id="fDate">
-    <div class="hint" id="shint"></div>
-    <div class="acts">
-     <button class="btn big" type="submit" id="save">Save score</button>
-     <button class="btn ghost" type="button" id="cancel" hidden>Cancel edit</button>
-    </div>
-    <div class="or"><span>or paste your result</span></div>
-    <textarea id="paste" aria-label="Paste your result" placeholder="Tap Share in the game, then paste here."></textarea>
+  <header class="shd"><div><h1 id="slipTitle">Post a score</h1><p class="lede">Paste the game’s Share text and it’s read for you, or pick the game and enter your score.</p></div></header>
+  <form id="slip" autocomplete="off">
+   <div class="pastecard">
+    <label for="paste" class="pastel">Paste your Share text</label>
+    <textarea id="paste" placeholder="In the game, tap Share, then paste here."></textarea>
     <div class="hint" id="phint"></div>
+    <button class="btn big" type="submit" id="pasteSave" hidden></button>
+   </div>
+   <div class="or"><span>or enter it by hand</span></div>
+   <div class="postgrid">
+    <div class="step">
+     <h2>1. Pick a game</h2>
+     <div class="gpick" id="gpick" role="group" aria-label="Pick a game"></div>
+     <label for="fGame" class="more">Playing something else? <select id="fGame"></select></label>
+    </div>
+    <div class="step panel">
+     <h2>2. Your score</h2>
+     <div class="pickedname" id="picked"></div>
+     <label for="fScore" id="fScoreL">Score</label>
+     <div class="stepper" id="stepper"><button type="button" class="stp" data-step="-1" aria-label="Lower">−</button><input id="fScore" inputmode="decimal" placeholder="e.g. 842"><button type="button" class="stp" data-step="1" aria-label="Higher">+</button></div>
+     <label class="chk" id="failWrap"><input type="checkbox" id="fFail"> Didn’t solve it</label>
+     <label for="fDate">Date</label><input type="date" id="fDate">
+     <div class="hint" id="shint"></div>
+     <div class="acts">
+      <button class="btn big" type="submit" id="save">Save score</button>
+      <button class="btn ghost" type="button" id="cancel" hidden>Cancel edit</button>
+     </div>
+    </div>
    </div>
   </form>
  </section>
@@ -119,7 +125,7 @@
     <div class="gleaders" id="gleaders"></div>
    </div>
    <aside class="rkside">
-    <details class="how" id="how"><summary>How Ranked works</summary><div id="howBody"></div></details>
+    <details class="how" id="how"><summary><span class="howt">How Ranked works</span><span class="howsum" id="howSum"></span></summary><div id="howBody"></div></details>
     <h2>Ranked games</h2><div id="rgames"></div>
     <h2>Points today</h2><div id="ptoday"></div>
     <h2 id="pastHead" hidden>Past seasons</h2><div id="pseasons"></div>
@@ -132,9 +138,9 @@
  <section class="screen" id="s-stats" hidden>
   <header class="shd"><div><h1>Stats</h1><p class="lede">Who holds the high score and who’s best at each game, plus everything posted lately.</p></div></header>
   <h2>Who’s best at each game</h2>
-  <div class="scroll"><table class="stack" id="best"><thead><tr><th>Game</th><th>High score</th><th>Most wins</th><th>Best average</th><th>Plays</th></tr></thead><tbody></tbody></table></div>
+  <div class="scroll"><table class="stack" id="best"><thead><tr><th>Game</th><th>High score</th><th>Most wins</th><th>Best average</th><th class="n">Plays</th></tr></thead><tbody></tbody></table></div>
   <h2 style="margin-top:48px">Recent scores</h2>
-  <div class="scroll"><table class="stack" id="recent"><thead><tr><th>Date</th><th>Player</th><th>Game</th><th>Score</th><th>Place that day</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="scroll"><table class="stack" id="recent"><thead><tr><th>Date</th><th>Player</th><th>Game</th><th class="n">Score</th><th class="n">Place that day</th><th></th></tr></thead><tbody></tbody></table></div>
  </section>
 
  <section class="screen" id="s-me" hidden>
@@ -162,14 +168,14 @@
   <header class="shd"><div><button type="button" class="back" id="fback" hidden>← All friends</button><h1 id="fTitle">Friends</h1><p class="lede" id="fLede">Tap anyone to see their scores, favorite games and stats.</p></div></header>
   <div id="flist"></div>
   <div id="fprof" hidden>
-   <p class="hid" id="fHid" style="border-radius:12px;margin-bottom:24px" hidden></p>
+   <div class="fhid" id="fHid" hidden></div>
    <div id="fTop" class="stats"></div>
    <h2 style="margin-top:48px">Favorite games</h2>
    <div id="fFavs"></div>
    <h2 style="margin-top:48px">Game by game</h2>
-   <div class="scroll"><table class="stack" id="fGames"><thead><tr><th>Game</th><th>Plays</th><th>Best</th><th>Average</th><th>Daily wins</th><th>Last score</th></tr></thead><tbody></tbody></table></div>
+   <div class="scroll"><table class="stack" id="fGames"><thead><tr><th>Game</th><th class="n">Plays</th><th class="n">Best</th><th class="n">Average</th><th class="n">Daily wins</th><th class="n">Last score</th></tr></thead><tbody></tbody></table></div>
    <h2 style="margin-top:48px">Score history</h2>
-   <div class="scroll"><table class="stack" id="fHist"><thead><tr><th>Date</th><th>Game</th><th>Score</th><th>Place that day</th><th></th></tr></thead><tbody></tbody></table></div>
+   <div class="scroll"><table class="stack" id="fHist"><thead><tr><th>Date</th><th>Game</th><th class="n">Score</th><th class="n">Place that day</th><th></th></tr></thead><tbody></tbody></table></div>
    <div class="padmin" id="fAdmin" hidden><h2>Admin</h2><p class="hint">Remove this player’s profile and all of their scores from the hub.</p><button type="button" class="btn danger" id="fDel">Delete player</button></div>
   </div>
  </section>
@@ -198,7 +204,7 @@
 <dialog id="confirmDlg" class="dlg" aria-labelledby="cTitle">
  <div class="slip">
   <h2 id="cTitle">Post this score?</h2>
-  <div class="cbox"><div class="cwho" id="cWho" hidden></div><div class="cgame" id="cGame"></div><div class="cscore" id="cScore"></div><div class="cdate" id="cDate"></div></div>
+  <div class="cbox"><div class="cwho" id="cWho" hidden></div><div class="cgame" id="cGame"></div><div class="cscore" id="cScore"></div><div class="cunit" id="cUnit"></div><div class="cdate" id="cDate"></div></div>
   <p class="cwarn" id="cWarn" hidden></p>
   <p class="hint" id="cNote"></p>
   <div class="acts"><button class="btn big" type="button" id="cYes">Confirm</button><button class="btn ghost" type="button" id="cNo">Go back and change it</button></div>
