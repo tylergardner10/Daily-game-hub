@@ -8,7 +8,7 @@ import { firebaseConfig } from './firebase-config';
 import { applyVis, G, iLike, favsOf, isRanked, S } from './state';
 import { renderBoard } from './ui/boards';
 import { $, $$, input, labelStackedTables, toast } from './ui/dom';
-import { renderFriends } from './ui/friends';
+import { confirmDeletePlayer, openDeletePlayer, renderFriends } from './ui/friends';
 import { renderGames } from './ui/games';
 import { onNameInput, pickIcon, renderAccount, renderMe, saveMe } from './ui/me';
 import { confirmScore } from './ui/confirm';
@@ -185,6 +185,9 @@ function wireEvents() {
   $('#back').addEventListener('click', () => go('boards'));
   $('#fback').addEventListener('click', () => go('friends'));
   $('#newSeason').addEventListener('click', openSeasonDialog);
+  $('#fDel').addEventListener('click', openDeletePlayer);
+  $('#dYes').addEventListener('click', () => confirmDeletePlayer(() => go('friends')));
+  $('#dNo').addEventListener('click', () => $<HTMLDialogElement>('#delDlg').close());
   $('#meForm').addEventListener('submit', saveMe);
   $('#meName').addEventListener('input', onNameInput);
   $('#snYes').addEventListener('click', confirmSeason);

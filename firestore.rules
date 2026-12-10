@@ -55,7 +55,8 @@ service cloud.firestore {
     match /players/{uid} {
       allow read: if signedIn();
       allow create, update: if signedIn() && request.auth.uid == uid && validPlayer(request.resource.data);
-      allow delete: if signedIn() && request.auth.uid == uid;
+      // The admin can delete any player's profile (together with their scores, below).
+      allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
     }
 
     // ---------- Scores ----------

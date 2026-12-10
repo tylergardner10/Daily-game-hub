@@ -1,6 +1,6 @@
 import { initializeApp, type FirebaseOptions } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
-import { collection, deleteDoc, doc, getDoc, getFirestore, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, getFirestore, onSnapshot, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { DEFAULT_RANKED, BANK, STARTERS } from '../core/games';
 import type { Game, PastSeason, Player, Score, Season } from '../core/types';
 import { applyRanked, S, scoreId, scorePath } from '../state';
@@ -171,6 +171,16 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
     adoptGame: (id) => setDoc(doc(fs, 'games', id), { from: 'bank', addedBy: uid(), at: Date.now() }),
     addGame: (id, g) => setDoc(doc(fs, 'games', id), { ...g, addedBy: uid() }),
     setRanked: (ids) => updateDoc(doc(fs, 'config', 'main'), { ranked: ids }),
+    async deletePlayer(id) {
+      // Scores first (in batches; Firestore allows 500 writes per batch), then the profile.
+      const snap = await getDocs(collection(fs, 'scores', id, 'e'));
+      for (let i = 0; i < snap.docs.length; i += 400) {
+        const b = writeBatch(fs);
+        for (const d of snap.docs.slice(i, i + 400)) b.delete(d.ref);
+        await b.commit();
+      }
+      await deleteDoc(doc(fs, 'players', id));
+    },
     startSeason: (c) => updateDoc(doc(fs, 'config', 'main'), { season: c.season, past: c.past, ranked: c.ranked }),
   };
 

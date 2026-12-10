@@ -327,8 +327,8 @@ label{margin:18px 0 6px}
 .cdate{font-size:15px;color:var(--ink)}
 .cwho{font:700 14px var(--ft);color:var(--ink);margin-bottom:6px}
 .cwarn{background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600;margin:12px 0 0}
-#confirmDlg .acts{flex-direction:column}
-#confirmDlg .acts .btn{width:100%}
+#confirmDlg .acts,#delDlg .acts,#seasonDlg .acts{flex-direction:column}
+#confirmDlg .acts .btn,#delDlg .acts .btn,#seasonDlg .acts .btn{width:100%}
 /* Podium: the top three on a game's own board. 2nd left, 1st center (tallest), 3rd right. */
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:12px;margin:18px 0 6px;padding-top:8px}
 .pspot{display:flex;flex-direction:column;align-items:center;min-width:0;--m:var(--mut)}
@@ -479,3 +479,9 @@ label{margin:18px 0 6px}
 .hav{width:52px;height:52px;font-size:22px;margin-right:14px;vertical-align:middle}
 .hav.emo{font-size:30px}
 @media(max-width:900px){.megrid{grid-template-columns:minmax(0,1fr)}}
+
+/* Admin: delete a player */
+.padmin{margin-top:56px;padding:20px 22px;border-radius:18px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--coral) 45%,transparent);background:color-mix(in srgb,var(--coral) 6%,transparent);max-width:560px}
+.padmin h2{margin:0 0 4px;font-size:20px}
+.btn.danger{background:var(--coral);color:#1a0a06}
+#delDlg .cwarn{background:color-mix(in srgb,var(--coral) 14%,transparent);color:var(--coral)}

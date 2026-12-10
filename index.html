@@ -168,6 +168,7 @@
    <div class="scroll"><table class="stack" id="fGames"><thead><tr><th>Game</th><th>Plays</th><th>Best</th><th>Average</th><th>Daily wins</th><th>Last score</th></tr></thead><tbody></tbody></table></div>
    <h2 style="margin-top:48px">Score history</h2>
    <div class="scroll"><table class="stack" id="fHist"><thead><tr><th>Date</th><th>Game</th><th>Score</th><th>Place that day</th><th></th></tr></thead><tbody></tbody></table></div>
+   <div class="padmin" id="fAdmin" hidden><h2>Admin</h2><p class="hint">Remove this player’s profile and all of their scores from the hub.</p><button type="button" class="btn danger" id="fDel">Delete player</button></div>
   </div>
  </section>
 </main>
@@ -209,6 +210,15 @@
   <div class="sngames" id="snGames"></div>
   <p class="hint bad" id="snHint"></p>
   <div class="acts"><button class="btn big" type="button" id="snYes">Start the new season</button><button class="btn ghost" type="button" id="snNo">Cancel</button></div>
+ </div>
+</dialog>
+<dialog id="delDlg" class="dlg" aria-labelledby="dTitle">
+ <div class="slip">
+  <h2 id="dTitle">Delete this player?</h2>
+  <p id="dNote"></p>
+  <p class="cwarn">This can’t be undone.</p>
+  <p class="hint bad" id="dHint"></p>
+  <div class="acts"><button class="btn big danger" type="button" id="dYes">Delete player</button><button class="btn ghost" type="button" id="dNo">Cancel</button></div>
  </div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>

@@ -39,7 +39,7 @@ To run locally: `npm install`, then `npm run dev` and open http://localhost:5173
 
 - Auth: Google sign-in only (popup, falling back to redirect).
 - Firestore data:
-  - `players/{uid}`: `{name, favs: [gameId], at, icon, photo}`. `icon` is `'photo'`, `'initial'` or one emoji (missing until the player first saves their profile); `photo` is their Google photo URL, saved at sign-in. Only that player can write it.
+  - `players/{uid}`: `{name, favs: [gameId], at, icon, photo}`. `icon` is `'photo'`, `'initial'` or one emoji (missing until the player first saves their profile); `photo` is their Google photo URL, saved at sign-in. Only that player can write it. The admin can delete a player (Friends > their profile > Delete player), which removes their profile doc and all their scores; they start over if they sign in again.
   - `scores/{uid}/e/{date}_{gameId}`: `{uid, game, date: 'YYYY-MM-DD', value: number, raw, at}`. Only that player can write their own scores.
   - `games/{gameId}`: games that have a leaderboard. Bank games are `{from: 'bank', addedBy, at}`; custom games carry `name, url, type, max, blurb, cat`. Anyone signed in can add; only the admin can change or remove.
   - `config/main`: `{owner: uid, ranked: [gameId], season: {n, start}, past: [{n, start, end, ranked, champ}]}`. The first person to click "Make me the admin" becomes owner (Tyler). Only the owner can change it. No `season` field means Season 1, counting from the first score.

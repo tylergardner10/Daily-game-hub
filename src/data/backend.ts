@@ -18,6 +18,8 @@ export interface Backend {
   setRanked(ids: string[]): Promise<void>;
   /** Your own name and icon ('photo', 'initial' or an emoji). */
   setProfile(p: { name: string; icon: string }): Promise<void>;
+  /** Admin only: delete a player's profile and every score they posted. */
+  deletePlayer(uid: string): Promise<void>;
   /** Admin only: close the current Ranked season and start the next one. */
   startSeason(change: SeasonChange): Promise<void>;
 }
