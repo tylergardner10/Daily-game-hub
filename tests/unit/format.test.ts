@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysAgo, inPeriod } from '../../src/core/dates';
+import { dayLabel, daysAgo, inPeriod, nextDay } from '../../src/core/dates';
 import { better, esc, failed, fmt, fmtAvg, ORD, slug } from '../../src/core/format';
 import { BANK } from '../../src/core/games';
 import { NOW, TODAY } from './helpers';
@@ -66,5 +66,16 @@ describe('periods', () => {
   it('crosses month and year boundaries', () => {
     expect(daysAgo(9, NOW)).toBe('2026-11-30');
     expect(daysAgo(1, new Date(2027, 0, 1))).toBe('2026-12-31');
+  });
+});
+
+describe('confirm box dates', () => {
+  it('names today and yesterday, and finds the next day across month ends', () => {
+    expect(dayLabel(TODAY, NOW)).toBe('Today');
+    expect(dayLabel(daysAgo(1, NOW), NOW)).toBe('Yesterday');
+    expect(dayLabel('2026-12-07', NOW)).not.toMatch(/Today|Yesterday/);
+    expect(nextDay('2026-12-08')).toBe('2026-12-09');
+    expect(nextDay('2026-12-31')).toBe('2027-01-01');
+    expect(nextDay('2028-02-28')).toBe('2028-02-29');
   });
 });

@@ -4,7 +4,7 @@ import { profile } from '../core/profile';
 import { placesFor } from '../core/scoring';
 import { favsOf, friendIds, G, nameOf, S } from '../state';
 import { $, HEART, playUrl, you } from './dom';
-import { placeText } from './stats';
+import { placeText, scoreActions } from './stats';
 
 const profileOf = (id: string) => profile(id, S.scores, S.allScores, S.uid, G);
 const favGames = (id: string) => favsOf(id).filter((g) => G(g));
@@ -85,8 +85,8 @@ export function renderFriends() {
     ? hist
         .map((s) => {
           const g = G(s.game);
-          return `<tr><td>${esc(nice(s.date))}</td><td>${esc(g?.name || s.game)}</td><td class="n">${esc(fmt(g, s.value))}</td><td class="n">${esc(placeText(places[s.id]))}</td></tr>`;
+          return `<tr><td>${esc(nice(s.date))}</td><td>${esc(g?.name || s.game)}</td><td class="n">${esc(fmt(g, s.value))}</td><td class="n">${esc(placeText(places[s.id]))}</td><td>${scoreActions(s)}</td></tr>`;
         })
         .join('')
-    : '<tr><td colspan="4">No scores yet.</td></tr>';
+    : '<tr><td colspan="5">No scores yet.</td></tr>';
 }

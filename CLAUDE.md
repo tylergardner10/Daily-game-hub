@@ -56,6 +56,8 @@ To run locally: `npm install`, then `npm run dev` and open http://localhost:5173
 - **No editing other people's scores.** Each person can only change their own. The admin can fix any score.
 - A daily win = 1st place (ties share it) on a day when 2+ people posted that game, and not a miss.
 - **Others' scores for a game today stay hidden until you post yours** (`applyVis`). This is client-side only; Firestore rules can't enforce it.
+- Saving a score always opens a confirm box (`src/ui/confirm.ts`) showing the game, score and date, and warns if it replaces a score already posted for that game and day.
+- The admin sees "Fix" on others' scores in three places: a game's Today board, Stats > Recent scores, and each player's Score history (Friends).
 - Score entry: paste the game's Share text (auto-parsed by `detectGame` / `parseScore`) or enter it by hand. No automatic pulling of scores from game sites.
 - Game bank: a static list of about 45 known daily games in `BANK` in `src/core/games.ts`. Users can add their own games. Per-user favorites (likes).
 - Games screen tabs: **Ranked games, Favorites, All games** (Tyler's choice; there is no "Our games" tab). Posting a score for a game gives it a leaderboard.
@@ -69,7 +71,7 @@ Hash routes: `#boards` (landing), `#post`, `#games`, `#ranked`, `#stats`, `#frie
 
 - Desktop sidebar order: Post a score, Leaderboards, Games, Ranked, Stats, Friends.
 - Phone bottom bar: Boards, Games, Post (center), Ranked, Stats. Friends is a button in the phone top bar.
-- Leaderboards are ranked lists. No podium.
+- A game's own board (`#game-<id>`) opens with a podium for the top three (2nd left, 1st center with a crown, 3rd right; ties share a step's height and color; empty places show "Open spot"), then places 4 and down as rows. Tyler asked for this in Dec 2026, replacing the earlier "no podium" choice. The All leaderboards overview stays compact ranked lists.
 
 ## Design (Tyler's choices)
 

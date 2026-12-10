@@ -4,7 +4,7 @@ import { TYPE_SHORT } from '../core/games';
 import { detectGame, parseScore } from '../core/parse';
 import { validateScore } from '../core/validate';
 import type { Score } from '../core/types';
-import { backend } from '../data/backend';
+import { backend, type ScoreDoc } from '../data/backend';
 import { allIds, G, nameOf, S, scoreId } from '../state';
 import { $, input, toast } from './dom';
 
@@ -149,8 +149,17 @@ export function startEdit(s: Score) {
   $('#cancel').hidden = false;
 }
 
-/** Save the form. Returns the game id saved, or null if it didn't save. */
-export async function save(): Promise<string | null> {
+/** A checked score waiting for the player to confirm it. */
+export interface Pending {
+  doc: ScoreDoc;
+  /** The score being edited, if it moved to another game or date (removed on save). */
+  replaces: Score | null;
+  /** A different score already posted for the same player, game and day, which this one overwrites. */
+  overwrites: Score | null;
+}
+
+/** Check the form. Shows the problem and returns null if the score isn't right. */
+export function prepare(): Pending | null {
   const h = $('#shint');
   h.className = 'hint';
   h.textContent = '';
@@ -162,16 +171,27 @@ export async function save(): Promise<string | null> {
     return null;
   }
   const owner = S.editing?.uid || S.uid;
-  const doc = { uid: owner, game: r.id, date: r.date, value: r.v, raw: $<HTMLTextAreaElement>('#paste').value.slice(0, 500), at: Date.now() };
+  const doc: ScoreDoc = { uid: owner, game: r.id, date: r.date, value: r.v, raw: $<HTMLTextAreaElement>('#paste').value.slice(0, 500), at: Date.now() };
+  const sid = scoreId(doc);
+  return {
+    doc,
+    replaces: S.editing && scoreId(S.editing) !== sid ? S.editing : null,
+    overwrites: S.allScores.find((s) => s.id === sid && s.id !== S.editing?.id) || null,
+  };
+}
+
+/** Save a confirmed score. Returns the game id saved, or null if it didn't save. */
+export async function commit(p: Pending): Promise<string | null> {
+  const h = $('#shint');
+  const { doc, replaces } = p;
   const btn = $<HTMLButtonElement>('#save');
   btn.disabled = true;
   try {
-    if (!S.ours[r.id]) await backend().adoptGame(r.id);
-    const replaces = S.editing && scoreId(S.editing) !== scoreId(doc) ? S.editing : null;
+    if (!S.ours[doc.game]) await backend().adoptGame(doc.game);
     await backend().saveScore(doc, replaces);
     toast(S.live ? 'Score saved' : 'Saved on this screen only');
     resetForm();
-    return r.id;
+    return doc.game;
   } catch (err) {
     h.className = 'hint bad';
     h.textContent = 'Couldn’t save: ' + ((err as Error)?.message || 'you may not have permission to post here.');

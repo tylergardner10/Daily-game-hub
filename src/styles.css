@@ -76,8 +76,9 @@ table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:600;color:var(--mut);font-size:13px}
 td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-td .lnk{background:none;border:0;color:var(--pri);font:700 14px var(--ft);cursor:pointer;padding:4px 6px;min-height:32px}
-td .lnk{color:var(--acc)!important}
+.lnk{background:none;border:0;color:var(--acc);font:700 14px var(--ft);cursor:pointer;padding:4px 6px;min-height:32px}
+.lnk:hover{text-decoration:underline;text-underline-offset:3px}
+.row .lnk{font-size:13px;padding:2px 4px;min-height:28px;margin-left:4px;vertical-align:baseline}
 .banner{background:var(--acc);color:var(--accInk);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:14px}
 
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -309,3 +310,55 @@ label{margin:18px 0 6px}
 /* Leaderboard: link to play the game */
 .playg{display:inline-flex;align-items:center;gap:8px;margin-top:18px;text-decoration:none}
 .playg svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* Pop-up boxes: add a game, confirm a score */
+.dlg{border:0;border-radius:16px;padding:0;max-width:440px;width:calc(100% - 32px);background:var(--bg);color:var(--ink)}
+.dlg::backdrop{background:rgba(5,7,10,.72)}
+.dlg .slip{box-shadow:none}
+.cbox{background:var(--bg);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:20px 22px;margin:4px 0 6px;text-align:center}
+.cgame{font:800 20px/1.15 var(--fd);color:var(--mut)}
+.cscore{font:800 52px/1.05 var(--fd);color:var(--acc);margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.cdate{font-size:15px;color:var(--ink)}
+.cwho{font:700 14px var(--ft);color:var(--ink);margin-bottom:6px}
+.cwarn{background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600;margin:12px 0 0}
+#confirmDlg .acts{flex-direction:column}
+#confirmDlg .acts .btn{width:100%}
+/* Podium: the top three on a game's own board. 2nd left, 1st center (tallest), 3rd right. */
+.podium{--gold:var(--acc);--silver:#c9d2de;--bronze:#b07a55;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:12px;margin:18px 0 6px;padding-top:8px}
+.pspot{display:flex;flex-direction:column;align-items:center;min-width:0;--m:var(--mut)}
+.pspot.gold{--m:var(--gold)}.pspot.silver{--m:var(--silver)}.pspot.bronze{--m:var(--bronze)}
+.pwho{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:0 4px 12px;min-width:0;max-width:100%}
+.crown{width:30px;height:20px;fill:var(--gold);margin-bottom:-2px;filter:drop-shadow(0 2px 6px color-mix(in srgb,var(--gold) 45%,transparent))}
+.pav{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:800 24px/1 var(--fd);background:color-mix(in srgb,var(--m) 16%,var(--card));color:var(--m);box-shadow:0 0 0 3px var(--m)}
+.gold .pav{width:72px;height:72px;font-size:30px;box-shadow:0 0 0 3px var(--m),0 0 28px color-mix(in srgb,var(--m) 35%,transparent)}
+.pname{font:700 16px/1.25 var(--ft);margin-top:6px;max-width:100%;overflow-wrap:anywhere}
+.pname .you{margin-left:4px;display:inline-block;white-space:nowrap;overflow-wrap:normal}
+.pval{font:800 30px/1.05 var(--fd);color:var(--m);font-variant-numeric:tabular-nums}
+.gold .pval{font-size:38px}
+.psub{font-size:12px;color:var(--mut);line-height:1.35}
+.pwho .lnk{min-height:28px;font-size:13px}
+.pstep{width:100%;border-radius:14px 14px 6px 6px;display:flex;justify-content:center;padding-top:12px;transform-origin:bottom;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--m) 30%,var(--card)) 0%,color-mix(in srgb,var(--m) 8%,var(--card)) 100%);
+  box-shadow:inset 0 3px 0 var(--m),inset 0 0 0 1px color-mix(in srgb,var(--m) 30%,transparent)}
+.pstep span{font:800 26px/1 var(--fd);color:var(--m)}
+.gold .pstep{height:132px}.silver .pstep,.open.s2 .pstep{height:96px}.bronze .pstep,.open.s3 .pstep{height:70px}
+.gold .pstep span{font-size:34px}
+.pspot.open .pav{background:transparent;box-shadow:0 0 0 2px var(--line);color:var(--mut);font-size:20px}
+.pspot.open .pname{color:var(--mut);font-weight:600;font-size:14px}
+.pspot.open .pstep{background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--line)}
+.pspot.open .pstep span{color:var(--mut);opacity:.6}
+.podium.grow .pstep{animation:pgrow .55s cubic-bezier(.2,.8,.2,1) both}
+.podium.grow .s1 .pstep{animation-delay:.12s}.podium.grow .s3 .pstep{animation-delay:.06s}
+.podium.grow .pwho{animation:pfade .5s ease-out .25s both}
+@keyframes pgrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes pfade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.podium.grow .pstep,.podium.grow .pwho{animation:none}}
+@media(max-width:600px){
+  .podium{gap:6px;margin-top:12px}
+  .pav{width:44px;height:44px;font-size:19px}
+  .gold .pav{width:56px;height:56px;font-size:24px}
+  .pname{font-size:14px}
+  .pval{font-size:22px}.gold .pval{font-size:28px}
+  .psub{font-size:11px}
+  .gold .pstep{height:104px}.silver .pstep,.open.s2 .pstep{height:76px}.bronze .pstep,.open.s3 .pstep{height:54px}
+  .pstep span{font-size:20px}.gold .pstep span{font-size:26px}
+}

@@ -1,9 +1,9 @@
 import { inPeriod, PERIOD_LABEL, today } from '../core/dates';
-import { esc, fmt, fmtAvg, plural } from '../core/format';
+import { esc, fmt, fmtAvg, ORD, plural } from '../core/format';
 import { KIND, LOWER } from '../core/games';
 import { rankRows, type RankRow } from '../core/scoring';
 import type { Game } from '../core/types';
-import { G, S } from '../state';
+import { canChange, G, nameOf, S } from '../state';
 import { $, playUrl, plink, you } from './dom';
 
 /** The group's games, most played today first. */
@@ -89,16 +89,59 @@ export function renderBoard() {
     board.innerHTML = head + `<div class="empty">No ${esc(g!.name)} scores ${day ? 'yet today' : 'in this period'}. Post your result to start the board.</div>`;
     return;
   }
+  // On the Today board each row is one score: offer Edit (your own) or Fix (admin, anyone's).
+  const t = today();
+  const fixBtn = (uid: string) => {
+    if (!day) return '';
+    const s = S.scores.find((x) => x.uid === uid && x.game === boardG && x.date === t);
+    return s && canChange(s) ? `<button class="lnk" type="button" data-edit="${esc(s.id)}">${uid === S.uid ? 'Edit' : 'Fix'}</button>` : '';
+  };
   const lo = LOWER[g!.type], vals = rows.map((r) => r.v);
   const top = lo ? Math.min(...vals) : Math.max(...vals);
   const sub = (r: RankRow) =>
     day ? (r.fails ? 'Didn’t solve it' : '') : `${plural(r.n, 'play')} · ${plural(r.wins, 'win')} · best ${fmt(g, r.best)}`;
+
+  // The podium holds the first three rows that placed 1st, 2nd or 3rd; everyone else is a row below it.
+  const podium = rows.slice(0, 3).filter((r) => r.rank <= 3);
+  const rest = rows.slice(podium.length);
+  // Grow the steps only when a board first opens, not on every live update.
+  const key = boardG + '|' + S.period;
+  const grow = key !== lastPodium;
+  lastPodium = key;
+
   board.innerHTML =
     head +
-    rows
+    podiumHtml(podium, g, sub, fixBtn, grow) +
+    rest
       .map((r) => {
         const w = lo ? (r.v > 0 ? top / r.v : 1) : top > 0 ? r.v / top : 1;
-        return `<div class="row${r.rank === 1 ? ' lead' : ''}"><div class="rk">${r.rank}</div><div><div class="nm">${plink(r.id)}${you(r.id)}</div><div class="bar"><i style="width:${Math.max(4, Math.min(1, w) * 100)}%"></i></div><div class="sub">${esc(sub(r))}</div></div><div class="pts">${esc(show(g, r))}<small>${day ? 'score' : 'average'}</small></div></div>`;
+        return `<div class="row"><div class="rk">${r.rank}</div><div><div class="nm">${plink(r.id)}${you(r.id)}</div><div class="bar"><i style="width:${Math.max(4, Math.min(1, w) * 100)}%"></i></div><div class="sub">${esc(sub(r))}${fixBtn(r.id)}</div></div><div class="pts">${esc(show(g, r))}<small>${day ? 'score' : 'average'}</small></div></div>`;
       })
       .join('');
+}
+
+let lastPodium = '';
+
+const MEDAL = ['gold', 'silver', 'bronze'];
+const CROWN =
+  '<svg class="crown" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14 0.5 3.5l6 4.5L12 0l5.5 8 6-4.5L22 14z"/></svg>';
+
+/** First place in the middle, second on the left, third on the right. Empty spots stay open. */
+function podiumHtml(
+  podium: RankRow[],
+  g: Game | undefined,
+  sub: (r: RankRow) => string,
+  fixBtn: (uid: string) => string,
+  grow: boolean,
+) {
+  const spot = (r: RankRow | undefined, slot: number) => {
+    if (!r) return `<div class="pspot open s${slot}" role="listitem"><div class="pwho"><div class="pav">?</div><div class="pname">Open spot</div></div><div class="pstep"><span>${ORD(slot)}</span></div></div>`;
+    const medal = MEDAL[r.rank - 1];
+    const initial = esc((nameOf(r.id).trim()[0] || '?').toUpperCase());
+    const note = sub(r);
+    return `<div class="pspot s${slot} ${medal}" role="listitem"><div class="pwho">${r.rank === 1 ? CROWN : ''}<div class="pav">${initial}</div><div class="pname">${plink(r.id)}${you(r.id)}</div><div class="pval">${esc(show(g, r))}</div>${
+      note ? `<div class="psub">${esc(note)}</div>` : ''
+    }${fixBtn(r.id)}</div><div class="pstep"><span>${ORD(r.rank)}</span></div></div>`;
+  };
+  return `<div class="podium${grow ? ' grow' : ''}" role="list" aria-label="Top three">${spot(podium[1], 2)}${spot(podium[0], 1)}${spot(podium[2], 3)}</div>`;
 }
