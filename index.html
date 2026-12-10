@@ -22,8 +22,11 @@
 <div class="app">
 <nav class="nav" aria-label="Main">
  <div class="brand"><b>Daily Games Hub</b><small id="today"></small></div>
- <a href="#friends" class="topfr" data-nav="friends" aria-label="Friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Friends</span></a>
- <div class="acct" id="acct" hidden><span>Signed in as</span><input id="myName" aria-label="Your name shown to friends" maxlength="30"><button type="button" id="signOut">Sign out</button></div>
+ <div class="tops">
+  <a href="#friends" class="topfr" data-nav="friends" aria-label="Friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Friends</span></a>
+  <a href="#me" class="topme" id="topMe" data-nav="me" aria-label="Your profile" hidden></a>
+ </div>
+ <a href="#me" class="acct" id="acct" data-nav="me" hidden><span id="acctAv"></span><span class="acctt"><small>Your profile</small><b id="acctName"></b></span></a>
  <div class="links">
   <a href="#post" data-nav="post" class="cta"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lg">Post a score</span><span class="sh">Post</span></a>
   <a href="#boards" data-nav="boards"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lg">Leaderboards</span><span class="sh">Boards</span></a>
@@ -100,19 +103,26 @@
  </section>
 
  <section class="screen" id="s-ranked" hidden>
-  <header class="shd"><div><h1>Ranked</h1><p class="lede">A points race across the ranked games. Each day, the best players in each ranked game earn points.</p></div>
+  <header class="shd"><div><h1>Ranked</h1><p class="lede" id="rkLede"></p></div>
    <div class="tabs" role="group" aria-label="Points period">
     <button data-p="today" aria-pressed="true">Today</button>
     <button data-p="week" aria-pressed="false">7 days</button>
     <button data-p="month" aria-pressed="false">30 days</button>
-    <button data-p="all" aria-pressed="false">All time</button>
+    <button data-p="all" aria-pressed="false">This season</button>
    </div>
   </header>
   <div class="rkgrid">
-   <div><div class="board" id="pboard"></div><p class="rule" id="prule"></p></div>
+   <div>
+    <div class="board" id="pboard"></div>
+    <h2 id="glHead" class="glh">Game leaders</h2>
+    <div class="gleaders" id="gleaders"></div>
+   </div>
    <aside class="rkside">
+    <details class="how" id="how"><summary>How Ranked works</summary><div id="howBody"></div></details>
     <h2>Ranked games</h2><div id="rgames"></div>
     <h2>Points today</h2><div id="ptoday"></div>
+    <h2 id="pastHead" hidden>Past seasons</h2><div id="pseasons"></div>
+    <button type="button" class="btn ghost" id="newSeason" hidden>Start a new season</button>
    </aside>
   </div>
  </section>
@@ -123,6 +133,27 @@
   <div class="scroll"><table class="stack" id="best"><thead><tr><th>Game</th><th>High score</th><th>Most wins</th><th>Best average</th><th>Plays</th></tr></thead><tbody></tbody></table></div>
   <h2 style="margin-top:48px">Recent scores</h2>
   <div class="scroll"><table class="stack" id="recent"><thead><tr><th>Date</th><th>Player</th><th>Game</th><th>Score</th><th>Place that day</th><th></th></tr></thead><tbody></tbody></table></div>
+ </section>
+
+ <section class="screen" id="s-me" hidden>
+  <header class="shd"><div><h1>Your profile</h1><p class="lede">Your name and icon are what friends see on every leaderboard.</p></div></header>
+  <p class="welcome" id="meWelcome" hidden>Welcome! Pick the name and icon your friends will see. You can change them any time here.</p>
+  <div class="megrid">
+   <form class="slip mecard" id="meForm">
+    <div class="meprev"><span id="mePrev"></span><div><b id="mePrevName"></b><small>How you’ll look to friends</small></div></div>
+    <label class="fl" for="meName">Name</label>
+    <input id="meName" maxlength="30" autocomplete="nickname" required>
+    <p class="hint">Up to 30 characters. Use the name your friends know you by.</p>
+    <p class="fl">Icon</p>
+    <div class="iconopts" id="meIcons" role="radiogroup" aria-label="Icon"></div>
+    <p class="hint bad" id="meHint"></p>
+    <div class="acts"><button class="btn big" type="submit" id="meSave">Save profile</button></div>
+   </form>
+   <aside class="meside">
+    <a class="btn ghost" id="meScores" href="#friends">See my scores and stats →</a>
+    <button type="button" class="btn ghost" id="signOut">Sign out</button>
+   </aside>
+  </div>
  </section>
 
  <section class="screen" id="s-friends" hidden>
@@ -168,6 +199,16 @@
   <p class="cwarn" id="cWarn" hidden></p>
   <p class="hint" id="cNote"></p>
   <div class="acts"><button class="btn big" type="button" id="cYes">Confirm</button><button class="btn ghost" type="button" id="cNo">Go back and change it</button></div>
+ </div>
+</dialog>
+<dialog id="seasonDlg" class="dlg" aria-labelledby="snTitle">
+ <div class="slip">
+  <h2 id="snTitle">Start a new season?</h2>
+  <p class="hint" id="snNote"></p>
+  <p class="snlab">Ranked games for the new season</p>
+  <div class="sngames" id="snGames"></div>
+  <p class="hint bad" id="snHint"></p>
+  <div class="acts"><button class="btn big" type="button" id="snYes">Start the new season</button><button class="btn ghost" type="button" id="snNo">Cancel</button></div>
  </div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>

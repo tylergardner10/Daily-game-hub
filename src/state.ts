@@ -1,6 +1,6 @@
 import { oldestOpenDate, today } from './core/dates';
 import { BANK } from './core/games';
-import type { Game, GameLookup, Period, Player, Score } from './core/types';
+import type { Game, GameLookup, PastSeason, Period, Player, Score, Season } from './core/types';
 import { applyVisibility } from './core/visibility';
 
 /** Everything the page knows. Filled from Firebase (or example data) and read by the screens. */
@@ -22,6 +22,10 @@ export const S = {
   hiddenToday: {} as Record<string, number>,
   players: {} as Record<string, Player>,
   rankedIds: [] as string[],
+  /** Current Ranked season, from config/main.season. */
+  season: { n: 1, start: '' } as Season,
+  /** Finished seasons, oldest first, from config/main.past. */
+  past: [] as PastSeason[],
   /** Names for example players. Real names come from players/{uid}.name. */
   sampleNames: {} as Record<string, string>,
 
@@ -48,6 +52,13 @@ export const nameOf = (id: string) =>
   S.players[id]?.name || S.sampleNames[id] || (id === S.uid ? 'You' : 'Someone');
 
 export const isRanked = (id: string) => !!S.ours[id]?.ranked;
+
+/** Whether a game was ranked on a given day: the current season's games, or that past season's own list. */
+export function rankedOn(date: string): (id: string) => boolean {
+  if (!S.season.start || date >= S.season.start) return isRanked;
+  const p = S.past.find((x) => (!x.start || date >= x.start) && date <= x.end);
+  return p ? (id) => p.ranked.includes(id) : () => false;
+}
 
 /** The admin's name, for "X picks them". */
 export const ownerName = () => (S.ownerId ? nameOf(S.ownerId) : 'The admin');

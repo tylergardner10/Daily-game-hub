@@ -101,6 +101,15 @@ describe('players', () => {
     await assertFails(setDoc(doc(as(BOB), 'players/' + BOB), { name: 'x'.repeat(31) }));
     await assertFails(setDoc(doc(as(BOB), 'players/' + BOB), { name: 'Bob', admin: true }));
   });
+
+  it('lets you set your icon and Google photo, within limits', async () => {
+    await assertSucceeds(setDoc(doc(as(ALICE), 'players/' + ALICE), { name: 'Alice', icon: '🦊', at: 2 }, { merge: true }));
+    await assertSucceeds(setDoc(doc(as(ALICE), 'players/' + ALICE), { photo: 'https://lh3.googleusercontent.com/a/abc' }, { merge: true }));
+    await assertFails(setDoc(doc(as(ALICE), 'players/' + ALICE), { icon: 'x'.repeat(17) }, { merge: true }));
+    await assertFails(setDoc(doc(as(ALICE), 'players/' + ALICE), { icon: '' }, { merge: true }));
+    await assertFails(setDoc(doc(as(ALICE), 'players/' + ALICE), { photo: 'javascript:alert(1)' }, { merge: true }));
+    await assertFails(setDoc(doc(as(BOB), 'players/' + ALICE), { icon: '🐻' }, { merge: true }));
+  });
 });
 
 describe('games', () => {
@@ -123,6 +132,18 @@ describe('settings', () => {
     await assertFails(updateDoc(doc(as(BOB), 'config/main'), { ranked: [] }));
     await assertSucceeds(updateDoc(doc(as(ADMIN), 'config/main'), { ranked: ['wordle', 'costcodle'] }));
     await assertFails(updateDoc(doc(as(ADMIN), 'config/main'), { owner: BOB }));
+  });
+
+  it('lets only the admin start a new season', async () => {
+    const change = {
+      season: { n: 2, start: day(0) },
+      past: [{ n: 1, start: '', end: day(1), ranked: ['wordle'], champ: ALICE }],
+      ranked: ['wordle', 'globle'],
+    };
+    await assertFails(updateDoc(doc(as(BOB), 'config/main'), change));
+    await assertSucceeds(updateDoc(doc(as(ADMIN), 'config/main'), change));
+    await assertFails(updateDoc(doc(as(ADMIN), 'config/main'), { season: { n: 3, start: day(0), extra: 1 } }));
+    await assertFails(updateDoc(doc(as(ADMIN), 'config/main'), { season: { n: 0, start: day(0) } }));
   });
 
   it('lets the first person claim an unclaimed hub', async () => {

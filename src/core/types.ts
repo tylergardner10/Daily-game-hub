@@ -34,6 +34,28 @@ export interface Player {
   name?: string;
   favs?: string[];
   at?: number;
+  /** Google account photo (https), saved at sign-in. */
+  photo?: string;
+  /** Chosen icon: 'photo', 'initial', or one emoji. Missing until the player sets up their profile. */
+  icon?: string;
+}
+
+/** The current Ranked season. `start` is '' for Season 1, which counts from the very first score. */
+export interface Season {
+  n: number;
+  start: string;
+}
+
+/** A finished Ranked season, kept so its results stay viewable. */
+export interface PastSeason {
+  n: number;
+  start: string;
+  /** Last day of the season, YYYY-MM-DD. */
+  end: string;
+  /** The games that were ranked that season. */
+  ranked: string[];
+  /** Season Champion's uid, or '' if nobody scored. */
+  champ: string;
 }
 
 export type Period = 'today' | 'week' | 'month' | 'all';

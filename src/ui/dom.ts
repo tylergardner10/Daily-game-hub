@@ -38,3 +38,22 @@ export function labelStackedTables() {
     }
   }).observe(document, { childList: true, subtree: true });
 }
+
+/** The first letter of a player's name, for avatars. */
+export const initialOf = (id: string) => (nameOf(id).trim()[0] || '?').toUpperCase();
+
+/** True when an icon value is an emoji the player picked (not 'photo' or 'initial'). */
+export const isEmojiIcon = (icon?: string) => !!icon && icon !== 'photo' && icon !== 'initial';
+
+/**
+ * A player's round icon: their Google photo, the emoji they picked, or their initial.
+ * The photo sits over the initial, so the initial shows if the photo can't load.
+ */
+export function avatar(id: string, cls = 'av') {
+  const p = S.players[id], icon = p?.icon;
+  if (isEmojiIcon(icon)) return `<span class="${cls} emo" aria-hidden="true">${esc(icon)}</span>`;
+  const photo = icon !== 'initial' && p?.photo && /^https:\/\//.test(p.photo) ? p.photo : '';
+  return `<span class="${cls}" aria-hidden="true">${esc(initialOf(id))}${
+    photo ? `<img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">` : ''
+  }</span>`;
+}

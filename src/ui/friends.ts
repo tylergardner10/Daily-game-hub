@@ -3,7 +3,7 @@ import { esc, fmt, fmtAvg, plural } from '../core/format';
 import { profile } from '../core/profile';
 import { placesFor } from '../core/scoring';
 import { favsOf, friendIds, G, nameOf, S } from '../state';
-import { $, HEART, playUrl, you } from './dom';
+import { $, avatar, HEART, playUrl, you } from './dom';
 import { placeText, scoreActions } from './stats';
 
 const profileOf = (id: string) => profile(id, S.scores, S.allScores, S.uid, G);
@@ -26,7 +26,7 @@ export function renderFriends() {
         ids
           .map(({ id, p }) => {
             const favs = favGames(id);
-            return `<a class="fcard" href="#player-${encodeURIComponent(id)}"><h3><span class="ln">${esc(nameOf(id))}</span>${you(id)}</h3>
+            return `<a class="fcard" href="#player-${encodeURIComponent(id)}"><h3>${avatar(id)}<span class="ln">${esc(nameOf(id))}</span>${you(id)}</h3>
    <div class="fnums"><div><b>${p.list.length}</b><span>${p.list.length === 1 ? 'score' : 'scores'}</span></div><div><b>${p.wins}</b><span>daily ${p.wins === 1 ? 'win' : 'wins'}</span></div><div><b>${p.streak}</b><span>day streak</span></div></div>
    <div class="fmeta">${p.most ? 'Plays most: <b>' + esc(G(p.most[0])!.name) + '</b>' : 'No scores yet'}${
      favs.length ? '<br>Favorites: <b>' + esc(favs.slice(0, 3).map((g) => G(g)!.name).join(', ') + (favs.length > 3 ? ' +' + (favs.length - 3) : '')) + '</b>' : ''
@@ -40,7 +40,7 @@ export function renderFriends() {
   }
 
   const id = S.profU, p = profileOf(id), me = id === S.uid;
-  $('#fTitle').innerHTML = esc(nameOf(id)) + you(id);
+  $('#fTitle').innerHTML = avatar(id, 'av hav') + esc(nameOf(id)) + you(id);
   $('#fLede').textContent = p.first ? 'Posting scores since ' + nice(p.first) + '.' : 'No scores yet.';
   const fHid = $('#fHid');
   fHid.hidden = !p.hidden.length;

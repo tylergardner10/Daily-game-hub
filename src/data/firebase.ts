@@ -2,7 +2,7 @@ import { initializeApp, type FirebaseOptions } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
 import { collection, deleteDoc, doc, getDoc, getFirestore, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import { DEFAULT_RANKED, BANK, STARTERS } from '../core/games';
-import type { Game, Player, Score } from '../core/types';
+import type { Game, PastSeason, Player, Score, Season } from '../core/types';
 import { applyRanked, S, scoreId, scorePath } from '../state';
 import type { Backend, ScoreDoc } from './backend';
 
@@ -59,6 +59,9 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
     } catch {
       /* the players snapshot below will report problems */
     }
+    // Keep the Google photo current for the profile icon. A separate write, so it can never block sign-in.
+    const photo = u.photoURL && /^https:\/\//.test(u.photoURL) && u.photoURL.length <= 500 ? u.photoURL : '';
+    if (photo) setDoc(me, { photo }, { merge: true }).catch(() => {});
 
     const got = { games: false, players: false, config: false };
     const loaded = () => {
@@ -135,6 +138,8 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
         S.ownerId = typeof data?.owner === 'string' ? data.owner : '';
         S.isOwner = !!S.ownerId && S.ownerId === u.uid;
         S.rankedIds = Array.isArray(data?.ranked) ? data.ranked.filter((x: unknown) => typeof x === 'string') : [];
+        S.season = readSeason(data?.season);
+        S.past = Array.isArray(data?.past) ? data.past.map(readPast).filter((p: PastSeason | null): p is PastSeason => !!p) : [];
         applyRanked();
         if (!snap.exists() && !claimOffered) {
           claimOffered = true;
@@ -162,14 +167,29 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
     },
     deleteScore: (s) => deleteDoc(doc(fs, scorePath(s))),
     setFavs: (favs) => setDoc(doc(fs, 'players', uid()), { favs, at: Date.now() }, { merge: true }),
+    setProfile: ({ name, icon }) => setDoc(doc(fs, 'players', uid()), { name, icon, at: Date.now() }, { merge: true }),
     adoptGame: (id) => setDoc(doc(fs, 'games', id), { from: 'bank', addedBy: uid(), at: Date.now() }),
     addGame: (id, g) => setDoc(doc(fs, 'games', id), { ...g, addedBy: uid() }),
     setRanked: (ids) => updateDoc(doc(fs, 'config', 'main'), { ranked: ids }),
+    startSeason: (c) => updateDoc(doc(fs, 'config', 'main'), { season: c.season, past: c.past, ranked: c.ranked }),
   };
 
   return {
     backend,
     signOut: () => signOut(auth),
-    setName: (name: string) => setDoc(doc(fs, 'players', uid()), { name, at: Date.now() }, { merge: true }),
   };
+}
+
+const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const strList = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+function readSeason(v: unknown): Season {
+  const o = v as Partial<Season> | undefined;
+  return o && typeof o.n === 'number' && o.n >= 1 ? { n: o.n, start: isDate(o.start) ? o.start : '' } : { n: 1, start: '' };
+}
+
+function readPast(v: unknown): PastSeason | null {
+  const o = v as Partial<PastSeason> | undefined;
+  if (!o || typeof o.n !== 'number' || !isDate(o.end)) return null;
+  return { n: o.n, start: isDate(o.start) ? o.start : '', end: o.end, ranked: strList(o.ranked), champ: typeof o.champ === 'string' ? o.champ : '' };
 }
