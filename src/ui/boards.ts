@@ -139,6 +139,10 @@ export function renderBoard() {
         })
         .join('') +
       '</div>';
+    $('#recap')?.addEventListener('toggle', (e) => {
+      recapOpen = (e.target as HTMLDetailsElement).open;
+      localStorage.setItem(RECAP_OPEN, recapOpen ? '1' : '0');
+    });
     $('#rule').textContent = day ? 'Each game ranked by today’s score.' : 'Each game ranked by average score, so playing better beats playing more.';
     return;
   }
@@ -197,6 +201,10 @@ export function renderBoard() {
 }
 
 /** "Yesterday" card at the top of the Leaderboards overview: each game's winner and the ranked points. */
+/** Whether the Yesterday recap is open. It starts folded up; your choice is remembered on this device. */
+const RECAP_OPEN = 'dgh.recapOpen';
+let recapOpen = localStorage.getItem(RECAP_OPEN) === '1';
+
 function recapHtml() {
   const y = daysAgo(1);
   const r = dayRecap(S.scores, G, rankedOn(y), y);
@@ -222,7 +230,7 @@ function recapHtml() {
   const top = r.topIds.length
     ? `<p class="rctop">Most ranked points: ${who(r.topIds)} <b>+${r.topPts}</b></p>`
     : '';
-  return `<section class="recap" aria-label="Yesterday’s results"><div class="rch"><b>Yesterday</b><span>${esc(nice(y))} · ${r.games.length} ${r.games.length === 1 ? 'game' : 'games'} played</span></div>${top}<div class="rcgames">${games}</div></section>`;
+  return `<details class="recap" id="recap" aria-label="Yesterday’s results"${recapOpen ? ' open' : ''}><summary class="rch"><b>Yesterday</b><span>${esc(nice(y))} · ${r.games.length} ${r.games.length === 1 ? 'game' : 'games'} played</span><span class="rctog"><i class="rcshow">Show</i><i class="rchide">Hide</i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary>${top}<div class="rcgames">${games}</div></details>`;
 }
 
 /**
