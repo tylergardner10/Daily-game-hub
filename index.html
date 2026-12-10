@@ -104,13 +104,14 @@
 
  <section class="screen" id="s-ranked" hidden>
   <header class="shd"><div><h1>Ranked</h1><p class="lede" id="rkLede"></p></div>
-   <div class="tabs" role="group" aria-label="Points period">
-    <button data-p="today" aria-pressed="true">Today</button>
-    <button data-p="week" aria-pressed="false">7 days</button>
-    <button data-p="month" aria-pressed="false">30 days</button>
-    <button data-p="all" aria-pressed="false">This season</button>
+   <div class="tabs" id="rkTabs" role="group" aria-label="Points period">
+    <button data-rp="today" aria-pressed="true">Today</button>
+    <button data-rp="week" aria-pressed="false">7 days</button>
+    <button data-rp="month" aria-pressed="false">30 days</button>
+    <button data-rp="all" aria-pressed="false">This season</button>
    </div>
   </header>
+  <p class="rknext" id="rkNext" hidden></p>
   <div class="rkgrid">
    <div>
     <div class="board" id="pboard"></div>
@@ -122,6 +123,7 @@
     <h2>Ranked games</h2><div id="rgames"></div>
     <h2>Points today</h2><div id="ptoday"></div>
     <h2 id="pastHead" hidden>Past seasons</h2><div id="pseasons"></div>
+    <button type="button" class="btn ghost" id="editWeekly" hidden>Weekly rotation</button>
     <button type="button" class="btn ghost" id="newSeason" hidden>Start a new season</button>
    </aside>
   </div>
@@ -219,6 +221,20 @@
   <p class="cwarn">This can’t be undone.</p>
   <p class="hint bad" id="dHint"></p>
   <div class="acts"><button class="btn big danger" type="button" id="dYes">Delete player</button><button class="btn ghost" type="button" id="dNo">Cancel</button></div>
+ </div>
+</dialog>
+<dialog id="weekDlg" class="dlg wkdlg" aria-labelledby="wTitle">
+ <div class="slip">
+  <h2 id="wTitle">Weekly rotation</h2>
+  <p class="hint">Each week (Monday to Sunday) uses the next set of ranked games. Points add up over the week and reset every Monday. Weeks with no games are skipped; after the last week it starts again from week 1.</p>
+  <label for="wStart">First week starts</label>
+  <input type="date" id="wStart">
+  <p class="hint" id="wStartNote"></p>
+  <div class="wtabs" id="wTabs" role="tablist" aria-label="Rotation week"></div>
+  <div class="sngames" id="wGames"></div>
+  <p class="hint" id="wCount"></p>
+  <p class="hint bad" id="wHint"></p>
+  <div class="acts"><button class="btn big" type="button" id="wSave">Save rotation</button><button class="btn ghost" type="button" id="wOff" hidden>Turn off weekly Ranked</button><button class="btn ghost" type="button" id="wNo">Cancel</button></div>
  </div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>

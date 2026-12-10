@@ -101,13 +101,16 @@ service cloud.firestore {
     // ---------- Hub settings ----------
     // {owner, ranked}. The first person to claim it becomes admin; after that only the admin can change it.
     // season: the current Ranked season {n, start}. past: finished seasons, kept for their results.
+    // weekly: the weekly Ranked rotation {start: first Monday, rot: [{g: [gameId]}]}.
     function validConfig(d) {
-      return d.keys().hasOnly(['owner', 'ranked', 'season', 'past'])
+      return d.keys().hasOnly(['owner', 'ranked', 'season', 'past', 'weekly'])
         && d.owner is string
         && d.ranked is list && d.ranked.size() <= 100
         && (!('season' in d) || (d.season is map && d.season.keys().hasOnly(['n', 'start'])
             && d.season.n is int && d.season.n >= 1 && shortText(d.season.start, 10)))
-        && (!('past' in d) || (d.past is list && d.past.size() <= 50));
+        && (!('past' in d) || (d.past is list && d.past.size() <= 50))
+        && (!('weekly' in d) || (d.weekly is map && d.weekly.keys().hasOnly(['start', 'rot'])
+            && shortText(d.weekly.start, 10) && d.weekly.rot is list && d.weekly.rot.size() <= 10));
     }
 
     match /config/main {

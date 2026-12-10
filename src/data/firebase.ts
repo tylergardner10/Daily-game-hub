@@ -1,8 +1,9 @@
 import { initializeApp, type FirebaseOptions } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
-import { collection, deleteDoc, doc, getDoc, getDocs, getFirestore, onSnapshot, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, onSnapshot, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { DEFAULT_RANKED, BANK, STARTERS } from '../core/games';
 import type { Game, PastSeason, Player, Score, Season } from '../core/types';
+import type { Weekly } from '../core/weeks';
 import { applyRanked, S, scoreId, scorePath } from '../state';
 import type { Backend, ScoreDoc } from './backend';
 
@@ -139,6 +140,7 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
         S.isOwner = !!S.ownerId && S.ownerId === u.uid;
         S.rankedIds = Array.isArray(data?.ranked) ? data.ranked.filter((x: unknown) => typeof x === 'string') : [];
         S.season = readSeason(data?.season);
+        S.weekly = readWeekly(data?.weekly);
         S.past = Array.isArray(data?.past) ? data.past.map(readPast).filter((p: PastSeason | null): p is PastSeason => !!p) : [];
         applyRanked();
         if (!snap.exists() && !claimOffered) {
@@ -181,6 +183,9 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
       }
       await deleteDoc(doc(fs, 'players', id));
     },
+    // Firestore can't store a list of lists, so each week is stored as {g: [gameId]}.
+    setWeekly: (w) =>
+      updateDoc(doc(fs, 'config', 'main'), { weekly: w ? { start: w.start, rot: w.rot.map((g) => ({ g })) } : deleteField() }),
     startSeason: (c) => updateDoc(doc(fs, 'config', 'main'), { season: c.season, past: c.past, ranked: c.ranked }),
   };
 
@@ -202,4 +207,10 @@ function readPast(v: unknown): PastSeason | null {
   const o = v as Partial<PastSeason> | undefined;
   if (!o || typeof o.n !== 'number' || !isDate(o.end)) return null;
   return { n: o.n, start: isDate(o.start) ? o.start : '', end: o.end, ranked: strList(o.ranked), champ: typeof o.champ === 'string' ? o.champ : '' };
+}
+
+function readWeekly(v: unknown): Weekly | null {
+  const o = v as { start?: unknown; rot?: unknown } | undefined;
+  if (!o || !isDate(o.start) || !Array.isArray(o.rot)) return null;
+  return { start: o.start, rot: o.rot.map((x) => strList((x as { g?: unknown })?.g)) };
 }

@@ -140,6 +140,14 @@ describe('settings', () => {
     await assertFails(updateDoc(doc(as(ADMIN), 'config/main'), { owner: BOB }));
   });
 
+  it('lets only the admin set the weekly rotation', async () => {
+    const weekly = { start: '2026-12-14', rot: [{ g: ['dailytens', 'globle'] }, { g: [] }] };
+    await assertFails(updateDoc(doc(as(BOB), 'config/main'), { weekly }));
+    await assertSucceeds(updateDoc(doc(as(ADMIN), 'config/main'), { weekly }));
+    await assertFails(updateDoc(doc(as(ADMIN), 'config/main'), { weekly: { ...weekly, extra: 1 } }));
+    await assertFails(updateDoc(doc(as(ADMIN), 'config/main'), { weekly: { start: '2026-12-14', rot: Array(11).fill({ g: [] }) } }));
+  });
+
   it('lets only the admin start a new season', async () => {
     const change = {
       season: { n: 2, start: day(0) },

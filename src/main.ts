@@ -5,7 +5,7 @@ import type { Game, GameType, Period } from './core/types';
 import { backend, setBackend } from './data/backend';
 import { loadSample, localBackend } from './data/sample';
 import { firebaseConfig } from './firebase-config';
-import { applyVis, G, iLike, favsOf, isRanked, S } from './state';
+import { applyRanked, applyVis, G, iLike, favsOf, isRanked, S } from './state';
 import { renderBoard } from './ui/boards';
 import { $, $$, input, labelStackedTables, toast } from './ui/dom';
 import { confirmDeletePlayer, openDeletePlayer, renderFriends } from './ui/friends';
@@ -13,12 +13,14 @@ import { renderGames } from './ui/games';
 import { onNameInput, pickIcon, renderAccount, renderMe, saveMe } from './ui/me';
 import { confirmScore } from './ui/confirm';
 import { commit, del, fillSelect, focusScoreBox, onPaste, pick, prepare, renderPick, resetForm, startEdit, step, syncScoreField } from './ui/post';
-import { confirmSeason, openSeasonDialog, renderRanked } from './ui/ranked';
+import { confirmSeason, openSeasonDialog, openWeekly, renderRanked, saveWeekly, weeklyClick } from './ui/ranked';
 import { renderRecent, renderStats } from './ui/stats';
 
 /* ---------- Rendering ---------- */
 
 function renderAll() {
+  // Re-check which games are ranked: in weekly mode they change at midnight on Monday.
+  applyRanked();
   applyVis();
   renderBoard();
   renderGames();
@@ -151,11 +153,15 @@ async function addGame(e: Event) {
 /* ---------- Events ---------- */
 
 function wireEvents() {
-  for (const b of $$<HTMLButtonElement>('.tabs button'))
+  for (const b of $$<HTMLButtonElement>('.tabs button[data-p]'))
     b.addEventListener('click', () => {
       S.period = b.dataset.p as Period;
-      for (const x of $$('.tabs button')) x.setAttribute('aria-pressed', String(x.dataset.p === S.period));
+      for (const x of $$('.tabs button[data-p]')) x.setAttribute('aria-pressed', String(x.dataset.p === S.period));
       renderBoard();
+    });
+  for (const b of $$<HTMLButtonElement>('#rkTabs button'))
+    b.addEventListener('click', () => {
+      S.rperiod = b.dataset.rp as Period;
       renderRanked();
     });
   for (const b of $$<HTMLButtonElement>('.ftabs button'))
@@ -185,6 +191,12 @@ function wireEvents() {
   $('#back').addEventListener('click', () => go('boards'));
   $('#fback').addEventListener('click', () => go('friends'));
   $('#newSeason').addEventListener('click', openSeasonDialog);
+  $('#editWeekly').addEventListener('click', openWeekly);
+  $('#wSave').addEventListener('click', () => saveWeekly(false));
+  $('#wOff').addEventListener('click', () => saveWeekly(true));
+  $('#wNo').addEventListener('click', () => $<HTMLDialogElement>('#weekDlg').close());
+  $('#weekDlg').addEventListener('click', weeklyClick);
+  $('#weekDlg').addEventListener('change', weeklyClick);
   $('#fDel').addEventListener('click', openDeletePlayer);
   $('#dYes').addEventListener('click', () => confirmDeletePlayer(() => go('friends')));
   $('#dNo').addEventListener('click', () => $<HTMLDialogElement>('#delDlg').close());

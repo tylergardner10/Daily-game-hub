@@ -1,5 +1,6 @@
 import { daysAgo, today } from '../core/dates';
 import { BANK, DEFAULT_RANKED, STARTERS } from '../core/games';
+import { addDays, mondayOf } from '../core/weeks';
 import type { Score } from '../core/types';
 import { applyRanked, S, scoreId, scorePath } from '../state';
 import type { Backend } from './backend';
@@ -38,6 +39,8 @@ export function loadSample() {
   S.rankedIds = [...DEFAULT_RANKED];
   S.season = { n: 2, start: daysAgo(2) };
   S.past = [{ n: 1, start: '', end: daysAgo(3), ranked: ['dailytens', 'perceptle', 'maptap', 'whentaken'], champ: 'b' }];
+  // Weekly Ranked started last Monday-but-one, so there is one finished week to show.
+  S.weekly = { start: addDays(mondayOf(today()), -7), rot: [[...DEFAULT_RANKED], ['dailytens', 'timeguessr', 'globle', 'costcodle', 'krillion'], [], [], []] };
   applyRanked();
   S.allScores = sampleScores();
   S.sampleNames = { ...SAMPLE_NAMES };
@@ -87,6 +90,12 @@ export function localBackend(rerender: () => void): Backend {
       S.allScores = S.allScores.filter((s) => s.uid !== id);
       delete S.players[id];
       delete S.sampleNames[id];
+      return done();
+    },
+    setWeekly(w) {
+      S.weekly = w;
+      for (const id of w?.rot.flat() || []) if (!S.ours[id]) S.ours[id] = { ...BANK[id], from: 'bank' };
+      applyRanked();
       return done();
     },
     startSeason(c) {

@@ -1,7 +1,7 @@
 import { today } from '../core/dates';
 import { better, esc, fmt, key } from '../core/format';
 import { KIND } from '../core/games';
-import { allIds, favsOf, G, iLike, isRanked, likeCount, nameOf, ownerName, S } from '../state';
+import { allIds, favsOf, G, iLike, isRanked, likeCount, nameOf, ownerName, S, thisWeek } from '../state';
 import { $, HEART, playUrl } from './dom';
 import { fillSelect } from './post';
 
@@ -15,7 +15,8 @@ function card(id: string) {
   const ts = S.scores.filter((s) => s.date === t && s.game === id).sort((a, b) => better(g, a.value, b.value));
   const mine = ts.find((s) => s.uid === S.uid);
   const url = playUrl(g.url), n = likeCount(id);
-  const badge = S.isOwner
+  // In weekly mode the ranked games come from the rotation (Ranked tab), so there is no per-game switch.
+  const badge = S.isOwner && !thisWeek()
     ? `<button type="button" class="rtog" data-rank="${esc(id)}" aria-pressed="${isRanked(id)}">Ranked</button>`
     : isRanked(id)
       ? '<span class="rk-badge">Ranked</span>'
