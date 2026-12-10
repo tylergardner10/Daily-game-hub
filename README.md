@@ -4,7 +4,7 @@ A hub for friends to share daily games and post scores to per-game leaderboards.
 Built with Vite + TypeScript, with Google sign-in and data in Firebase (Firestore).
 
 ## Run it on your computer
-1. Install Node.js 22 or newer.
+1. Install Node.js 24 or newer.
 2. In this folder, run `npm install` once.
 3. Run `npm run dev` and open http://localhost:5173.
    - Add `?demo` to the address (http://localhost:5173/?demo) to use example data without signing in.

@@ -4,4 +4,9 @@
   publish = "dist"
 
 [build.environment]
-  NODE_VERSION = "22"
+  # The firebase package needs Node 24.12 or newer.
+  NODE_VERSION = "24"
+  # Netlify's secret scanner flags the Firebase web API key in src/firebase-config.ts.
+  # That key is public by design (it ships to every visitor); firestore.rules controls access.
+  # Only this exact value is allowed through; any other key-like value still fails the build.
+  SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES = "AIzaSyAwOQZfrGsSAvacL265Uu5CI1RnMr1kRbw"
