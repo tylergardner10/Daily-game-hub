@@ -30,10 +30,10 @@ function card(id: string) {
             : 'Nobody has posted today'
       }${mine ? ` · <span class="done">You: ${esc(fmt(g, mine.value))}</span>` : ''}</p>`
     : '';
-  return `<article class="gr"><div class="gmain"><div class="gname"><h3>${esc(g.name)}</h3>${badge}${
+  return `<article class="gr"><div class="gmain"><div class="gname"><h3><a class="glink" href="#game-${esc(id)}" title="See the ${esc(g.name)} leaderboard">${esc(g.name)}</a></h3>${badge}${
     S.view === 'bank' && onList ? '<span class="onlist">Has a board</span>' : ''
   }</div>
-  ${g.blurb ? `<p class="gdesc">${esc(g.blurb)}</p>` : ''}<p class="gmeta">${g.cat ? esc(g.cat) + '<span class="xs"> · ' : '<span class="xs">'}${esc(KIND[g.type])}</span></p>${todayLine}</div>
+  ${g.blurb ? `<p class="gdesc">${esc(g.blurb)}</p>` : ''}<p class="gmeta">${g.cat ? esc(g.cat) + '<span class="xs"> · ' : '<span class="xs">'}${esc(KIND[g.type])}</span></p>${todayLine}<a class="gboard" href="#game-${esc(id)}">Leaderboard →</a></div>
   <div class="gacts"><button class="heart" type="button" data-like="${esc(id)}" aria-pressed="${iLike(id)}" aria-label="Favorite ${esc(g.name)}">${HEART}${n || ''}</button>${
     url ? `<a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener">Play</a>` : ''
   }<button class="btn" type="button" data-post="${esc(id)}">${mine ? 'Edit' : 'Post'}<span class="xs">&nbsp;score</span></button></div></article>`;

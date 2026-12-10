@@ -44,6 +44,8 @@ export const S = {
   editing: null as Score | null,
   /** Game shown on its own leaderboard (#game-<id>). */
   detailG: '',
+  /** Where a game's board was opened from, for its Back button: 'boards', 'ranked', 'games', 'stats', 'friends' or 'player-<uid>'. */
+  backTo: 'boards',
   /** Player shown on the Friends screen (#player-<uid>). */
   profU: '',
 };
