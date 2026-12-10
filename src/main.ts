@@ -38,8 +38,16 @@ const SCREENS = ['boards', 'post', 'games', 'ranked', 'stats', 'friends', 'me'];
 /** After "Post" on the Games screen, put the cursor in the score box once the Post screen shows. */
 let focusScore = false;
 
+/** The route shown before this one, so a game's board knows where Back should go. */
+let prevRoute = '';
+/** Screens a game's board can go back to. Anything else goes back to All leaderboards. */
+const BACK_TO = ['ranked', 'games', 'stats', 'friends'];
+
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith('game-') && !prevRoute.startsWith('game-'))
+    S.backTo = BACK_TO.includes(prevRoute) || prevRoute.startsWith('player-') ? prevRoute : 'boards';
+  prevRoute = h;
   let scr = SCREENS.includes(h) ? h : 'boards';
   S.detailG = '';
   S.profU = '';
@@ -188,7 +196,7 @@ function wireEvents() {
   $('#cancel').addEventListener('click', resetForm);
   $('#addForm').addEventListener('submit', addGame);
   $('#aCancel').addEventListener('click', () => $<HTMLDialogElement>('#addDlg').close());
-  $('#back').addEventListener('click', () => go('boards'));
+  $('#back').addEventListener('click', () => go(S.backTo));
   $('#fback').addEventListener('click', () => go('friends'));
   $('#newSeason').addEventListener('click', openSeasonDialog);
   $('#editWeekly').addEventListener('click', openWeekly);

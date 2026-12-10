@@ -5,6 +5,10 @@ import { dayRecap } from '../core/recap';
 import { rankRows, type RankRow } from '../core/scoring';
 import type { Game } from '../core/types';
 import { canChange, G, nameOf, rankedOn, S } from '../state';
+
+/** The Back button's text on a game's board: the screen it was opened from. */
+const BACK: Record<string, string> = { boards: 'All leaderboards', ranked: 'Ranked', games: 'Games', stats: 'Stats', friends: 'Friends' };
+const backLabel = () => (S.backTo.startsWith('player-') ? nameOf(S.backTo.slice(7)) : BACK[S.backTo] || BACK.boards);
 import { $, avatar, playUrl, plink, you } from './dom';
 import { medalClass, podiumHtml, splitPodium } from './podium';
 
@@ -31,6 +35,14 @@ export function renderBoard() {
   const ids = boardGames();
   const play = $<HTMLAnchorElement>('#bPlay');
   $('#back').hidden = !boardG;
+  $('#back').textContent = '← ' + backLabel();
+  $('#bActs').hidden = !boardG;
+  if (boardG) {
+    const mine = S.scores.some((s) => s.uid === S.uid && s.game === boardG && s.date === today());
+    const post = $<HTMLButtonElement>('#bPost');
+    post.dataset.post = boardG;
+    post.querySelector('span')!.textContent = mine ? 'Edit my score' : 'Post a score';
+  }
   $('#gstats').hidden = !boardG;
   $('#bTitle').textContent = boardG ? G(boardG)!.name : 'Leaderboards';
   const url = boardG ? playUrl(G(boardG)!.url) : '';

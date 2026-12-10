@@ -65,7 +65,7 @@ To run locally: `npm install`, then `npm run dev` and open http://localhost:5173
 - Score entry: paste the game's Share text (auto-parsed by `detectGame` / `parseScore`) or enter it by hand. No automatic pulling of scores from game sites.
 - Game bank: a static list of about 45 known daily games in `BANK` in `src/core/games.ts`. Users can add their own games. Per-user favorites (likes).
 - Games screen tabs: **Ranked games, Favorites, All games** (Tyler's choice; there is no "Our games" tab). Posting a score for a game gives it a leaderboard.
-- A game's own leaderboard (`#game-<id>`) has a **Play** button linking to the game.
+- A game's own leaderboard (`#game-<id>`) has a **Play** button linking to the game and a **Post a score** button (Edit my score once posted). Its Back button returns to the screen it was opened from (Ranked, Games, Stats, Friends, a player's profile; otherwise All leaderboards). On the Games tab, a game's name and its "Leaderboard →" link open its board.
 - Friends screen with player profiles. Profiles only show scores the viewer is allowed to see (the hide-until-you-post rule still applies).
 - Stats screen: per game, who's best, high scores, recent results.
 
