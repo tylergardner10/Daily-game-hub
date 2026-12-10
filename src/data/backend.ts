@@ -13,6 +13,8 @@ export interface Backend {
   setFavs(favs: string[]): Promise<void>;
   /** Put a bank game on the group's list. */
   adoptGame(id: string): Promise<void>;
+  /** Admin only: take a bank game off the group's list (its leaderboard). Scores are kept. */
+  removeGame(id: string): Promise<void>;
   /** Add a game that isn't in the bank. */
   addGame(id: string, g: Game): Promise<void>;
   /** Admin only: which games are ranked. */

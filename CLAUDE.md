@@ -68,7 +68,8 @@ To run locally: `npm install`, then `npm run dev` and open http://localhost:5173
 - Games screen tabs: **Ranked games, Favorites, All games** (Tyler's choice; there is no "Our games" tab). Posting a score for a game gives it a leaderboard.
 - A game's own leaderboard (`#game-<id>`) has a **Play** button linking to the game and a **Post a score** button (Edit my score once posted). Its Back button returns to the screen it was opened from (Ranked, Games, Stats, Friends, a player's profile; otherwise All leaderboards). On the Games tab, clicking a game's name or its "Leaderboard" button opens a dropdown on the card with that game's leaderboard (today, or the last 7 days if nobody posted today) and a "Full board and stats →" link; clicking again closes it (Tyler's choice, Dec 2026).
 - Friends screen with player profiles. Profiles only show scores the viewer is allowed to see (the hide-until-you-post rule still applies).
-- Stats screen: per game, who's best, high scores, recent results.
+- Stats screen (redesigned Dec 2026): a "Last 7 days" strip (scores posted, most active, most daily wins), "Records by game" cards (high score, most daily wins, best average, each with the holder's icon; busiest games first; each card opens the game's board), and Recent scores as a one-line-per-score feed grouped by day with Edit/Fix/Delete pills.
+- The admin can take a bank game off the leaderboards with "Remove leaderboard" on its Games card (deletes `games/{id}`; scores are kept and still show in Stats; posting that game again brings its board back). Blocked for ranked games and games in the weekly rotation. Not offered for custom games, since deleting their doc would delete the game itself.
 
 ## Screens and navigation
 

@@ -685,3 +685,94 @@ button.hid:hover{background:color-mix(in srgb,var(--acc) 16%,transparent)}
   .stack td>.cv{text-align:right}
   .stack td .cv b{font-weight:700}
 }
+
+/* Games card: admin "Remove leaderboard" next to the Leaderboard dropdown */
+.glinks{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}
+.grm{all:unset;cursor:pointer;margin-top:8px;font:700 14px var(--fd);color:var(--mut);display:inline-flex;align-items:center;min-height:32px}
+.grm:hover{color:var(--coral);text-decoration:underline;text-underline-offset:3px}
+.grm:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+
+/* ---------- Stats screen: last 7 days, record cards, recent scores feed ---------- */
+#s-stats>h2{margin:44px 0 16px}
+#s-stats>h2.srh{margin-top:52px}
+
+/* Last 7 days strip */
+.sweek:empty{display:none}
+.swh{margin:0 0 10px;font:700 13px var(--fd);color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.swgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.swt{display:flex;flex-direction:column;gap:6px;background:var(--card);border-radius:18px;padding:18px 20px;box-shadow:inset 0 0 0 1px var(--line);min-width:0}
+.swt>span{font-size:14px;color:var(--mut)}
+.swt>b{font:800 34px/1 var(--fd);font-variant-numeric:tabular-nums}
+.swt>b.swnone{font-size:22px;color:var(--mut)}
+.swt>small{font-size:13px;color:var(--mut)}
+.swho{display:flex;align-items:center;gap:10px;min-width:0;font:800 20px/1.2 var(--fd)}
+.swho .av{width:34px;height:34px;font-size:15px}
+.swho .av.emo{font-size:19px}
+
+/* Records by game */
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.recs>.empty{grid-column:1/-1}
+.srcard{display:flex;flex-direction:column;background:var(--card);border-radius:20px;padding:18px 20px 16px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);text-decoration:none;min-width:0}
+.srcard:hover{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.srcard:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.srhead{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:6px}
+.srhead b{font:800 21px/1.15 var(--fd)}
+.srhead .rtag{margin:0}
+.srhead span{margin-left:auto;font-size:13px;color:var(--mut)}
+.srcard ul{list-style:none;margin:0;padding:0}
+.srrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.srrow .av{width:32px;height:32px;font-size:14px}
+.srrow .av.emo{font-size:18px}
+.srwho{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.srwho .ln{font-weight:600;font-size:15px}
+.srwho small{font-size:12.5px;color:var(--mut)}
+.srval{font:800 20px var(--fd);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.srrow:first-child .srval{color:var(--gold)}
+.srrow.none .av{background:transparent;box-shadow:0 0 0 1.5px var(--line);color:var(--mut)}
+.srrow.none .srname{font-size:14px;color:var(--mut)}
+.srgo{margin-top:10px;font:700 14px var(--fd);color:var(--acc)}
+.srcard:hover .srgo{text-decoration:underline;text-underline-offset:3px}
+
+/* Recent scores feed, grouped by day */
+.feed>.empty{text-align:left;padding:8px 2px}
+.sfday+.sfday{margin-top:26px}
+.sfday h3{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;font:800 19px var(--fd)}
+.sfday h3 small{font:500 13px var(--ft);color:var(--mut)}
+.sfday ol{list-style:none;margin:0;padding:4px 0;background:var(--card);border-radius:18px;box-shadow:inset 0 0 0 1px var(--line)}
+.sfrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto 6.5em auto;grid-template-areas:"av who score place acts";align-items:center;gap:14px;padding:8px 18px;min-height:60px}
+.sfrow+.sfrow{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.sfrow>.av{grid-area:av;width:32px;height:32px;font-size:14px}
+.sfrow>.av.emo{font-size:18px}
+.sfwho{grid-area:who;display:flex;align-items:baseline;gap:4px 12px;min-width:0}
+.sfwho .ln{font-weight:600;flex:0 1 auto}
+.sfgame{color:var(--mut);text-decoration:none;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sfgame:hover{color:var(--acc);text-decoration:underline;text-underline-offset:3px}
+.sfscore{grid-area:score;font:800 19px var(--fd);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.sfscore.miss{color:var(--mut)}
+.sfplace{grid-area:place;font:700 14px var(--fd);color:var(--mut);white-space:nowrap}
+.sfplace.gold,.sfplace.silver,.sfplace.bronze{color:var(--m)}
+.sfacts{grid-area:acts;display:flex;gap:6px;justify-content:flex-end}
+.sfbtn{background:transparent;border:0;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--acc);font:700 14px var(--fd);min-height:44px;min-width:64px;padding:0 14px;cursor:pointer}
+.sfbtn:hover{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.sfbtn.del{color:var(--mut)}
+.sfbtn.del:hover{color:var(--coral);box-shadow:inset 0 0 0 1.5px var(--coral)}
+
+@media(max-width:900px){.swgrid{grid-template-columns:minmax(0,1fr)}
+  /* One card with a line per fact: label on the left, the answer on the right */
+  .swgrid{gap:0;background:var(--card);border-radius:18px;box-shadow:inset 0 0 0 1px var(--line)}
+  .swt{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "s v";align-items:center;gap:2px 14px;background:none;box-shadow:none;border-radius:0;padding:14px 18px}
+  .swt+.swt{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+  .swt>span{grid-area:l;font-weight:600;color:var(--ink)}
+  .swt>small{grid-area:s}
+  .swt>b,.swt>.swho{grid-area:v;justify-self:end}
+  .swt>b{font-size:28px}
+  .swho{font-size:17px;max-width:52vw}
+}
+@media(max-width:600px){
+  .recs{grid-template-columns:minmax(0,1fr)}
+  .srcard{padding:16px 16px 14px}
+  .sfrow{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"av who score" "av who place" "acts acts acts";gap:2px 12px;padding:10px 14px}
+  .sfwho{flex-direction:column;align-items:flex-start;gap:0}
+  .sfplace{text-align:right;font-size:13px}
+  .sfacts{margin-top:6px}
+}

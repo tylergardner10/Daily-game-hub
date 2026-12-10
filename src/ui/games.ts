@@ -1,9 +1,10 @@
 import { today } from '../core/dates';
-import { better, esc, fmt, key } from '../core/format';
-import { KIND } from '../core/games';
-import { allIds, favsOf, G, iLike, isRanked, likeCount, nameOf, ownerName, S, thisWeek } from '../state';
+import { better, esc, fmt, key, plural } from '../core/format';
+import { BANK, KIND } from '../core/games';
+import { backend } from '../data/backend';
+import { allIds, currentRanked, favsOf, G, iLike, isRanked, likeCount, nameOf, ownerName, S, thisWeek } from '../state';
 import { miniBoard } from './boards';
-import { $, HEART, playUrl, RANK_CHIP } from './dom';
+import { $, HEART, playUrl, RANK_CHIP, toast } from './dom';
 import { fillSelect } from './post';
 
 const matches = (id: string, q: string) => {
@@ -44,7 +45,9 @@ function card(id: string) {
   return `<article class="gr"><div class="gmain"><div class="gname"><h3><button type="button" class="glink" data-gopen="${esc(id)}" aria-expanded="${isOpen}">${esc(g.name)}</button></h3>${badge}${
     S.view === 'bank' && onList ? '<span class="onlist">Has a board</span>' : ''
   }</div>
-  ${g.blurb ? `<p class="gdesc">${esc(g.blurb)}</p>` : ''}<p class="gmeta">${g.cat ? esc(g.cat) + '<span class="xs"> · ' : '<span class="xs">'}${esc(KIND[g.type])}</span></p>${todayLine}<button type="button" class="gboard" data-gopen="${esc(id)}" aria-expanded="${isOpen}">${isOpen ? 'Hide leaderboard' : 'Leaderboard'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+  ${g.blurb ? `<p class="gdesc">${esc(g.blurb)}</p>` : ''}<p class="gmeta">${g.cat ? esc(g.cat) + '<span class="xs"> · ' : '<span class="xs">'}${esc(KIND[g.type])}</span></p>${todayLine}<div class="glinks"><button type="button" class="gboard" data-gopen="${esc(id)}" aria-expanded="${isOpen}">${isOpen ? 'Hide leaderboard' : 'Leaderboard'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${
+    S.isOwner && onList && BANK[id] ? `<button type="button" class="grm" data-rmgame="${esc(id)}">Remove leaderboard</button>` : ''
+  }</div></div>
   <div class="gacts"><button class="heart" type="button" data-like="${esc(id)}" aria-pressed="${iLike(id)}" aria-label="Favorite ${esc(g.name)}">${HEART}${n || ''}</button>${
     url ? `<a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener">Play</a>` : ''
   }${
@@ -111,4 +114,50 @@ export function renderGames() {
     list.innerHTML = Object.keys(by).sort().map((c) => sec(c, by[c])).join('');
   } else list.innerHTML = sec('', ids);
   fillSelect();
+}
+
+/* ---------- Admin: remove a game's leaderboard ---------- */
+
+let removing = '';
+
+/** Why a game can't be removed right now, or '' if it can. */
+function removeBlock(id: string) {
+  const name = G(id)!.name;
+  if (currentRanked().includes(id) || S.rankedIds.includes(id)) return `${name} is a ranked game right now. Take it out of the ranked games first.`;
+  if (S.weekly?.rot.some((g) => g.includes(id))) return `${name} is in the weekly rotation. Take it out in Ranked › Weekly rotation first.`;
+  return '';
+}
+
+/** Admin: ask before taking a game off the leaderboards. */
+export function openRemoveGame(id: string) {
+  if (!S.isOwner || !S.ours[id] || !BANK[id]) return;
+  removing = id;
+  const name = G(id)!.name;
+  const n = S.allScores.filter((s) => s.game === id).length;
+  const block = removeBlock(id);
+  $('#rmTitle').textContent = `Remove the ${name} leaderboard?`;
+  $('#rmNote').textContent =
+    `${name} comes off the Leaderboards tab. ` +
+    (n ? `The ${plural(n, 'score')} already posted are kept and still show in Stats and score history. ` : '') +
+    `It stays in All games, and if anyone posts a ${name} score again, its leaderboard comes back.`;
+  $('#rmHint').textContent = block;
+  $<HTMLButtonElement>('#rmYes').disabled = !!block;
+  $<HTMLDialogElement>('#rmDlg').showModal();
+  $('#rmNo').focus();
+}
+
+export async function confirmRemoveGame() {
+  const id = removing, name = G(id)?.name || id;
+  const btn = $<HTMLButtonElement>('#rmYes');
+  btn.disabled = true;
+  try {
+    await backend().removeGame(id);
+    $<HTMLDialogElement>('#rmDlg').close();
+    toast(`${name} was removed from the leaderboards`);
+    renderGames();
+  } catch (err) {
+    $('#rmHint').textContent = 'Couldn’t remove: ' + ((err as Error)?.message || 'no permission') + '.';
+  } finally {
+    btn.disabled = !!removeBlock(id);
+  }
 }

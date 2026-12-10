@@ -9,7 +9,7 @@ import { applyRanked, applyVis, G, iLike, favsOf, isRanked, S } from './state';
 import { renderBoard, showResult } from './ui/boards';
 import { $, $$, calm, input, labelStackedTables, toast } from './ui/dom';
 import { confirmDeletePlayer, openDeletePlayer, renderFriends } from './ui/friends';
-import { renderGames, toggleGameBoard } from './ui/games';
+import { confirmRemoveGame, openRemoveGame, renderGames, toggleGameBoard } from './ui/games';
 import { onNameInput, pickIcon, renderAccount, renderMe, saveMe } from './ui/me';
 import { confirmScore } from './ui/confirm';
 import { commit, del, fillSelect, focusScoreBox, onPaste, pick, prepare, renderPick, resetForm, startEdit, step, syncPasteSave, syncScoreField } from './ui/post';
@@ -221,6 +221,8 @@ function wireEvents() {
   $('#back').addEventListener('click', () => go(S.backTo));
   $('#fback').addEventListener('click', () => go('friends'));
   $('#newSeason').addEventListener('click', openSeasonDialog);
+  $('#rmYes').addEventListener('click', confirmRemoveGame);
+  $('#rmNo').addEventListener('click', () => $<HTMLDialogElement>('#rmDlg').close());
   $('#editWeekly').addEventListener('click', openWeekly);
   $('#wSave').addEventListener('click', () => saveWeekly(false));
   $('#wOff').addEventListener('click', () => saveWeekly(true));
@@ -250,6 +252,7 @@ function wireEvents() {
     } else if (d.goview) $<HTMLButtonElement>(`.ftabs [data-v=${d.goview}]`).click();
     else if (d.bgo) go('game-' + d.bgo);
     else if (d.gopen) toggleGameBoard(d.gopen);
+    else if (d.rmgame) openRemoveGame(d.rmgame);
     else if (d.pick) pick(d.pick);
     else if (d.step) step(+d.step);
     else if (d.rank) toggleRanked(d.rank);
