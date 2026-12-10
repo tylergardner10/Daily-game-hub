@@ -12,6 +12,8 @@ export interface PodiumItem {
   note: string;
   /** Extra HTML under the note, such as an Edit or Fix button. */
   extra?: string;
+  /** A miss (didn't solve it): the score shows greyed out, not in medal colors. */
+  miss?: boolean;
 }
 
 const MEDAL = ['gold', 'silver', 'bronze'];
@@ -26,19 +28,23 @@ export function splitPodium<T extends { rank: number }>(rows: T[]) {
   return { top, rest: rows.slice(top.length) };
 }
 
-const grown = new Set<string>();
+/** The order last shown for each podium, so the steps only grow in when it is new or changes. */
+const shown = new Map<string, string>();
 
 /**
  * First place in the middle, second on the left, third on the right. Empty spots stay open.
- * The steps grow in only the first time a podium with this `key` is shown.
+ * The steps grow in the first time a podium with this `key` is shown, and again when its order changes.
+ * `drop` is a player whose crown drops in (they just took 1st).
  */
-export function podiumHtml(items: PodiumItem[], key: string, label = 'Top three') {
-  const grow = !grown.has(key);
-  grown.add(key);
+export function podiumHtml(items: PodiumItem[], key: string, label = 'Top three', drop = '') {
+  const order = items.map((r) => r.id + ':' + r.rank).join(',');
+  const grow = shown.get(key) !== order;
+  shown.set(key, order);
   const spot = (r: PodiumItem | undefined, slot: number) => {
     if (!r)
       return `<div class="pspot open s${slot}" role="listitem"><div class="pwho"><span class="pav">?</span><div class="pname">Open spot</div></div><div class="pstep"><span>${ORD(slot)}</span></div></div>`;
-    return `<div class="pspot s${slot} ${medalClass(r.rank)}" role="listitem"><div class="pwho">${r.rank === 1 ? CROWN : ''}${avatar(r.id, 'pav')}<div class="pname">${plink(r.id)}${you(r.id)}</div><div class="pval">${esc(r.value)}</div>${
+    const crown = r.rank === 1 ? (r.id === drop ? CROWN.replace('class="crown"', 'class="crown drop"') : CROWN) : '';
+    return `<div class="pspot s${slot} ${medalClass(r.rank)}${r.miss ? ' miss' : ''}" role="listitem"><div class="pwho">${crown}${avatar(r.id, 'pav')}<div class="pname">${plink(r.id)}${you(r.id)}</div><div class="pval">${esc(r.value)}</div>${
       r.note ? `<div class="psub">${esc(r.note)}</div>` : ''
     }${r.extra || ''}</div><div class="pstep"><span>${ORD(r.rank)}</span></div></div>`;
   };

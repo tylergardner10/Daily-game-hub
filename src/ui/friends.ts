@@ -44,17 +44,26 @@ export function renderFriends() {
   $('#fAdmin').hidden = !S.isOwner || me;
   $('#fTitle').innerHTML = avatar(id, 'av hav') + esc(nameOf(id)) + you(id);
   $('#fLede').textContent = p.first ? 'Posting scores since ' + nice(p.first) + '.' : 'No scores yet.';
+  // Scores hidden until you post: one button per game opens Post with that game picked.
   const fHid = $('#fHid');
   fHid.hidden = !p.hidden.length;
-  fHid.textContent = p.hidden.length
-    ? `${me ? '' : nameOf(id) + ' posted today in '}${p.hidden.map((g) => G(g)!.name).join(', ')}. Post yours to see ${p.hidden.length === 1 ? 'that score' : 'those scores'}.`
-    : '';
+  const hidLine = `${me ? '' : nameOf(id) + ' posted today in '}${p.hidden.map((g) => G(g)!.name).join(', ')}. Post yours to see ${p.hidden.length === 1 ? 'that score' : 'those scores'}.`;
+  fHid.innerHTML =
+    p.hidden.length === 1
+      ? `<button type="button" class="hid" data-post="${esc(p.hidden[0])}">${esc(hidLine)}<span aria-hidden="true"> →</span></button>`
+      : p.hidden.length
+        ? `<p class="hid">${esc(hidLine)}</p><div class="hidbtns">${p.hidden
+            .map((g) => `<button type="button" class="btn ghost" data-post="${esc(g)}">Post ${esc(G(g)!.name)}</button>`)
+            .join('')}</div>`
+        : '';
   const mp = p.most ? G(p.most[0]) : null;
-  const bestWin = Object.entries(p.per).sort((a, b) => b[1].wins - a[1].wins)[0];
+  // "Most in X" only when one game clearly leads (no tie for the most wins).
+  const byWins = Object.entries(p.per).sort((a, b) => b[1].wins - a[1].wins);
+  const bestWin = byWins[0] && byWins[0][1].wins > (byWins[1]?.[1].wins ?? 0) ? byWins[0] : undefined;
   const nGames = Object.keys(p.per).length;
   $('#fTop').innerHTML = `<div class="stat hi"><span>Most played</span><b>${mp ? esc(mp.name) : 'None yet'}</b><span>${p.most ? plural(p.most[1].n, 'play') : 'Post a score to start'}</span></div>
   <div class="stat"><span>Scores posted</span><b>${p.list.length}</b><span>${plural(nGames, 'game')} · ${plural(p.days, 'day')}</span></div>
-  <div class="stat"><span>Daily wins</span><b>${p.wins}</b><span>${bestWin && bestWin[1].wins ? 'Most in ' + esc(G(bestWin[0])!.name) : 'First place on a day with 2+ players'}</span></div>
+  <div class="stat"><span>Daily wins</span><b>${p.wins}</b><span>${bestWin ? 'Most in ' + esc(G(bestWin[0])!.name) : p.wins ? 'Spread across games' : 'First place on a day with 2+ players'}</span></div>
   <div class="stat"><span>Current streak</span><b>${plural(p.streak, 'day')}</b><span>Days in a row with a score</span></div>`;
 
   const favs = favGames(id);

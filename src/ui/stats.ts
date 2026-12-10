@@ -25,11 +25,12 @@ export function renderStats() {
     ? played
         .map((id) => {
           const { g, list, hi, w, av } = bestOf(id);
-          return `<tr><td><a class="plink" href="#game-${encodeURIComponent(id)}"><b>${esc(g!.name)}</b></a></td><td>${
-            hi ? esc(fmt(g, hi.value)) + ' <span class="who">' + esc(nameOf(hi.uid)) + '</span>' : ''
-          }</td><td>${w ? w.v + ' <span class="who">' + esc(nameOf(w.id)) + '</span>' : '<span class="who">No wins yet</span>'}</td><td>${
-            av ? esc(fmtAvg(g, av.v)) + ' <span class="who">' + esc(nameOf(av.id)) + '</span>' : '<span class="who">Needs 2+ plays</span>'
-          }</td><td class="n">${list.length}</td></tr>`;
+          // Each cell is one block (value + who), so the phone layout keeps label left, value right.
+          const cell = (v: string, who: string) => `<td><span class="cv"><b>${esc(v)}</b> <span class="who">${esc(who)}</span></span></td>`;
+          const none = (t: string) => `<td><span class="cv"><span class="who">${esc(t)}</span></span></td>`;
+          return `<tr><td><a class="plink" href="#game-${encodeURIComponent(id)}"><b>${esc(g!.name)}</b></a></td>${hi ? cell(fmt(g, hi.value), nameOf(hi.uid)) : none('')}${
+            w ? cell(String(w.v), nameOf(w.id)) : none('No wins yet')
+          }${av ? cell(fmtAvg(g, av.v), nameOf(av.id)) : none('Needs 2+ plays')}<td class="n">${list.length}</td></tr>`;
         })
         .join('')
     : '<tr><td colspan="5">Stats appear once scores are posted.</td></tr>';

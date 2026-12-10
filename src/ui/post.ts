@@ -5,43 +5,53 @@ import { detectGame, parseScore } from '../core/parse';
 import { validateScore } from '../core/validate';
 import type { Score } from '../core/types';
 import { backend, type ScoreDoc } from '../data/backend';
-import { allIds, G, nameOf, S, scoreId } from '../state';
-import { $, input, toast } from './dom';
+import { allIds, G, isRanked, nameOf, S, scoreId } from '../state';
+import { $, $$, input, RANK_CHIP, toast } from './dom';
+
+const CHECK = '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
 const byName = (a: string, b: string) => G(a)!.name.localeCompare(G(b)!.name);
 const sel = () => $<HTMLSelectElement>('#fGame');
 
-/** Step 1: a button for each of the group's games. */
+/** Step 1: a button for each of the group's games. Games you haven't posted today come first. */
 export function renderPick() {
   const cur = sel().value, t = today();
+  const mineToday = (id: string) => S.scores.find((s) => s.uid === S.uid && s.game === id && s.date === t);
   $('#gpick').innerHTML = Object.keys(S.ours)
-    .sort(byName)
+    .sort((a, b) => +!!mineToday(a) - +!!mineToday(b) || byName(a, b))
     .map((id) => {
       const g = G(id)!;
-      const m = S.scores.find((s) => s.uid === S.uid && s.game === id && s.date === t);
-      return `<button type="button" data-pick="${esc(id)}" aria-pressed="${id === cur}" class="${m ? 'done' : ''}">${esc(g.name)}<small>${
-        m ? 'Posted: ' + esc(fmt(g, m.value)) : esc(TYPE_SHORT[g.type])
+      const m = mineToday(id);
+      return `<button type="button" data-pick="${esc(id)}" aria-pressed="${id === cur}" class="${m ? 'done' : ''}"><span class="gpn">${esc(g.name)}${isRanked(id) ? RANK_CHIP : ''}</span><small>${
+        m ? CHECK + 'Posted ' + esc(fmt(g, m.value)) : esc(TYPE_SHORT[g.type])
       }</small></button>`;
     })
     .join('');
 }
 
-/** The "Playing something else?" list: the group's games, then the rest of the bank. */
+/** The "Playing something else?" list: "Choose a game…", the group's games, then the rest of the bank. */
 export function fillSelect() {
   const s = sel(), cur = s.value;
   const opt = (id: string) => `<option value="${esc(id)}">${esc(G(id)!.name)}</option>`;
   const ours = Object.keys(S.ours).sort(byName);
   const rest = allIds().filter((id) => !S.ours[id]).sort(byName);
-  s.innerHTML = `<optgroup label="Games with a board">${ours.map(opt).join('')}</optgroup><optgroup label="More from the game bank">${rest.map(opt).join('')}</optgroup>`;
-  if (cur && G(cur)) s.value = cur;
+  s.innerHTML = `<option value="">Choose a game…</option><optgroup label="Games with a board">${ours.map(opt).join('')}</optgroup><optgroup label="More from the game bank">${rest.map(opt).join('')}</optgroup>`;
+  // Keep the game that was picked; never fall back to the first game in the list.
+  s.value = cur && G(cur) ? cur : '';
   syncScoreField();
 }
 
-/** Label, placeholder and "Didn't solve it" box to suit the picked game. */
+/** Points games with a wide range (or no max) don't get − and + buttons: typing is quicker. */
+const wideRange = (g: ReturnType<typeof G>) => g?.type === 'points' && (!g.max || g.max > 20);
+
+/** Label, placeholder and "Didn't solve it" box to suit the picked game. Nothing picked: the form waits. */
 export function syncScoreField() {
   const g = G(sel().value), t = g?.type;
   renderPick();
-  $('#picked').textContent = g ? g.name : '';
+  const picked = $('#picked');
+  picked.classList.toggle('none', !g);
+  picked.innerHTML = g ? esc(g.name) : 'Pick a game <span class="wide">on the left</span><span class="narrow">above</span>';
+  $('#stepper').classList.toggle('nostep', wideRange(g));
   const out = g?.max ? ' (out of ' + g.max.toLocaleString() + ')' : '';
   $('#fScoreL').textContent =
     t === 'guesses' ? 'Guesses it took' + out : t === 'correct' ? 'Number correct' + out : t === 'time' ? 'Time (m:ss)' : t === 'mistakes' ? 'Mistakes' : 'Score' + out;
@@ -49,10 +59,30 @@ export function syncScoreField() {
   const failWrap = $('#failWrap');
   failWrap.hidden = !(t === 'guesses' && g?.max);
   if (failWrap.hidden) input('#fFail').checked = false;
-  input('#fScore').disabled = input('#fFail').checked;
+  input('#fScore').disabled = !g || input('#fFail').checked;
+  for (const b of $$<HTMLButtonElement>('.stp')) b.disabled = !g || input('#fFail').checked;
+  $<HTMLButtonElement>('#save').disabled = !g;
+  syncPasteSave();
   const d = input('#fDate');
   d.max = today();
   d.min = S.isOwner ? '' : oldestOpenDate();
+}
+
+/** The value in the score box, written the way the game shows it (42100 → 42,100). */
+function typedScore(g: NonNullable<ReturnType<typeof G>>) {
+  if (input('#fFail').checked) return 'didn’t solve it';
+  const raw = input('#fScore').value.trim();
+  const n = Number(raw.replace(/,/g, ''));
+  return g.type === 'time' || !raw || !isFinite(n) ? raw : fmt(g, n);
+}
+
+/** Under the paste box: "Save TimeGuessr 42,100" once a paste has been read. */
+export function syncPasteSave() {
+  const b = $<HTMLButtonElement>('#pasteSave'), g = G(sel().value);
+  const read = $('#phint').classList.contains('ok') && !!$<HTMLTextAreaElement>('#paste').value.trim();
+  const v = g ? typedScore(g) : '';
+  b.hidden = !g || !read || !v;
+  b.textContent = g && v ? `Save ${g.name} ${v}` : '';
 }
 
 /** Read pasted Share text: work out the game and fill in the score. */
@@ -61,6 +91,7 @@ export function onPaste() {
   h.className = 'hint';
   if (!text) {
     h.textContent = '';
+    syncPasteSave();
     return;
   }
   const found = detectGame(text, [...Object.keys(S.ours), ...allIds()], G);
@@ -68,6 +99,7 @@ export function onPaste() {
   if (!g) {
     h.className = 'hint bad';
     h.textContent = 'Couldn’t tell which game this is. Pick it below.';
+    syncPasteSave();
     return;
   }
   sel().value = id;
@@ -76,6 +108,7 @@ export function onPaste() {
   if (!r) {
     h.className = 'hint bad';
     h.textContent = (found ? 'Looks like ' + g.name + ', but ' : '') + 'I couldn’t find a score. Type it below.';
+    syncPasteSave();
     return;
   }
   if (r.fail) {
@@ -85,9 +118,9 @@ export function onPaste() {
     input('#fFail').checked = false;
     input('#fScore').value = g.type === 'time' ? fmt(g, r.v) : String(r.v);
   }
-  syncScoreField();
   h.className = 'hint ok';
   h.textContent = (found ? 'Read as ' + g.name : 'Game not named in the text, using ' + g.name) + ': ' + fmt(g, r.v) + (r.guess ? ' (best guess, check it)' : '') + '. Check it and save.';
+  syncScoreField();
 }
 
 /** Change the score box with the − and + buttons. */
@@ -119,11 +152,13 @@ export function focusScoreBox() {
 
 export function resetForm() {
   S.editing = null;
+  sel().value = '';
   $<HTMLTextAreaElement>('#paste').value = '';
   input('#fScore').value = '';
   input('#fFail').checked = false;
   input('#fDate').value = today();
   $('#phint').textContent = '';
+  $('#phint').className = 'hint';
   $('#shint').textContent = '';
   $('#cancel').hidden = true;
   $('#slipTitle').textContent = 'Post a score';
@@ -189,7 +224,6 @@ export async function commit(p: Pending): Promise<string | null> {
   try {
     if (!S.ours[doc.game]) await backend().adoptGame(doc.game);
     await backend().saveScore(doc, replaces);
-    toast(S.live ? 'Score saved' : 'Saved on this screen only');
     resetForm();
     return doc.game;
   } catch (err) {
@@ -197,7 +231,7 @@ export async function commit(p: Pending): Promise<string | null> {
     h.textContent = 'Couldn’t save: ' + ((err as Error)?.message || 'you may not have permission to post here.');
     return null;
   } finally {
-    btn.disabled = false;
+    btn.disabled = !G(sel().value);
   }
 }
 
