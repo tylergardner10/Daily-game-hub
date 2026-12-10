@@ -178,7 +178,11 @@ th.n{text-align:right}
 .links svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 .main{max-width:1080px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px) 120px}
-.screen>h2,#gstats>h2,#cmp>h2{margin:48px 0 18px;font-size:26px}
+.screen>h2,#gstats>h2,#cmp>h2,#sOver>h2{margin:48px 0 18px;font-size:26px}
+#sGame .shd h1 .rtag{font-size:13px;vertical-align:10px}
+#cmp>h2{margin-top:8px}
+.gstlink{display:inline-flex;align-items:center;min-height:44px;margin-top:14px;font:700 15px var(--fd);color:var(--acc);text-decoration:none}
+.gstlink:hover{text-decoration:underline;text-underline-offset:3px}
 
 /* "You vs the group" on a game's board: where you land, and the last 14 days */
 .cmp{display:grid;gap:16px}

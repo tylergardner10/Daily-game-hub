@@ -36,6 +36,10 @@ export const S = {
   period: 'today' as Period,
   /** The Ranked tab's own period. In weekly mode 'week' means this Monday–Sunday. */
   rperiod: 'today' as Period,
+  /** The period on a game's stats page (#stats-<id>). */
+  speriod: 'week' as Period,
+  /** Game shown on its stats page (#stats-<id>), or ''. */
+  statG: '',
   /** Games screen tab. */
   view: 'ranked' as 'ranked' | 'favs' | 'bank',
   /** Games screen category chip. */

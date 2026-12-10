@@ -47,11 +47,16 @@ const BACK_TO = ['ranked', 'games', 'stats', 'friends'];
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith('game-') && !prevRoute.startsWith('game-'))
-    S.backTo = BACK_TO.includes(prevRoute) || prevRoute.startsWith('player-') ? prevRoute : 'boards';
+    S.backTo = BACK_TO.includes(prevRoute) || prevRoute.startsWith('player-') || prevRoute.startsWith('stats-') ? prevRoute : 'boards';
   prevRoute = h;
   let scr = SCREENS.includes(h) ? h : 'boards';
   S.detailG = '';
   S.profU = '';
+  S.statG = '';
+  if (h.startsWith('stats-')) {
+    S.statG = h.slice(6);
+    scr = 'stats';
+  }
   if (h.startsWith('game-')) {
     S.detailG = h.slice(5);
     scr = 'boards';
@@ -179,6 +184,12 @@ function wireEvents() {
       setPeriod(b.dataset.p as Period);
       renderBoard();
     });
+  for (const b of $$<HTMLButtonElement>('#sgTabs button'))
+    b.addEventListener('click', () => {
+      S.speriod = b.dataset.sp as Period;
+      renderStats();
+    });
+  $('#sgBack').addEventListener('click', () => go('stats'));
   for (const b of $$<HTMLButtonElement>('#rkTabs button'))
     b.addEventListener('click', () => {
       S.rperiod = b.dataset.rp as Period;

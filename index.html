@@ -52,12 +52,7 @@
   </header>
   <div class="board" id="board"><div class="empty">Loading the scoreboard…</div></div>
   <p class="rule" id="rule"></p>
-  <div id="cmp" class="cmp" hidden></div>
-  <div id="gstats" hidden>
-   <h2>Stats for this game</h2>
-   <div id="sTop" class="stats"></div>
-   <div class="scroll"><table class="stack" id="sTable"><thead><tr><th>Player</th><th class="n">Played</th><th class="n">Wins</th><th class="n">Win rate</th><th class="n">Average</th><th class="n">Personal best</th></tr></thead><tbody></tbody></table></div>
-  </div>
+  <a class="gstlink" id="bStats" href="#" hidden></a>
  </section>
 
  <section class="screen" id="s-post" hidden>
@@ -137,10 +132,29 @@
  </section>
 
  <section class="screen" id="s-stats" hidden>
-  <header class="shd"><div><h1>Stats</h1><p class="lede">Who holds the records in each game, and the last 7 days at a glance.</p></div></header>
-  <div class="sweek" id="sWeek" aria-label="The last 7 days"></div>
-  <h2>Records by game</h2>
-  <div class="recs" id="best"></div>
+  <div id="sOver">
+   <header class="shd"><div><h1>Stats</h1><p class="lede">Who holds the records in each game, and the last 7 days at a glance. Tap a game for its own stats.</p></div></header>
+   <div class="sweek" id="sWeek" aria-label="The last 7 days"></div>
+   <h2>Records by game</h2>
+   <div class="recs" id="best"></div>
+  </div>
+  <div id="sGame" hidden>
+   <header class="shd">
+    <div><button type="button" class="back" id="sgBack">← Stats</button><h1 id="sgTitle"></h1><p class="lede" id="sgLede"></p><div class="bacts"><a class="btn ghost" id="sgBoard" href="#">See the leaderboard</a></div></div>
+    <div class="tabs" id="sgTabs" role="group" aria-label="Stats period">
+     <button data-sp="today" aria-pressed="false">Today</button>
+     <button data-sp="week" aria-pressed="true">7 days</button>
+     <button data-sp="month" aria-pressed="false">30 days</button>
+     <button data-sp="all" aria-pressed="false">All time</button>
+    </div>
+   </header>
+   <div id="cmp" class="cmp" hidden></div>
+   <div id="gstats">
+    <h2>All-time stats</h2>
+    <div id="sTop" class="stats"></div>
+    <div class="scroll"><table class="stack" id="sTable"><thead><tr><th>Player</th><th class="n">Played</th><th class="n">Wins</th><th class="n">Win rate</th><th class="n">Average</th><th class="n">Personal best</th></tr></thead><tbody></tbody></table></div>
+   </div>
+  </div>
  </section>
 
  <section class="screen" id="s-me" hidden>

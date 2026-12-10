@@ -2,7 +2,7 @@ import { daysAgo, inPeriod, nice, PERIOD_LABEL } from '../core/dates';
 import { esc, fmt, fmtAvg } from '../core/format';
 import { LOWER } from '../core/games';
 import { rankRows } from '../core/scoring';
-import type { Game, Score } from '../core/types';
+import type { Game, Period, Score } from '../core/types';
 import { G, nameOf, S } from '../state';
 import { $ } from './dom';
 
@@ -32,8 +32,11 @@ function gapText(g: Game, d: number) {
 
 let current = '';
 
-/** Draw (or hide) the comparison for this game's board. */
-export function renderCompare(id: string) {
+let period: Period = 'week';
+
+/** Draw (or hide) the comparison on this game's stats page, for the period picked there. */
+export function renderCompare(id: string, p: Period) {
+  period = p;
   const box = $('#cmp');
   current = id;
   const g = id ? G(id) : undefined;
@@ -50,10 +53,10 @@ export function renderCompare(id: string) {
 /* ---------- 1. Where you land ---------- */
 
 function stripHtml(id: string, g: Game) {
-  const day = S.period === 'today';
-  const keep = (s: Score) => inPeriod(S.period, s.date);
+  const day = period === 'today';
+  const keep = (s: Score) => inPeriod(period, s.date);
   const { rows } = rankRows(id, S.scores, G, keep, day);
-  const when = day ? 'today' : PERIOD_LABEL[S.period as 'week'];
+  const when = day ? 'today' : PERIOD_LABEL[period as 'week'];
   const title = `<div class="cmph"><b>Where you land</b><span>${day ? 'Today’s scores' : 'Average score, ' + esc(when)}</span></div>`;
   if (!rows.length) {
     const why = day && S.hiddenToday[id] ? 'Post your score to see where you land today.' : `No ${esc(g.name)} scores ${day ? 'yet today' : 'in the ' + esc(when)}.`;

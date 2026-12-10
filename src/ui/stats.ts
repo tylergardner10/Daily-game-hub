@@ -3,7 +3,9 @@ import { better, esc, fmt, fmtAvg, ORD, plural } from '../core/format';
 import { gameStats, leader, placesFor, type Place } from '../core/scoring';
 import type { Score } from '../core/types';
 import { canChange, G, isRanked, nameOf, S } from '../state';
-import { $, avatar, nameTag, plink, RANK_CHIP } from './dom';
+import { KIND } from '../core/games';
+import { renderCompare } from './compare';
+import { $, $$, avatar, nameTag, plink, RANK_CHIP } from './dom';
 
 /** "2nd of 5", or "Missed". */
 export const placeText = (p: Place | undefined) => (!p ? '' : p.missed ? 'Missed' : ORD(p.place) + ' of ' + p.field);
@@ -49,8 +51,11 @@ function weekStrip() {
  </div>`;
 }
 
-/** Stats screen: the last 7 days, a record card per game, plus the stats under one game's board. */
+/** Stats screen: the last 7 days and a record card per game, or one game's own stats page (#stats-<id>). */
 export function renderStats() {
+  const statG = S.statG && G(S.statG) ? S.statG : '';
+  $('#sOver').hidden = !!statG;
+  $('#sGame').hidden = !statG;
   $('#sWeek').innerHTML = weekStrip();
   // Busiest games first, so the ones the group plays most are at the top.
   const played = [...new Set(S.scores.map((s) => s.game))]
@@ -61,25 +66,30 @@ export function renderStats() {
     ? played
         .map(({ id, g, list, pl, hi, w, av }) => {
           const unit = g!.type === 'guesses' ? ' guesses' : '';
-          return `<a class="srcard" href="#game-${encodeURIComponent(id)}"><div class="srhead"><b>${esc(g!.name)}</b>${isRanked(id) ? RANK_CHIP : ''}<span>${plural(list.length, 'score')} · ${plural(Object.keys(pl).length, 'player')}</span></div><ul>${
+          return `<a class="srcard" href="#stats-${encodeURIComponent(id)}"><div class="srhead"><b>${esc(g!.name)}</b>${isRanked(id) ? RANK_CHIP : ''}<span>${plural(list.length, 'score')} · ${plural(Object.keys(pl).length, 'player')}</span></div><ul>${
             recordRow('High score', hi?.uid || null, hi ? fmt(g, hi.value) : '', hi ? nice(hi.date) : 'No scores yet')
           }${recordRow('Most daily wins', w?.id || null, w ? plural(w.v, 'win') : '', w ? '' : 'No daily wins yet')}${recordRow(
             'Best average',
             av?.id || null,
             av ? fmtAvg(g, av.v) + unit : '',
             av ? '' : 'Needs 2+ plays each',
-          )}</ul><span class="srgo">Full board →</span></a>`;
+          )}</ul><span class="srgo">See stats →</span></a>`;
         })
         .join('')
     : '<p class="empty">Records appear once scores are posted.</p>';
 
-  const statG = S.detailG && G(S.detailG) ? S.detailG : '';
   if (!statG) {
+    renderCompare('', S.speriod);
     $('#sTop').innerHTML = '';
     $('#sTable tbody').innerHTML = '';
     return;
   }
   const { g, list, pl, hi, w, av } = bestOf(statG);
+  $('#sgTitle').innerHTML = esc(g!.name) + (isRanked(statG) ? ' ' + RANK_CHIP : '');
+  $('#sgLede').textContent = KIND[g!.type] + '. How you compare with the group, and the all-time records.';
+  $<HTMLAnchorElement>('#sgBoard').href = '#game-' + encodeURIComponent(statG);
+  for (const b of $$<HTMLButtonElement>('#sgTabs button')) b.setAttribute('aria-pressed', String(b.dataset.sp === S.speriod));
+  renderCompare(statG, S.speriod);
   const nPlayers = Object.keys(pl).length;
   $('#sTop').innerHTML =
     list.length && hi
