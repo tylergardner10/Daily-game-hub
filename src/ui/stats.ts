@@ -58,7 +58,8 @@ export function renderStats() {
     .join('');
 }
 
-const scoreActions = (s: Score) =>
+/** Edit and Delete for your own open scores; Fix and Delete on any score for the admin. */
+export const scoreActions = (s: Score) =>
   canChange(s) ? `<button class="lnk" data-edit="${esc(s.id)}">${s.uid === S.uid ? 'Edit' : 'Fix'}</button><button class="lnk" data-del="${esc(s.id)}">Delete</button>` : '';
 
 /** Stats screen "Recent scores": the last 40 posted. */

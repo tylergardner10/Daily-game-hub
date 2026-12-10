@@ -37,3 +37,14 @@ export function inPeriod(period: Period, date: string, now: Date = new Date()): 
 
 /** Oldest date a player may still post or change their own score for: yesterday. */
 export const oldestOpenDate = (now: Date = new Date()) => daysAgo(1, now);
+
+/** The day after a YYYY-MM-DD date. */
+export const nextDay = (s: string) => {
+  const d = parseD(s);
+  d.setDate(d.getDate() + 1);
+  return dstr(d);
+};
+
+/** "Today", "Yesterday", or a short date like "Mon, Dec 7". */
+export const dayLabel = (s: string, now: Date = new Date()) =>
+  s === today(now) ? 'Today' : s === daysAgo(1, now) ? 'Yesterday' : nice(s);

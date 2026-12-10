@@ -136,14 +136,14 @@
    <h2 style="margin-top:48px">Game by game</h2>
    <div class="scroll"><table class="stack" id="fGames"><thead><tr><th>Game</th><th>Plays</th><th>Best</th><th>Average</th><th>Daily wins</th><th>Last score</th></tr></thead><tbody></tbody></table></div>
    <h2 style="margin-top:48px">Score history</h2>
-   <div class="scroll"><table class="stack" id="fHist"><thead><tr><th>Date</th><th>Game</th><th>Score</th><th>Place that day</th></tr></thead><tbody></tbody></table></div>
+   <div class="scroll"><table class="stack" id="fHist"><thead><tr><th>Date</th><th>Game</th><th>Score</th><th>Place that day</th><th></th></tr></thead><tbody></tbody></table></div>
   </div>
  </section>
 </main>
 </div>
 
-<dialog id="addDlg" style="border:0;border-radius:16px;padding:0;max-width:440px;width:calc(100% - 32px);background:var(--bg);color:var(--ink)">
- <form class="slip" id="addForm" style="box-shadow:none">
+<dialog id="addDlg" class="dlg">
+ <form class="slip" id="addForm">
   <h2>Add a game</h2>
   <label for="aName">Name</label><input id="aName" required maxlength="40" placeholder="e.g. Framed">
   <label for="aUrl">Link to play</label><input id="aUrl" type="url" placeholder="https://…">
@@ -160,6 +160,15 @@
   <div class="hint bad" id="ahint"></div>
   <div class="acts"><button class="btn" type="submit">Add game</button><button class="btn ghost" type="button" id="aCancel">Cancel</button></div>
  </form>
+</dialog>
+<dialog id="confirmDlg" class="dlg" aria-labelledby="cTitle">
+ <div class="slip">
+  <h2 id="cTitle">Post this score?</h2>
+  <div class="cbox"><div class="cwho" id="cWho" hidden></div><div class="cgame" id="cGame"></div><div class="cscore" id="cScore"></div><div class="cdate" id="cDate"></div></div>
+  <p class="cwarn" id="cWarn" hidden></p>
+  <p class="hint" id="cNote"></p>
+  <div class="acts"><button class="btn big" type="button" id="cYes">Confirm</button><button class="btn ghost" type="button" id="cNo">Go back and change it</button></div>
+ </div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 </body>

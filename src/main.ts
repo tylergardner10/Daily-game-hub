@@ -10,7 +10,8 @@ import { renderBoard } from './ui/boards';
 import { $, $$, input, labelStackedTables, toast } from './ui/dom';
 import { renderFriends } from './ui/friends';
 import { renderGames } from './ui/games';
-import { del, fillSelect, focusScoreBox, onPaste, pick, renderPick, resetForm, save, startEdit, step, syncScoreField } from './ui/post';
+import { confirmScore } from './ui/confirm';
+import { commit, del, fillSelect, focusScoreBox, onPaste, pick, prepare, renderPick, resetForm, startEdit, step, syncScoreField } from './ui/post';
 import { renderRanked } from './ui/ranked';
 import { renderRecent, renderStats } from './ui/stats';
 
@@ -169,7 +170,9 @@ function wireEvents() {
   $('#fFail').addEventListener('change', syncScoreField);
   $('#slip').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const id = await save();
+    const p = prepare();
+    if (!p || !(await confirmScore(p))) return;
+    const id = await commit(p);
     if (id) go('game-' + id);
   });
   $('#cancel').addEventListener('click', resetForm);
