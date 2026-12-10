@@ -171,6 +171,7 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
     setFavs: (favs) => setDoc(doc(fs, 'players', uid()), { favs, at: Date.now() }, { merge: true }),
     setProfile: ({ name, icon }) => setDoc(doc(fs, 'players', uid()), { name, icon, at: Date.now() }, { merge: true }),
     adoptGame: (id) => setDoc(doc(fs, 'games', id), { from: 'bank', addedBy: uid(), at: Date.now() }),
+    removeGame: (id) => deleteDoc(doc(fs, 'games', id)),
     addGame: (id, g) => setDoc(doc(fs, 'games', id), { ...g, addedBy: uid() }),
     setRanked: (ids) => updateDoc(doc(fs, 'config', 'main'), { ranked: ids }),
     async deletePlayer(id) {

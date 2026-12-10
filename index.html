@@ -137,11 +137,10 @@
  </section>
 
  <section class="screen" id="s-stats" hidden>
-  <header class="shd"><div><h1>Stats</h1><p class="lede">Who holds the high score and who’s best at each game, plus everything posted lately.</p></div></header>
-  <h2>Who’s best at each game</h2>
-  <div class="scroll"><table class="stack" id="best"><thead><tr><th>Game</th><th>High score</th><th>Most wins</th><th>Best average</th><th class="n">Plays</th></tr></thead><tbody></tbody></table></div>
-  <h2 style="margin-top:48px">Recent scores</h2>
-  <div class="scroll"><table class="stack" id="recent"><thead><tr><th>Date</th><th>Player</th><th>Game</th><th class="n">Score</th><th class="n">Place that day</th><th></th></tr></thead><tbody></tbody></table></div>
+  <header class="shd"><div><h1>Stats</h1><p class="lede">Who holds the records in each game, and the last 7 days at a glance.</p></div></header>
+  <div class="sweek" id="sWeek" aria-label="The last 7 days"></div>
+  <h2>Records by game</h2>
+  <div class="recs" id="best"></div>
  </section>
 
  <section class="screen" id="s-me" hidden>
@@ -228,6 +227,14 @@
   <p class="cwarn">This can’t be undone.</p>
   <p class="hint bad" id="dHint"></p>
   <div class="acts"><button class="btn big danger" type="button" id="dYes">Delete player</button><button class="btn ghost" type="button" id="dNo">Cancel</button></div>
+ </div>
+</dialog>
+<dialog id="rmDlg" class="dlg" aria-labelledby="rmTitle">
+ <div class="slip">
+  <h2 id="rmTitle">Remove this leaderboard?</h2>
+  <p id="rmNote"></p>
+  <p class="hint bad" id="rmHint"></p>
+  <div class="acts"><button class="btn big danger" type="button" id="rmYes">Remove leaderboard</button><button class="btn ghost" type="button" id="rmNo">Cancel</button></div>
  </div>
 </dialog>
 <dialog id="weekDlg" class="dlg wkdlg" aria-labelledby="wTitle">
