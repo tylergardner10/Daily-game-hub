@@ -1,0 +1,92 @@
+import { nice } from '../core/dates';
+import { esc, fmt, fmtAvg, plural } from '../core/format';
+import { profile } from '../core/profile';
+import { placesFor } from '../core/scoring';
+import { favsOf, friendIds, G, nameOf, S } from '../state';
+import { $, HEART, playUrl, you } from './dom';
+import { placeText } from './stats';
+
+const profileOf = (id: string) => profile(id, S.scores, S.allScores, S.uid, G);
+const favGames = (id: string) => favsOf(id).filter((g) => G(g));
+
+/** The Friends screen: everyone's card, or one player's profile (#player-<uid>). */
+export function renderFriends() {
+  const on = !!S.profU;
+  $('#flist').hidden = on;
+  $('#fprof').hidden = !on;
+  $('#fback').hidden = !on;
+  if (!on) {
+    $('#fTitle').textContent = 'Friends';
+    $('#fLede').textContent = 'Tap anyone to see their scores, favorite games and stats.';
+    const ids = friendIds()
+      .map((id) => ({ id, p: profileOf(id) }))
+      .sort((a, b) => +(b.id === S.uid) - +(a.id === S.uid) || b.p.list.length - a.p.list.length || nameOf(a.id).localeCompare(nameOf(b.id)));
+    $('#flist').innerHTML = ids.length
+      ? '<div class="fgrid">' +
+        ids
+          .map(({ id, p }) => {
+            const favs = favGames(id);
+            return `<a class="fcard" href="#player-${encodeURIComponent(id)}"><h3><span class="ln">${esc(nameOf(id))}</span>${you(id)}</h3>
+   <div class="fnums"><div><b>${p.list.length}</b><span>${p.list.length === 1 ? 'score' : 'scores'}</span></div><div><b>${p.wins}</b><span>daily ${p.wins === 1 ? 'win' : 'wins'}</span></div><div><b>${p.streak}</b><span>day streak</span></div></div>
+   <div class="fmeta">${p.most ? 'Plays most: <b>' + esc(G(p.most[0])!.name) + '</b>' : 'No scores yet'}${
+     favs.length ? '<br>Favorites: <b>' + esc(favs.slice(0, 3).map((g) => G(g)!.name).join(', ') + (favs.length > 3 ? ' +' + (favs.length - 3) : '')) + '</b>' : ''
+   }</div>
+   <span class="go">View profile →</span></a>`;
+          })
+          .join('') +
+        '</div>'
+      : '<div class="empty">Nobody has signed in yet.</div>';
+    return;
+  }
+
+  const id = S.profU, p = profileOf(id), me = id === S.uid;
+  $('#fTitle').innerHTML = esc(nameOf(id)) + you(id);
+  $('#fLede').textContent = p.first ? 'Posting scores since ' + nice(p.first) + '.' : 'No scores yet.';
+  const fHid = $('#fHid');
+  fHid.hidden = !p.hidden.length;
+  fHid.textContent = p.hidden.length
+    ? `${me ? '' : nameOf(id) + ' posted today in '}${p.hidden.map((g) => G(g)!.name).join(', ')}. Post yours to see ${p.hidden.length === 1 ? 'that score' : 'those scores'}.`
+    : '';
+  const mp = p.most ? G(p.most[0]) : null;
+  const bestWin = Object.entries(p.per).sort((a, b) => b[1].wins - a[1].wins)[0];
+  const nGames = Object.keys(p.per).length;
+  $('#fTop').innerHTML = `<div class="stat hi"><span>Most played</span><b>${mp ? esc(mp.name) : 'None yet'}</b><span>${p.most ? plural(p.most[1].n, 'play') : 'Post a score to start'}</span></div>
+  <div class="stat"><span>Scores posted</span><b>${p.list.length}</b><span>${plural(nGames, 'game')} · ${plural(p.days, 'day')}</span></div>
+  <div class="stat"><span>Daily wins</span><b>${p.wins}</b><span>${bestWin && bestWin[1].wins ? 'Most in ' + esc(G(bestWin[0])!.name) : 'First place on a day with 2+ players'}</span></div>
+  <div class="stat"><span>Current streak</span><b>${plural(p.streak, 'day')}</b><span>Days in a row with a score</span></div>`;
+
+  const favs = favGames(id);
+  $('#fFavs').innerHTML = favs.length
+    ? '<div class="favs">' +
+      favs
+        .map((gid) => {
+          const x = G(gid)!, url = playUrl(x.url);
+          return url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${HEART}${esc(x.name)}</a>` : `<span>${HEART}${esc(x.name)}</span>`;
+        })
+        .join('') +
+      '</div>'
+    : `<p class="hint">${me ? 'Tap the heart on any game on the Games screen to add it here.' : 'No favorites picked yet.'}</p>`;
+
+  const rows = Object.entries(p.per).sort((a, b) => b[1].n - a[1].n || G(a[0])!.name.localeCompare(G(b[0])!.name));
+  $('#fGames tbody').innerHTML = rows.length
+    ? rows
+        .map(([gid, r]) => {
+          const g = G(gid)!;
+          return `<tr><td><a class="plink" href="#game-${encodeURIComponent(gid)}"><b>${esc(g.name)}</b></a></td><td class="n">${r.n}</td><td class="n"><span>${esc(fmt(g, r.best))}${
+            r.rec ? '<span class="rec">Group record</span>' : ''
+          }</span></td><td class="n">${esc(fmtAvg(g, r.avg))}</td><td class="n">${r.wins}</td><td class="n"><span>${esc(fmt(g, r.lastS.value))} <span class="who">${esc(nice(r.lastS.date))}</span></span></td></tr>`;
+        })
+        .join('')
+    : '<tr><td colspan="6">No scores yet.</td></tr>';
+
+  const places = placesFor(S.scores, G);
+  const hist = [...p.list].sort((a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0)).slice(0, 60);
+  $('#fHist tbody').innerHTML = hist.length
+    ? hist
+        .map((s) => {
+          const g = G(s.game);
+          return `<tr><td>${esc(nice(s.date))}</td><td>${esc(g?.name || s.game)}</td><td class="n">${esc(fmt(g, s.value))}</td><td class="n">${esc(placeText(places[s.id]))}</td></tr>`;
+        })
+        .join('')
+    : '<tr><td colspan="4">No scores yet.</td></tr>';
+}

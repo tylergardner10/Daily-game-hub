@@ -1,0 +1,297 @@
+import './styles.css';
+import { today } from './core/dates';
+import { slug } from './core/format';
+import type { Game, GameType, Period } from './core/types';
+import { backend, setBackend } from './data/backend';
+import { loadSample, localBackend } from './data/sample';
+import { firebaseConfig } from './firebase-config';
+import { applyVis, G, iLike, favsOf, isRanked, S } from './state';
+import { renderBoard } from './ui/boards';
+import { $, $$, input, labelStackedTables, toast } from './ui/dom';
+import { renderFriends } from './ui/friends';
+import { renderGames } from './ui/games';
+import { del, fillSelect, focusScoreBox, onPaste, pick, renderPick, resetForm, save, startEdit, step, syncScoreField } from './ui/post';
+import { renderRanked } from './ui/ranked';
+import { renderRecent, renderStats } from './ui/stats';
+
+/* ---------- Rendering ---------- */
+
+function renderAll() {
+  applyVis();
+  renderBoard();
+  renderGames();
+  renderStats();
+  renderRecent();
+  renderRanked();
+  renderFriends();
+}
+
+/* ---------- Screens (hash routes) ---------- */
+
+const SCREENS = ['boards', 'post', 'games', 'ranked', 'stats', 'friends'];
+/** After "Post" on the Games screen, put the cursor in the score box once the Post screen shows. */
+let focusScore = false;
+
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  let scr = SCREENS.includes(h) ? h : 'boards';
+  S.detailG = '';
+  S.profU = '';
+  if (h.startsWith('game-')) {
+    S.detailG = h.slice(5);
+    scr = 'boards';
+  }
+  if (h.startsWith('player-')) {
+    S.profU = h.slice(7);
+    scr = 'friends';
+  }
+  for (const x of SCREENS) $('#s-' + x).hidden = x !== scr;
+  for (const a of $$('[data-nav]')) a.dataset.nav === scr ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  applyVis();
+  renderBoard();
+  renderStats();
+  renderRanked();
+  renderFriends();
+  if (scr === 'post') renderPick();
+  window.scrollTo(0, 0);
+  if (focusScore && scr === 'post') {
+    focusScore = false;
+    requestAnimationFrame(focusScoreBox);
+  }
+}
+
+const go = (h: string) => {
+  if (location.hash === '#' + h) route();
+  else location.hash = h;
+};
+
+/* ---------- Actions ---------- */
+
+async function toggleLike(id: string) {
+  const favs = favsOf(S.uid).filter((g) => g !== id);
+  if (!iLike(id)) favs.push(id);
+  try {
+    await backend().setFavs(favs);
+  } catch {
+    toast('Couldn’t save that favorite');
+  }
+}
+
+async function toggleRanked(id: string) {
+  const on = !isRanked(id);
+  const next = S.rankedIds.filter((x) => x !== id).concat(on ? [id] : []);
+  try {
+    if (on && !S.ours[id]) await backend().adoptGame(id);
+    await backend().setRanked(next);
+    toast(G(id)!.name + (on ? ' is now ranked' : ' is no longer ranked'));
+  } catch (err) {
+    toast('Couldn’t change that: ' + ((err as Error)?.message || 'no permission'));
+  }
+}
+
+async function postFor(id: string) {
+  if (!S.ours[id]) {
+    try {
+      await backend().adoptGame(id);
+      toast(G(id)!.name + ' now has a leaderboard');
+    } catch {
+      toast('Couldn’t add that game');
+      return;
+    }
+  }
+  const mine = S.scores.find((s) => s.uid === S.uid && s.game === id && s.date === today());
+  focusScore = true;
+  if (mine) startEdit(mine);
+  else {
+    resetForm();
+    $<HTMLSelectElement>('#fGame').value = id;
+    syncScoreField();
+  }
+  go('post');
+}
+
+/** Add a game that isn't in the bank. */
+async function addGame(e: Event) {
+  e.preventDefault();
+  const name = input('#aName').value.trim(), id = slug(name), h = $('#ahint');
+  if (!id) {
+    h.textContent = 'Give it a name.';
+    return;
+  }
+  if (G(id)) {
+    h.textContent = G(id)!.name + ' is already ' + (S.ours[id] ? 'on our list.' : 'in All games. Find it there and tap Post.');
+    return;
+  }
+  let url = input('#aUrl').value.trim();
+  if (url && !/^https:\/\//i.test(url)) url = 'https://' + url.replace(/^http:\/\//i, '');
+  const type = $<HTMLSelectElement>('#aType').value as GameType;
+  let max = parseInt(input('#aMax').value, 10);
+  if (type === 'guesses' && !(max > 0)) max = 6;
+  // Firestore refuses undefined values, so only set the fields that have one.
+  const g: Game = { name, url, type, blurb: input('#aBlurb').value.trim(), cat: 'Added by us', addedBy: S.uid, at: Date.now() };
+  if (max > 0) g.max = max;
+  try {
+    await backend().addGame(id, g);
+    $<HTMLDialogElement>('#addDlg').close();
+    $<HTMLFormElement>('#addForm').reset();
+    h.textContent = '';
+    toast(name + ' added');
+    $<HTMLSelectElement>('#fGame').value = id;
+    syncScoreField();
+  } catch (err) {
+    h.textContent = 'Couldn’t add it: ' + ((err as Error)?.message || 'no permission');
+  }
+}
+
+/* ---------- Events ---------- */
+
+function wireEvents() {
+  for (const b of $$<HTMLButtonElement>('.tabs button'))
+    b.addEventListener('click', () => {
+      S.period = b.dataset.p as Period;
+      for (const x of $$('.tabs button')) x.setAttribute('aria-pressed', String(x.dataset.p === S.period));
+      renderBoard();
+      renderRanked();
+    });
+  for (const b of $$<HTMLButtonElement>('.ftabs button'))
+    b.addEventListener('click', () => {
+      S.view = b.dataset.v as typeof S.view;
+      S.gcat = 'all';
+      for (const x of $$('.ftabs button')) x.setAttribute('aria-pressed', String(x === b));
+      renderGames();
+    });
+  input('#q').addEventListener('input', renderGames);
+  $('#paste').addEventListener('input', onPaste);
+  $('#fGame').addEventListener('change', () => {
+    syncScoreField();
+    if ($<HTMLTextAreaElement>('#paste').value.trim()) onPaste();
+  });
+  $('#fFail').addEventListener('change', syncScoreField);
+  $('#slip').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = await save();
+    if (id) go('game-' + id);
+  });
+  $('#cancel').addEventListener('click', resetForm);
+  $('#addForm').addEventListener('submit', addGame);
+  $('#aCancel').addEventListener('click', () => $<HTMLDialogElement>('#addDlg').close());
+  $('#back').addEventListener('click', () => go('boards'));
+  $('#fback').addEventListener('click', () => go('friends'));
+
+  document.addEventListener('click', (e) => {
+    const t = (e.target as Element).closest('button');
+    if (!t) return;
+    const d = t.dataset;
+    if (d.add !== undefined) {
+      $<HTMLFormElement>('#addForm').reset();
+      input('#aName').value = d.add;
+      $<HTMLDialogElement>('#addDlg').showModal();
+      input('#aName').focus();
+    } else if (d.cat) {
+      S.gcat = d.cat;
+      renderGames();
+    } else if (d.goview) $<HTMLButtonElement>(`.ftabs [data-v=${d.goview}]`).click();
+    else if (d.bgo) go('game-' + d.bgo);
+    else if (d.pick) pick(d.pick);
+    else if (d.step) step(+d.step);
+    else if (d.rank) toggleRanked(d.rank);
+    else if (d.like) toggleLike(d.like);
+    else if (d.post) postFor(d.post);
+    else if (d.edit) {
+      const s = S.allScores.find((x) => x.id === d.edit);
+      if (s) {
+        startEdit(s);
+        go('post');
+      }
+    } else if (d.del) del(t, d.del);
+  });
+  window.addEventListener('hashchange', route);
+}
+
+/* ---------- Start ---------- */
+
+function showBanner(why: string) {
+  $('#banner').innerHTML = `<div class="banner">${why} You’re seeing example players and scores; anything you post here stays on this screen.</div>`;
+}
+
+/** Run on example data. */
+function useSample(why: string) {
+  if (S.live) return;
+  loadSample();
+  setBackend(localBackend(renderAll));
+  showBanner(why);
+  renderAll();
+}
+
+/** Netlify deploy previews aren't Firebase authorized domains, so they skip sign-in. */
+const isPreview = /^deploy-preview-|--daygamehub\.netlify\.app$/.test(location.hostname) && location.hostname !== 'daygamehub.netlify.app';
+
+async function boot() {
+  if (isPreview) return useSample('This is a test copy, so there’s no sign-in.');
+  if (new URLSearchParams(location.search).has('demo')) return useSample('Demo mode.');
+  if (!firebaseConfig) return useSample('This copy isn’t connected to Firebase yet.');
+
+  const { startFirebase } = await import('./data/firebase');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const fb = startFirebase(
+    firebaseConfig,
+    {
+      signedOut: () => {
+        $('#gate').hidden = false;
+      },
+      signedIn: () => {
+        $('#gate').hidden = true;
+        $('#acct').hidden = false;
+        timer ??= setTimeout(() => useSample('The scoreboard is taking too long to load. Check your connection and refresh.'), 15000);
+      },
+      noAdmin: (claim) => {
+        const b = document.createElement('div');
+        b.className = 'claim';
+        b.innerHTML =
+          '<p>This hub has no admin yet. The admin picks the ranked games and can fix scores. If this is your hub, claim it now (only the first person can).</p><button type="button" class="btn">Make me the admin</button>';
+        b.querySelector('button')!.addEventListener('click', async () => {
+          try {
+            await claim();
+            location.reload();
+          } catch (err) {
+            b.querySelector('p')!.textContent = 'Couldn’t claim it: ' + ((err as { code?: string })?.code || (err as Error)?.message);
+          }
+        });
+        $('#banner').after(b);
+      },
+      ready: () => {
+        clearTimeout(timer);
+        $('#banner').innerHTML = '';
+        input('#myName').value = S.players[S.uid]?.name || '';
+        renderAll();
+      },
+      changed: () => {
+        const n = input('#myName');
+        if (document.activeElement !== n) n.value = S.players[S.uid]?.name || '';
+        renderAll();
+      },
+      failed: (why) => {
+        clearTimeout(timer);
+        useSample(why);
+      },
+    },
+    $('#signIn'),
+    (msg) => {
+      $('#gateMsg').textContent = msg;
+    },
+  );
+  setBackend(fb.backend);
+  $('#signOut').addEventListener('click', () => fb.signOut().then(() => location.reload()));
+  input('#myName').addEventListener('change', (e) => {
+    const v = (e.target as HTMLInputElement).value.trim().slice(0, 30);
+    if (v) fb.setName(v).catch(() => toast('Couldn’t save your name'));
+  });
+}
+
+labelStackedTables();
+wireEvents();
+$('#today').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+input('#fDate').value = today();
+fillSelect();
+route();
+boot();
