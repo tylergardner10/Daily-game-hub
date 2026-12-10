@@ -1,10 +1,12 @@
-import { inPeriod, PERIOD_LABEL, today } from '../core/dates';
-import { esc, fmt, fmtAvg, ORD, plural } from '../core/format';
+import { daysAgo, inPeriod, nice, PERIOD_LABEL, today } from '../core/dates';
+import { esc, fmt, fmtAvg, plural } from '../core/format';
 import { KIND, LOWER } from '../core/games';
+import { dayRecap } from '../core/recap';
 import { rankRows, type RankRow } from '../core/scoring';
 import type { Game } from '../core/types';
-import { canChange, G, nameOf, S } from '../state';
-import { $, playUrl, plink, you } from './dom';
+import { canChange, G, nameOf, rankedOn, S } from '../state';
+import { $, avatar, playUrl, plink, you } from './dom';
+import { medalClass, podiumHtml, splitPodium } from './podium';
 
 /** The group's games, most played today first. */
 function boardGames() {
@@ -51,6 +53,7 @@ export function renderBoard() {
     }
     board.className = '';
     board.innerHTML =
+      recapHtml() +
       '<div class="lists">' +
       ids
         .map((id) => {
@@ -63,7 +66,7 @@ export function renderBoard() {
             rows.length
               ? '<ol>' +
                 rows
-                  .map((r) => `<li class="${r.rank === 1 ? 'lead' : ''}"><span class="lr">${r.rank}</span><span class="ln">${plink(r.id)}${you(r.id)}</span><span class="lv">${esc(show(g, r))}</span></li>`)
+                  .map((r) => `<li class="${medalClass(r.rank)}"><span class="lr">${r.rank}</span><span class="ln">${plink(r.id)}${you(r.id)}</span><span class="lv">${esc(show(g, r))}</span></li>`)
                   .join('') +
                 '</ol>'
               : ''
@@ -101,17 +104,14 @@ export function renderBoard() {
   const sub = (r: RankRow) =>
     day ? (r.fails ? 'Didn’t solve it' : '') : `${plural(r.n, 'play')} · ${plural(r.wins, 'win')} · best ${fmt(g, r.best)}`;
 
-  // The podium holds the first three rows that placed 1st, 2nd or 3rd; everyone else is a row below it.
-  const podium = rows.slice(0, 3).filter((r) => r.rank <= 3);
-  const rest = rows.slice(podium.length);
-  // Grow the steps only when a board first opens, not on every live update.
-  const key = boardG + '|' + S.period;
-  const grow = key !== lastPodium;
-  lastPodium = key;
+  const { top: podium, rest } = splitPodium(rows);
 
   board.innerHTML =
     head +
-    podiumHtml(podium, g, sub, fixBtn, grow) +
+    podiumHtml(
+      podium.map((r) => ({ id: r.id, rank: r.rank, value: show(g, r), note: sub(r), extra: fixBtn(r.id) })),
+      'game|' + boardG + '|' + S.period,
+    ) +
     rest
       .map((r) => {
         const w = lo ? (r.v > 0 ? top / r.v : 1) : top > 0 ? r.v / top : 1;
@@ -120,28 +120,31 @@ export function renderBoard() {
       .join('');
 }
 
-let lastPodium = '';
-
-const MEDAL = ['gold', 'silver', 'bronze'];
-const CROWN =
-  '<svg class="crown" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14 0.5 3.5l6 4.5L12 0l5.5 8 6-4.5L22 14z"/></svg>';
-
-/** First place in the middle, second on the left, third on the right. Empty spots stay open. */
-function podiumHtml(
-  podium: RankRow[],
-  g: Game | undefined,
-  sub: (r: RankRow) => string,
-  fixBtn: (uid: string) => string,
-  grow: boolean,
-) {
-  const spot = (r: RankRow | undefined, slot: number) => {
-    if (!r) return `<div class="pspot open s${slot}" role="listitem"><div class="pwho"><div class="pav">?</div><div class="pname">Open spot</div></div><div class="pstep"><span>${ORD(slot)}</span></div></div>`;
-    const medal = MEDAL[r.rank - 1];
-    const initial = esc((nameOf(r.id).trim()[0] || '?').toUpperCase());
-    const note = sub(r);
-    return `<div class="pspot s${slot} ${medal}" role="listitem"><div class="pwho">${r.rank === 1 ? CROWN : ''}<div class="pav">${initial}</div><div class="pname">${plink(r.id)}${you(r.id)}</div><div class="pval">${esc(show(g, r))}</div>${
-      note ? `<div class="psub">${esc(note)}</div>` : ''
-    }${fixBtn(r.id)}</div><div class="pstep"><span>${ORD(r.rank)}</span></div></div>`;
-  };
-  return `<div class="podium${grow ? ' grow' : ''}" role="list" aria-label="Top three">${spot(podium[1], 2)}${spot(podium[0], 1)}${spot(podium[2], 3)}</div>`;
+/** "Yesterday" card at the top of the Leaderboards overview: each game's winner and the ranked points. */
+function recapHtml() {
+  const y = daysAgo(1);
+  const r = dayRecap(S.scores, G, rankedOn(y), y);
+  if (!r.games.length) return '';
+  const who = (ids: string[]) => ids.map((id) => `${avatar(id)}<span>${esc(nameOf(id))}</span>${you(id)}`).join('<i class="amp">&amp;</i>');
+  const games = r.games
+    .map((x) => {
+      const g = G(x.id)!;
+      const lead = x.winners.length
+        ? `<span class="rcw">${who(x.winners.map((e) => e.s.uid))}<b>${esc(fmt(g, x.winners[0].s.value))}</b></span>`
+        : `<span class="rcw muted">${x.order.length === 1 ? 'Only ' + esc(nameOf(x.order[0].s.uid)) + ' played' : 'No winner'}</span>`;
+      const order = x.order
+        .map(
+          (e) =>
+            `<li class="${e.missed ? '' : medalClass(e.place)}"><span class="mr">${e.place}</span>${avatar(e.s.uid)}<span class="ln">${esc(nameOf(e.s.uid))}${you(e.s.uid)}</span><span class="lv">${esc(fmt(g, e.s.value))}</span>${
+              e.pts ? `<span class="rpts">+${e.pts}</span>` : x.ranked ? '<span class="rpts none"></span>' : ''
+            }</li>`,
+        )
+        .join('');
+      return `<details class="rcg"><summary><span class="rcn">${esc(g.name)}${x.ranked ? '<i class="rtag">Ranked</i>' : ''}</span>${lead}<span class="rcc">${x.order.length} played</span></summary><ol>${order}</ol><button type="button" class="lnk" data-bgo="${esc(x.id)}">${esc(g.name)} board →</button></details>`;
+    })
+    .join('');
+  const top = r.topIds.length
+    ? `<p class="rctop">Most ranked points: ${who(r.topIds)} <b>+${r.topPts}</b></p>`
+    : '';
+  return `<section class="recap" aria-label="Yesterday’s results"><div class="rch"><b>Yesterday</b><span>${esc(nice(y))} · ${r.games.length} ${r.games.length === 1 ? 'game' : 'games'} played</span></div>${top}<div class="rcgames">${games}</div></section>`;
 }

@@ -1,5 +1,5 @@
 import { better, failed } from './format';
-import type { Game, GameLookup, Score } from './types';
+import type { Game, GameLookup, PastSeason, Score, Season } from './types';
 
 /** Where a score finished among everyone who played that game that day. */
 export interface Place {
@@ -193,4 +193,43 @@ export function rankedStandings(
   }
   const rows = Object.values(tot).sort((a, b) => b.pts - a.pts || b.gold - a.gold);
   return assignRanks(rows, (r) => r.pts);
+}
+
+/* Seasons */
+
+/** True when a date falls in the current season. Season 1 (start '') counts everything. */
+export const inSeason = (date: string, season: Season) => !season.start || date >= season.start;
+
+/** Final standings of a finished season, with that season's own ranked games and dates. */
+export function pastStandings(p: PastSeason, scores: Score[], G: GameLookup): RaceRow[] {
+  return rankedStandings(
+    scores,
+    (g) => p.ranked.includes(g),
+    G,
+    (s) => (!p.start || s.date >= p.start) && s.date <= p.end,
+  );
+}
+
+/** What config/main holds after the admin starts a new season today with `ranked` games. */
+export interface SeasonChange {
+  season: Season;
+  past: PastSeason[];
+  ranked: string[];
+}
+
+/** Close the current season (keeping its games, dates and champion) and open the next one today. */
+export function nextSeason(
+  cur: Season,
+  past: PastSeason[],
+  curRanked: string[],
+  ranked: string[],
+  scores: Score[],
+  G: GameLookup,
+  todayStr: string,
+  yesterdayStr: string,
+): SeasonChange {
+  const closing: PastSeason = { n: cur.n, start: cur.start, end: yesterdayStr, ranked: [...curRanked], champ: '' };
+  const top = pastStandings(closing, scores, G)[0];
+  closing.champ = top && top.pts > 0 ? top.id : '';
+  return { season: { n: cur.n + 1, start: todayStr }, past: [...past, closing].slice(-50), ranked: [...ranked] };
 }

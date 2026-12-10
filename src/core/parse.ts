@@ -88,8 +88,20 @@ function strands(text: string): Parsed | null {
   return { v: Array.from(text).filter((c) => c === '💡').length };
 }
 
+/** Globle: the guesses follow "=" after the row of colored squares ("🟥🟧🟨🟩 = 4"). */
+function globle(text: string): Parsed | null {
+  const m = text.match(/=\s*(\d{1,3})\b/);
+  return m ? { v: +m[1] } : null;
+}
+
+/** TimeGuessr: "38,450/50,000". The thousands comma hides it from the usual fraction reader. */
+function timeguessr(text: string): Parsed | null {
+  const m = text.match(/(\d{1,2},?\d{3}|\d{1,3})\s*\/\s*50,?000/);
+  return m ? { v: +m[1].replace(/,/g, '') } : null;
+}
+
 /** Readers for games whose Share text has no plain number for the score. */
-const SPECIAL: Record<string, (text: string) => Parsed | null> = { connections, strands };
+const SPECIAL: Record<string, (text: string) => Parsed | null> = { connections, strands, globle, timeguessr };
 
 /** Read a score for game `id` from its Share text. Returns null when no score can be found. */
 export function parseScore(text: string, id: string, g: Game): Parsed | null {

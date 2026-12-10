@@ -15,9 +15,9 @@ A Vite + TypeScript app (vanilla TS, no UI framework). The `firebase` npm packag
 - `src/state.ts`: the single store `S` plus lookups (`G(id)`, `nameOf`, `isRanked`, `canChange`, `scorePath`).
 - `src/core/`: pure logic with no DOM or Firebase, covered by unit tests:
   - `games.ts` (`BANK`, `STARTERS`, `DEFAULT_RANKED`, `KIND`, `LOWER`), `format.ts` (`fmt`, `better`, `failed`, `esc`), `dates.ts`,
-  - `scoring.ts` (`placesFor`, `gameStats`, `rankRows`, `rankedAwards`, `rankedStandings`), `visibility.ts` (hide-until-you-post), `profile.ts`,
-  - `parse.ts` (`detectGame`, `parseScore`, with special readers for Connections and Strands), `validate.ts` (score form checks).
-- `src/ui/`: one module per screen (`boards`, `post`, `games`, `ranked`, `stats`, `friends`) plus `dom.ts` helpers.
+  - `scoring.ts` (`placesFor`, `gameStats`, `rankRows`, `rankedAwards`, `rankedStandings`, seasons: `inSeason`, `pastStandings`, `nextSeason`), `recap.ts` (`dayRecap`, the Yesterday card), `visibility.ts` (hide-until-you-post), `profile.ts`,
+  - `parse.ts` (`detectGame`, `parseScore`, with special readers for Connections, Strands, Globle and TimeGuessr), `validate.ts` (score form checks).
+- `src/ui/`: one module per screen (`boards`, `post`, `games`, `ranked`, `stats`, `friends`, `me`) plus `dom.ts` helpers (including `avatar`), `podium.ts` (shared podium) and `confirm.ts`.
 - `src/data/`: `firebase.ts` (auth, live listeners, writes), `sample.ts` (example data + in-memory backend), `backend.ts` (the `Backend` interface both implement).
 - `src/firebase-config.ts`: Firebase web settings for project `daily-game-hub-14799`. Public by design; access is controlled by `firestore.rules`.
 - `src/styles.css`: all styles.
@@ -39,10 +39,10 @@ To run locally: `npm install`, then `npm run dev` and open http://localhost:5173
 
 - Auth: Google sign-in only (popup, falling back to redirect).
 - Firestore data:
-  - `players/{uid}`: `{name, favs: [gameId], at}`. Only that player can write it.
+  - `players/{uid}`: `{name, favs: [gameId], at, icon, photo}`. `icon` is `'photo'`, `'initial'` or one emoji (missing until the player first saves their profile); `photo` is their Google photo URL, saved at sign-in. Only that player can write it.
   - `scores/{uid}/e/{date}_{gameId}`: `{uid, game, date: 'YYYY-MM-DD', value: number, raw, at}`. Only that player can write their own scores.
   - `games/{gameId}`: games that have a leaderboard. Bank games are `{from: 'bank', addedBy, at}`; custom games carry `name, url, type, max, blurb, cat`. Anyone signed in can add; only the admin can change or remove.
-  - `config/main`: `{owner: uid, ranked: [gameId]}`. The first person to click "Make me the admin" becomes owner (Tyler). Only the owner can change it.
+  - `config/main`: `{owner: uid, ranked: [gameId], season: {n, start}, past: [{n, start, end, ranked, champ}]}`. The first person to click "Make me the admin" becomes owner (Tyler). Only the owner can change it. No `season` field means Season 1, counting from the first score.
 - All reads require sign-in.
 - The rules check the shape of every write (allowed fields, types, lengths; score doc id must be `{date}_{game}`).
 - Players can add, change or delete their own scores only for today or yesterday (the page enforces exactly that; the rules allow a 60-hour window to cover every time zone). Older scores are locked.
@@ -52,10 +52,13 @@ To run locally: `npm install`, then `npm run dev` and open http://localhost:5173
 
 - **One leaderboard per game**, ranked by skill, not by how much someone plays. Today tab = today's score. Week / month / all time = average score over that period, ties broken by daily wins. Tyler rejected a single combined points leaderboard for all games.
 - Score types: `points`, `correct` (higher wins), `guesses`, `time`, `mistakes` (lower wins). A miss in a guesses game counts as max+1.
-- **Ranked points race** across games the owner marks as Ranked (currently Dailytens, Perceptle, MapTap, WhenTaken). Each day in each ranked game: 1st = 3 points, 2nd = 2, 3rd = 1. Ties share the higher place. A day only counts when 2 or more players post that game. Failed scores earn 0. Good ranked games: points-based with a wide score range (avoids ties), a spread of skills, easy on a phone. Other candidates Tyler mentioned: TimeGuessr, Spelling Bee.
+- **Ranked points race** across games the owner marks as Ranked. Tyler's five (from Season 2, Dec 2026): Daily Tens, Perceptle, MapTap, TimeGuessr, Globle (WhenTaken was dropped). Each day in each ranked game: 1st = 3 points, 2nd = 2, 3rd = 1. Ties share the higher place. A day only counts when 2 or more players post that game. Failed scores earn 0. Good ranked games: points-based with a wide score range (avoids ties), a spread of skills, easy on a phone. Another candidate Tyler mentioned: Spelling Bee.
+- **Ranked seasons.** The admin ends a season and starts the next with "Start a new season" on the Ranked tab, choosing the new season's games. Most points when a season ends = Season Champion (tie: more first places). Finished seasons keep their own games, dates and champion under Past seasons. The Ranked tab's periods (Today / 7 days / 30 days / This season) only count the current season. The Ranked tab explains all this in "How Ranked works" and shows each ranked game's top 3 (Game leaders).
 - **No editing other people's scores.** Each person can only change their own. The admin can fix any score.
 - A daily win = 1st place (ties share it) on a day when 2+ people posted that game, and not a miss.
 - **Others' scores for a game today stay hidden until you post yours** (`applyVis`). This is client-side only; Firestore rules can't enforce it.
+- **Yesterday recap** at the top of the Leaderboards overview: each game played yesterday with its winner(s) and score, ranked points earned, and the day's top ranked earner; each game expands to the full order.
+- **Profiles** (`#me`): each player sets their name and an icon (Google photo, initial, or an emoji). New players are sent there on their first sign-in. Icons show on podiums, game leaders, the recap, Friends and the nav.
 - Saving a score always opens a confirm box (`src/ui/confirm.ts`) showing the game, score and date, and warns if it replaces a score already posted for that game and day.
 - The admin sees "Fix" on others' scores in three places: a game's Today board, Stats > Recent scores, and each player's Score history (Friends).
 - Score entry: paste the game's Share text (auto-parsed by `detectGame` / `parseScore`) or enter it by hand. No automatic pulling of scores from game sites.
@@ -67,11 +70,12 @@ To run locally: `npm install`, then `npm run dev` and open http://localhost:5173
 
 ## Screens and navigation
 
-Hash routes: `#boards` (landing), `#post`, `#games`, `#ranked`, `#stats`, `#friends`, `#player-<uid>`, `#game-<id>`.
+Hash routes: `#boards` (landing), `#post`, `#games`, `#ranked`, `#stats`, `#friends`, `#me`, `#player-<uid>`, `#game-<id>`.
 
-- Desktop sidebar order: Post a score, Leaderboards, Games, Ranked, Stats, Friends.
-- Phone bottom bar: Boards, Games, Post (center), Ranked, Stats. Friends is a button in the phone top bar.
-- A game's own board (`#game-<id>`) opens with a podium for the top three (2nd left, 1st center with a crown, 3rd right; ties share a step's height and color; empty places show "Open spot"), then places 4 and down as rows. Tyler asked for this in Dec 2026, replacing the earlier "no podium" choice. The All leaderboards overview stays compact ranked lists.
+- Desktop sidebar: a "Your profile" chip (icon + name, links to `#me`) under the title, then Post a score, Leaderboards, Games, Ranked, Stats, Friends.
+- Phone bottom bar: Boards, Games, Post (center), Ranked, Stats. Friends and your profile icon (`#me`) are buttons in the phone top bar.
+- A game's own board (`#game-<id>`) opens with a podium for the top three (2nd left, 1st center with a crown, 3rd right; ties share a step's height and color; empty places show "Open spot"), then places 4 and down as rows. Tyler asked for this in Dec 2026, replacing the earlier "no podium" choice. The All leaderboards overview stays compact ranked lists. The Ranked tab's points board uses the same podium.
+- Medal colors everywhere for 1st/2nd/3rd: gold `--gold`, silver `--silver`, bronze `--bronze` (CSS variables in `:root`). Gold is a real gold, distinct from the orange accent.
 
 ## Design (Tyler's choices)
 

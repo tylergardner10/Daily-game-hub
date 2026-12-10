@@ -10,9 +10,10 @@ import { renderBoard } from './ui/boards';
 import { $, $$, input, labelStackedTables, toast } from './ui/dom';
 import { renderFriends } from './ui/friends';
 import { renderGames } from './ui/games';
+import { onNameInput, pickIcon, renderAccount, renderMe, saveMe } from './ui/me';
 import { confirmScore } from './ui/confirm';
 import { commit, del, fillSelect, focusScoreBox, onPaste, pick, prepare, renderPick, resetForm, startEdit, step, syncScoreField } from './ui/post';
-import { renderRanked } from './ui/ranked';
+import { confirmSeason, openSeasonDialog, renderRanked } from './ui/ranked';
 import { renderRecent, renderStats } from './ui/stats';
 
 /* ---------- Rendering ---------- */
@@ -25,11 +26,13 @@ function renderAll() {
   renderRecent();
   renderRanked();
   renderFriends();
+  renderAccount();
+  renderMe();
 }
 
 /* ---------- Screens (hash routes) ---------- */
 
-const SCREENS = ['boards', 'post', 'games', 'ranked', 'stats', 'friends'];
+const SCREENS = ['boards', 'post', 'games', 'ranked', 'stats', 'friends', 'me'];
 /** After "Post" on the Games screen, put the cursor in the score box once the Post screen shows. */
 let focusScore = false;
 
@@ -54,6 +57,7 @@ function route() {
   renderRanked();
   renderFriends();
   if (scr === 'post') renderPick();
+  if (scr === 'me') renderMe(true);
   window.scrollTo(0, 0);
   if (focusScore && scr === 'post') {
     focusScore = false;
@@ -180,6 +184,11 @@ function wireEvents() {
   $('#aCancel').addEventListener('click', () => $<HTMLDialogElement>('#addDlg').close());
   $('#back').addEventListener('click', () => go('boards'));
   $('#fback').addEventListener('click', () => go('friends'));
+  $('#newSeason').addEventListener('click', openSeasonDialog);
+  $('#meForm').addEventListener('submit', saveMe);
+  $('#meName').addEventListener('input', onNameInput);
+  $('#snYes').addEventListener('click', confirmSeason);
+  $('#snNo').addEventListener('click', () => $<HTMLDialogElement>('#seasonDlg').close());
 
   document.addEventListener('click', (e) => {
     const t = (e.target as Element).closest('button');
@@ -199,6 +208,7 @@ function wireEvents() {
     else if (d.step) step(+d.step);
     else if (d.rank) toggleRanked(d.rank);
     else if (d.like) toggleLike(d.like);
+    else if (d.icon) pickIcon(d.icon);
     else if (d.post) postFor(d.post);
     else if (d.edit) {
       const s = S.allScores.find((x) => x.id === d.edit);
@@ -244,7 +254,6 @@ async function boot() {
       },
       signedIn: () => {
         $('#gate').hidden = true;
-        $('#acct').hidden = false;
         timer ??= setTimeout(() => useSample('The scoreboard is taking too long to load. Check your connection and refresh.'), 15000);
       },
       noAdmin: (claim) => {
@@ -265,14 +274,11 @@ async function boot() {
       ready: () => {
         clearTimeout(timer);
         $('#banner').innerHTML = '';
-        input('#myName').value = S.players[S.uid]?.name || '';
         renderAll();
+        // First visit: ask for the name and icon friends will see.
+        if (!S.players[S.uid]?.icon) go('me');
       },
-      changed: () => {
-        const n = input('#myName');
-        if (document.activeElement !== n) n.value = S.players[S.uid]?.name || '';
-        renderAll();
-      },
+      changed: renderAll,
       failed: (why) => {
         clearTimeout(timer);
         useSample(why);
@@ -285,10 +291,6 @@ async function boot() {
   );
   setBackend(fb.backend);
   $('#signOut').addEventListener('click', () => fb.signOut().then(() => location.reload()));
-  input('#myName').addEventListener('change', (e) => {
-    const v = (e.target as HTMLInputElement).value.trim().slice(0, 30);
-    if (v) fb.setName(v).catch(() => toast('Couldn’t save your name'));
-  });
 }
 
 labelStackedTables();

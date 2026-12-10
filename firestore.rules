@@ -42,11 +42,14 @@ service cloud.firestore {
 
     // ---------- Players ----------
     // Each player's profile (name, favorite games): only that player can write it.
+    // icon: 'photo', 'initial' or one emoji. photo: the Google account picture (https only).
     function validPlayer(d) {
-      return d.keys().hasOnly(['name', 'favs', 'at'])
+      return d.keys().hasOnly(['name', 'favs', 'at', 'icon', 'photo'])
         && (!('name' in d) || shortText(d.name, 30))
         && (!('favs' in d) || (d.favs is list && d.favs.size() <= 100))
-        && (!('at' in d) || d.at is number);
+        && (!('at' in d) || d.at is number)
+        && (!('icon' in d) || (shortText(d.icon, 16) && d.icon.size() > 0))
+        && (!('photo' in d) || (shortText(d.photo, 500) && d.photo.matches('^https://.+')));
     }
 
     match /players/{uid} {
@@ -96,10 +99,14 @@ service cloud.firestore {
 
     // ---------- Hub settings ----------
     // {owner, ranked}. The first person to claim it becomes admin; after that only the admin can change it.
+    // season: the current Ranked season {n, start}. past: finished seasons, kept for their results.
     function validConfig(d) {
-      return d.keys().hasOnly(['owner', 'ranked'])
+      return d.keys().hasOnly(['owner', 'ranked', 'season', 'past'])
         && d.owner is string
-        && d.ranked is list && d.ranked.size() <= 100;
+        && d.ranked is list && d.ranked.size() <= 100
+        && (!('season' in d) || (d.season is map && d.season.keys().hasOnly(['n', 'start'])
+            && d.season.n is int && d.season.n >= 1 && shortText(d.season.start, 10)))
+        && (!('past' in d) || (d.past is list && d.past.size() <= 50));
     }
 
     match /config/main {

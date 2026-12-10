@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { gameStats, placesFor, rankedAwards, rankedStandings, rankRows } from '../../src/core/scoring';
+import { gameStats, inSeason, nextSeason, pastStandings, placesFor, rankedAwards, rankedStandings, rankRows } from '../../src/core/scoring';
+import { dayRecap } from '../../src/core/recap';
 import { profile, streakOf } from '../../src/core/profile';
 import { applyVisibility } from '../../src/core/visibility';
 import { G, NOW, sc, TODAY, YESTERDAY } from './helpers';
@@ -123,5 +124,66 @@ describe('streakOf', () => {
     expect(streakOf([YESTERDAY, '2026-12-07'], NOW)).toBe(2);
     expect(streakOf(['2026-12-07'], NOW)).toBe(0);
     expect(streakOf([], NOW)).toBe(0);
+  });
+});
+
+describe('seasons', () => {
+  const D = (n: number) => `2026-12-0${n}`;
+  const list = [
+    sc('a', 'whentaken', D(2), 700), sc('b', 'whentaken', D(2), 650),
+    sc('a', 'dailytens', D(3), 6), sc('b', 'dailytens', D(3), 9),
+    sc('a', 'globle', D(8), 3), sc('b', 'globle', D(8), 5),
+  ];
+
+  it('counts only dates inside the season; Season 1 counts everything', () => {
+    expect(inSeason('2020-01-01', { n: 1, start: '' })).toBe(true);
+    expect(inSeason(D(7), { n: 2, start: D(8) })).toBe(false);
+    expect(inSeason(D(8), { n: 2, start: D(8) })).toBe(true);
+  });
+
+  it('scores a finished season with its own games and dates', () => {
+    const rows = pastStandings({ n: 1, start: '', end: D(7), ranked: ['whentaken', 'dailytens'], champ: '' }, list, G);
+    expect(rows.map((r) => [r.id, r.pts, r.gold])).toEqual([['a', 5, 1], ['b', 5, 1]]);
+  });
+
+  it('closes the current season with its champion and opens the next one today', () => {
+    const c = nextSeason({ n: 1, start: '' }, [], ['whentaken'], ['globle', 'dailytens'], list, G, D(8), D(7));
+    expect(c.season).toEqual({ n: 2, start: D(8) });
+    expect(c.ranked).toEqual(['globle', 'dailytens']);
+    expect(c.past).toEqual([{ n: 1, start: '', end: D(7), ranked: ['whentaken'], champ: 'a' }]);
+  });
+
+  it('names no champion when nobody earned points', () => {
+    const c = nextSeason({ n: 3, start: D(1) }, [], ['wordle'], ['wordle'], list, G, D(8), D(7));
+    expect(c.past[0].champ).toBe('');
+    expect(c.season.n).toBe(4);
+  });
+});
+
+describe('yesterday recap', () => {
+  const isRanked = (id: string) => id === 'dailytens';
+
+  it('lists each game with its winners, order and ranked points, ranked games first', () => {
+    const list = [
+      sc('a', 'wordle', YESTERDAY, 3), sc('b', 'wordle', YESTERDAY, 3), sc('c', 'wordle', YESTERDAY, 5),
+      sc('a', 'dailytens', YESTERDAY, 6), sc('b', 'dailytens', YESTERDAY, 9),
+      sc('c', 'costcodle', YESTERDAY, 2),
+      sc('a', 'dailytens', TODAY, 10), sc('b', 'dailytens', TODAY, 1),
+    ];
+    const r = dayRecap(list, G, isRanked, YESTERDAY);
+    expect(r.games.map((g) => g.id)).toEqual(['dailytens', 'wordle', 'costcodle']);
+    const dt = r.games[0];
+    expect(dt.winners.map((e) => e.s.uid)).toEqual(['b']);
+    expect(dt.order.map((e) => [e.s.uid, e.place, e.pts])).toEqual([['b', 1, 3], ['a', 2, 2]]);
+    expect(r.games[1].winners.map((e) => e.s.uid)).toEqual(['a', 'b']);
+    expect(r.games[1].order.every((e) => e.pts === 0)).toBe(true);
+    expect(r.games[2].winners).toEqual([]);
+    expect([r.topPts, r.topIds]).toEqual([3, ['b']]);
+  });
+
+  it('gives no winner when the leader missed, and is empty when nobody played', () => {
+    const r = dayRecap([sc('a', 'wordle', YESTERDAY, 7), sc('b', 'wordle', YESTERDAY, 7)], G, isRanked, YESTERDAY);
+    expect(r.games[0].winners).toEqual([]);
+    expect(dayRecap([], G, isRanked, YESTERDAY)).toEqual({ date: YESTERDAY, games: [], topPts: 0, topIds: [] });
   });
 });

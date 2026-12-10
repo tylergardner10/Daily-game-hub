@@ -28,10 +28,10 @@ export const TYPE_SHORT: Record<GameType, string> = {
 export const GAME_TYPES = Object.keys(KIND) as GameType[];
 
 /** Games put on the group's list when the hub is first claimed. */
-export const STARTERS = ['dailytens', 'krillion', 'costcodle', 'perceptle', 'weddle', 'whentaken', 'maptap'];
+export const STARTERS = ['dailytens', 'krillion', 'costcodle', 'perceptle', 'weddle', 'whentaken', 'maptap', 'timeguessr', 'globle'];
 
 /** Ranked games picked when the hub is first claimed. */
-export const DEFAULT_RANKED = ['dailytens', 'perceptle', 'maptap', 'whentaken'];
+export const DEFAULT_RANKED = ['dailytens', 'perceptle', 'maptap', 'timeguessr', 'globle'];
 
 type Row = [id: string, name: string, url: string, type: GameType, max: number, cat: string, blurb: string];
 

@@ -25,6 +25,8 @@ const COSTCODLE = 'Costcodle #612 3/6\n⬆️🟥\n⬇️🟨\n✅';
 const GEOGUESSR = 'I scored 21,456 points in today’s GeoGuessr Daily Challenge!';
 const CONTEXTO = 'I played contexto.me #812 and got it in 45 guesses.\n\n🟩 3\n🟨 12\n🟥 30';
 const PERCEPTLE = 'Perceptle #120\nScore: 87/100';
+const GLOBLE = '🌎 Dec 9, 2026 🌍\n🔥 3 | Avg. Guesses: 6.12\n🟥🟧🟨🟩 = 4\n\nhttps://globle-game.com\n#globle';
+const TIMEGUESSR = 'TimeGuessr #512 38,450/50,000\n🌎🟩🟩⬛️ 📅🟩🟨⬛️\n🌎🟩🟨⬛️ 📅🟩🟩🟩\nhttps://timeguessr.com';
 
 describe('detectGame', () => {
   it('finds the game named in the text', () => {
@@ -104,5 +106,18 @@ describe('parseScore', () => {
   it('returns null when there is no score', () => {
     expect(read('Wordle 1,634', 'wordle')).toBe(null);
     expect(read('Queens #250 👑', 'queens')).toBe(null);
+  });
+});
+
+describe('the new ranked games', () => {
+  it('finds Globle and TimeGuessr from their share text', () => {
+    expect(detect(GLOBLE)).toBe('globle');
+    expect(detect(TIMEGUESSR)).toBe('timeguessr');
+  });
+
+  it('reads Globle guesses after "=" and the TimeGuessr total out of 50,000', () => {
+    expect(read(GLOBLE, 'globle')).toEqual({ v: 4 });
+    expect(read(TIMEGUESSR, 'timeguessr')).toEqual({ v: 38450 });
+    expect(read('TimeGuessr #512 850/50,000', 'timeguessr')).toEqual({ v: 850 });
   });
 });

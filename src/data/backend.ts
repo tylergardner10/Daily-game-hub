@@ -1,3 +1,4 @@
+import type { SeasonChange } from '../core/scoring';
 import type { Game, Score } from '../core/types';
 
 /** A score as stored in Firestore (the id is the document path). */
@@ -15,6 +16,10 @@ export interface Backend {
   addGame(id: string, g: Game): Promise<void>;
   /** Admin only: which games are ranked. */
   setRanked(ids: string[]): Promise<void>;
+  /** Your own name and icon ('photo', 'initial' or an emoji). */
+  setProfile(p: { name: string; icon: string }): Promise<void>;
+  /** Admin only: close the current Ranked season and start the next one. */
+  startSeason(change: SeasonChange): Promise<void>;
 }
 
 let current: Backend | null = null;
