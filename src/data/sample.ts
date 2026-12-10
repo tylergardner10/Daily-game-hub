@@ -76,6 +76,10 @@ export function localBackend(rerender: () => void): Backend {
       S.ours[id] = { ...BANK[id], from: 'bank', ranked: false };
       return done();
     },
+    removeGame(id) {
+      delete S.ours[id];
+      return done();
+    },
     addGame(id, g) {
       S.ours[id] = g;
       S.custom[id] = g;

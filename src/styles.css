@@ -178,7 +178,67 @@ th.n{text-align:right}
 .links svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 .main{max-width:1080px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px) 120px}
-.screen>h2,#gstats>h2{margin:48px 0 18px;font-size:26px}
+.screen>h2,#gstats>h2,#cmp>h2,#sOver>h2{margin:48px 0 18px;font-size:26px}
+#sGame .shd h1 .rtag{font-size:13px;vertical-align:10px}
+#cmp>h2{margin-top:8px}
+.gstlink{display:inline-flex;align-items:center;min-height:44px;margin-top:14px;font:700 15px var(--fd);color:var(--acc);text-decoration:none}
+.gstlink:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* "You vs the group" on a game's board: where you land, and the last 14 days */
+.cmp{display:grid;gap:16px}
+.cmp>h2{margin-bottom:2px!important}
+.cmpcard{background:var(--card);border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);padding:20px 22px 16px;min-width:0}
+.cmph{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:6px}
+.cmph b{font:800 19px var(--fd)}
+.cmph span{font-size:14px;color:var(--mut)}
+.cstrip{position:relative;height:96px;margin:8px 10px 0}
+.ctrack{position:absolute;left:0;right:0;top:48px;height:2px;border-radius:2px;background:var(--line)}
+.cdot{position:absolute;top:49px;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--mut);box-shadow:0 0 0 2px var(--card);cursor:default}
+.cdot::after{content:"";position:absolute;inset:-7px}
+.cdot.me{width:18px;height:18px;margin:-9px 0 0 -9px;background:var(--acc);z-index:2}
+.cdot:hover,.cdot:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.cavg{position:absolute;top:0;height:62px;display:flex;flex-direction:column;align-items:center}
+.cavg i{position:absolute;top:20px;bottom:0;width:2px;margin-left:-1px;left:0;background:var(--ink);opacity:.75;border-radius:1px}
+.cavg em,.cme{position:absolute;white-space:nowrap;font:600 13px var(--ft);font-style:normal;color:var(--mut)}
+.cavg em{top:0}
+.cavg em b,.cme b{font:800 15px var(--fd);color:var(--ink);margin-left:4px}
+.cme{top:66px;color:var(--ink)}
+.l-c em,.cme.l-c{transform:translateX(-50%)}
+.l-r em,.cme.l-r{transform:translateX(-100%)}
+.cavg.l-c em{left:0}.cavg.l-l em{left:-4px}.cavg.l-r em{left:4px}
+.cme.l-l{margin-left:-6px}.cme.l-r{margin-left:6px}
+.cends{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--mut);margin:2px 0 0}
+.cline{margin:12px 0 0;font-size:15px}
+.cline b{font-weight:700}
+.ckey{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:12px 0 0;font-size:13px;color:var(--mut)}
+.ckey span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:8px}
+.ckey span:first-child{margin-left:0}
+.ckey .kme{background:var(--acc)}.ckey .kother{background:var(--mut)}.ckey .kavg{width:2px;height:14px;border-radius:1px;background:var(--ink);opacity:.75}
+.ckey .line{width:18px;height:2px;border-radius:1px}
+.ckey .kavg.line{background:var(--mut);opacity:1}
+#cmpTrend .ckey{margin:4px 0 10px}
+.ctrend{position:relative;outline:none;border-radius:10px;touch-action:pan-y}
+.ctrend:focus-visible{box-shadow:0 0 0 2px var(--acc)}
+.ctrend svg{display:block;max-width:100%;height:auto;overflow:visible}
+.cgrid{stroke:var(--line);stroke-width:1}
+.ctick{fill:var(--mut);font:500 11px var(--ft)}
+.kup{font-style:normal;margin-left:auto;font-size:12px}
+.cgline{fill:none;stroke:var(--mut);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.cmline{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.cgdot{fill:var(--mut);stroke:var(--card);stroke-width:2}
+.cmdot{fill:var(--acc);stroke:var(--card);stroke-width:2}
+.ccross{stroke:var(--ink);stroke-width:1;opacity:.5}
+.ctip{position:absolute;top:8px;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 8px 24px #0008;border-radius:10px;padding:8px 12px;font-size:13px;color:var(--mut);pointer-events:none;display:flex;flex-direction:column;gap:2px;min-width:150px}
+.ctip[hidden]{display:none}
+.ctip b{color:var(--ink);font:700 13px var(--fd);margin-bottom:2px}
+.ctip strong{color:var(--ink);font:800 15px var(--fd);margin-right:4px}
+.ctr{display:flex;align-items:baseline;gap:6px}
+.ctr::before{content:"";width:12px;height:2px;border-radius:1px;align-self:center;background:var(--mut)}
+.ctr.me::before{background:var(--acc)}
+.ctable{margin-top:10px;font-size:14px}
+.ctable summary{cursor:pointer;color:var(--acc);font:700 14px var(--fd);padding:6px 0;min-height:32px}
+.ctable table{margin-top:6px}
+@media(max-width:600px){.cmpcard{padding:16px 14px 14px}.cstrip{margin:8px 6px 0}}
 .shd{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:20px 32px;margin-bottom:32px}
 .shd h1{font-size:clamp(36px,6vw,56px)}
 .lede{color:var(--mut);font-size:17px;margin:10px 0 0;max-width:56ch}
@@ -684,4 +744,66 @@ button.hid:hover{background:color-mix(in srgb,var(--acc) 16%,transparent)}
 @media(max-width:600px){
   .stack td>.cv{text-align:right}
   .stack td .cv b{font-weight:700}
+}
+
+/* Games card: admin "Remove leaderboard" next to the Leaderboard dropdown */
+.glinks{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}
+.grm{all:unset;cursor:pointer;margin-top:8px;font:700 14px var(--fd);color:var(--mut);display:inline-flex;align-items:center;min-height:32px}
+.grm:hover{color:var(--coral);text-decoration:underline;text-underline-offset:3px}
+.grm:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+
+/* ---------- Stats screen: last 7 days, record cards, recent scores feed ---------- */
+#s-stats>h2{margin:44px 0 16px}
+
+/* Last 7 days strip */
+.sweek:empty{display:none}
+.swh{margin:0 0 10px;font:700 13px var(--fd);color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.swgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.swt{display:flex;flex-direction:column;gap:6px;background:var(--card);border-radius:18px;padding:18px 20px;box-shadow:inset 0 0 0 1px var(--line);min-width:0}
+.swt>span{font-size:14px;color:var(--mut)}
+.swt>b{font:800 34px/1 var(--fd);font-variant-numeric:tabular-nums}
+.swt>b.swnone{font-size:22px;color:var(--mut)}
+.swt>small{font-size:13px;color:var(--mut)}
+.swho{display:flex;align-items:center;gap:10px;min-width:0;font:800 20px/1.2 var(--fd)}
+.swho .av{width:34px;height:34px;font-size:15px}
+.swho .av.emo{font-size:19px}
+
+/* Records by game */
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.recs>.empty{grid-column:1/-1}
+.srcard{display:flex;flex-direction:column;background:var(--card);border-radius:20px;padding:18px 20px 16px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);text-decoration:none;min-width:0}
+.srcard:hover{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.srcard:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.srhead{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:6px}
+.srhead b{font:800 21px/1.15 var(--fd)}
+.srhead .rtag{margin:0}
+.srhead span{margin-left:auto;font-size:13px;color:var(--mut)}
+.srcard ul{list-style:none;margin:0;padding:0}
+.srrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.srrow .av{width:32px;height:32px;font-size:14px}
+.srrow .av.emo{font-size:18px}
+.srwho{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.srwho .ln{font-weight:600;font-size:15px}
+.srwho small{font-size:12.5px;color:var(--mut)}
+.srval{font:800 20px var(--fd);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.srrow:first-child .srval{color:var(--gold)}
+.srrow.none .av{background:transparent;box-shadow:0 0 0 1.5px var(--line);color:var(--mut)}
+.srrow.none .srname{font-size:14px;color:var(--mut)}
+.srgo{margin-top:10px;font:700 14px var(--fd);color:var(--acc)}
+.srcard:hover .srgo{text-decoration:underline;text-underline-offset:3px}
+
+@media(max-width:900px){.swgrid{grid-template-columns:minmax(0,1fr)}
+  /* One card with a line per fact: label on the left, the answer on the right */
+  .swgrid{gap:0;background:var(--card);border-radius:18px;box-shadow:inset 0 0 0 1px var(--line)}
+  .swt{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "s v";align-items:center;gap:2px 14px;background:none;box-shadow:none;border-radius:0;padding:14px 18px}
+  .swt+.swt{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+  .swt>span{grid-area:l;font-weight:600;color:var(--ink)}
+  .swt>small{grid-area:s}
+  .swt>b,.swt>.swho{grid-area:v;justify-self:end}
+  .swt>b{font-size:28px}
+  .swho{font-size:17px;max-width:52vw}
+}
+@media(max-width:600px){
+  .recs{grid-template-columns:minmax(0,1fr)}
+  .srcard{padding:16px 16px 14px}
 }

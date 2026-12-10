@@ -9,12 +9,12 @@ import { applyRanked, applyVis, G, iLike, favsOf, isRanked, S } from './state';
 import { renderBoard, showResult } from './ui/boards';
 import { $, $$, calm, input, labelStackedTables, toast } from './ui/dom';
 import { confirmDeletePlayer, openDeletePlayer, renderFriends } from './ui/friends';
-import { renderGames, toggleGameBoard } from './ui/games';
+import { confirmRemoveGame, openRemoveGame, renderGames, toggleGameBoard } from './ui/games';
 import { onNameInput, pickIcon, renderAccount, renderMe, saveMe } from './ui/me';
 import { confirmScore } from './ui/confirm';
 import { commit, del, fillSelect, focusScoreBox, onPaste, pick, prepare, renderPick, resetForm, startEdit, step, syncPasteSave, syncScoreField } from './ui/post';
 import { confirmSeason, openSeasonDialog, openWeekly, renderRanked, saveWeekly, weeklyClick } from './ui/ranked';
-import { renderRecent, renderStats } from './ui/stats';
+import { renderStats } from './ui/stats';
 
 /* ---------- Rendering ---------- */
 
@@ -25,7 +25,6 @@ function renderAll() {
   renderBoard();
   renderGames();
   renderStats();
-  renderRecent();
   renderRanked();
   renderFriends();
   renderAccount();
@@ -48,11 +47,16 @@ const BACK_TO = ['ranked', 'games', 'stats', 'friends'];
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith('game-') && !prevRoute.startsWith('game-'))
-    S.backTo = BACK_TO.includes(prevRoute) || prevRoute.startsWith('player-') ? prevRoute : 'boards';
+    S.backTo = BACK_TO.includes(prevRoute) || prevRoute.startsWith('player-') || prevRoute.startsWith('stats-') ? prevRoute : 'boards';
   prevRoute = h;
   let scr = SCREENS.includes(h) ? h : 'boards';
   S.detailG = '';
   S.profU = '';
+  S.statG = '';
+  if (h.startsWith('stats-')) {
+    S.statG = h.slice(6);
+    scr = 'stats';
+  }
   if (h.startsWith('game-')) {
     S.detailG = h.slice(5);
     scr = 'boards';
@@ -180,6 +184,12 @@ function wireEvents() {
       setPeriod(b.dataset.p as Period);
       renderBoard();
     });
+  for (const b of $$<HTMLButtonElement>('#sgTabs button'))
+    b.addEventListener('click', () => {
+      S.speriod = b.dataset.sp as Period;
+      renderStats();
+    });
+  $('#sgBack').addEventListener('click', () => go('stats'));
   for (const b of $$<HTMLButtonElement>('#rkTabs button'))
     b.addEventListener('click', () => {
       S.rperiod = b.dataset.rp as Period;
@@ -221,6 +231,8 @@ function wireEvents() {
   $('#back').addEventListener('click', () => go(S.backTo));
   $('#fback').addEventListener('click', () => go('friends'));
   $('#newSeason').addEventListener('click', openSeasonDialog);
+  $('#rmYes').addEventListener('click', confirmRemoveGame);
+  $('#rmNo').addEventListener('click', () => $<HTMLDialogElement>('#rmDlg').close());
   $('#editWeekly').addEventListener('click', openWeekly);
   $('#wSave').addEventListener('click', () => saveWeekly(false));
   $('#wOff').addEventListener('click', () => saveWeekly(true));
@@ -250,6 +262,7 @@ function wireEvents() {
     } else if (d.goview) $<HTMLButtonElement>(`.ftabs [data-v=${d.goview}]`).click();
     else if (d.bgo) go('game-' + d.bgo);
     else if (d.gopen) toggleGameBoard(d.gopen);
+    else if (d.rmgame) openRemoveGame(d.rmgame);
     else if (d.pick) pick(d.pick);
     else if (d.step) step(+d.step);
     else if (d.rank) toggleRanked(d.rank);

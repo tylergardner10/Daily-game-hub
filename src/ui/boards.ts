@@ -8,7 +8,12 @@ import { canChange, G, isRanked, nameOf, rankedOn, S, thisWeek } from '../state'
 
 /** The Back button's text on a game's board: the screen it was opened from. */
 const BACK: Record<string, string> = { boards: 'All leaderboards', ranked: 'Ranked', games: 'Games', stats: 'Stats', friends: 'Friends' };
-const backLabel = () => (S.backTo.startsWith('player-') ? nameOf(S.backTo.slice(7)) : BACK[S.backTo] || BACK.boards);
+const backLabel = () =>
+  S.backTo.startsWith('player-')
+    ? nameOf(S.backTo.slice(7))
+    : S.backTo.startsWith('stats-')
+      ? (G(S.backTo.slice(6))?.name || 'Game') + ' stats'
+      : BACK[S.backTo] || BACK.boards;
 import { $, avatar, nameTag, playUrl, RANK_CHIP } from './dom';
 import { medalClass, podiumHtml, splitPodium } from './podium';
 
@@ -100,7 +105,12 @@ export function renderBoard() {
     post.dataset.post = boardG;
     post.querySelector('span')!.textContent = mine ? 'Edit my score' : 'Post a score';
   }
-  $('#gstats').hidden = !boardG;
+  const sl = $<HTMLAnchorElement>('#bStats');
+  sl.hidden = !boardG;
+  if (boardG) {
+    sl.href = '#stats-' + encodeURIComponent(boardG);
+    sl.textContent = `See ${G(boardG)!.name} stats →`;
+  }
   $('#bTitle').textContent = boardG ? G(boardG)!.name : 'Leaderboards';
   const rank = $('#bRank');
   rank.hidden = !boardG || !isRanked(boardG);
