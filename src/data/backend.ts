@@ -1,5 +1,6 @@
 import type { SeasonChange } from '../core/scoring';
 import type { Game, Score } from '../core/types';
+import type { Weekly } from '../core/weeks';
 
 /** A score as stored in Firestore (the id is the document path). */
 export type ScoreDoc = Omit<Score, 'id'>;
@@ -20,6 +21,8 @@ export interface Backend {
   setProfile(p: { name: string; icon: string }): Promise<void>;
   /** Admin only: delete a player's profile and every score they posted. */
   deletePlayer(uid: string): Promise<void>;
+  /** Admin only: set the weekly Ranked rotation, or turn it off with null. */
+  setWeekly(w: Weekly | null): Promise<void>;
   /** Admin only: close the current Ranked season and start the next one. */
   startSeason(change: SeasonChange): Promise<void>;
 }

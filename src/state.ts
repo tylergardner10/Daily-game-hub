@@ -1,5 +1,6 @@
 import { oldestOpenDate, today } from './core/dates';
 import { BANK } from './core/games';
+import { weekOf, type Weekly } from './core/weeks';
 import type { Game, GameLookup, PastSeason, Period, Player, Score, Season } from './core/types';
 import { applyVisibility } from './core/visibility';
 
@@ -26,11 +27,15 @@ export const S = {
   season: { n: 1, start: '' } as Season,
   /** Finished seasons, oldest first, from config/main.past. */
   past: [] as PastSeason[],
+  /** Weekly Ranked rotation, from config/main.weekly; null when it isn't set up. */
+  weekly: null as Weekly | null,
   /** Names for example players. Real names come from players/{uid}.name. */
   sampleNames: {} as Record<string, string>,
 
   /* Screen state */
   period: 'today' as Period,
+  /** The Ranked tab's own period. In weekly mode 'week' means this Monday–Sunday. */
+  rperiod: 'today' as Period,
   /** Games screen tab. */
   view: 'ranked' as 'ranked' | 'favs' | 'bank',
   /** Games screen category chip. */
@@ -53,9 +58,14 @@ export const nameOf = (id: string) =>
 
 export const isRanked = (id: string) => !!S.ours[id]?.ranked;
 
-/** Whether a game was ranked on a given day: the current season's games, or that past season's own list. */
+/** This week's rotation week, when weekly Ranked has started. */
+export const thisWeek = () => weekOf(S.weekly, today());
+
+/** Whether a game was ranked on a given day: that week's games, the current season's, or a past season's. */
 export function rankedOn(date: string): (id: string) => boolean {
-  if (!S.season.start || date >= S.season.start) return isRanked;
+  const wk = weekOf(S.weekly, date);
+  if (wk) return (id) => wk.games.includes(id);
+  if (!S.season.start || date >= S.season.start) return (id) => S.rankedIds.includes(id);
   const p = S.past.find((x) => (!x.start || date >= x.start) && date <= x.end);
   return p ? (id) => p.ranked.includes(id) : () => false;
 }
@@ -66,8 +76,12 @@ export const ownerName = () => (S.ownerId ? nameOf(S.ownerId) : 'The admin');
 /** You can change your own scores from today or yesterday; the admin can fix any score. */
 export const canChange = (s: Score) => S.isOwner || (s.uid === S.uid && s.date >= oldestOpenDate());
 
+/** The games ranked right now: this week's rotation games once weekly Ranked has started, else the season's. */
+export const currentRanked = () => thisWeek()?.games || S.rankedIds;
+
 export function applyRanked() {
-  for (const id of Object.keys(S.ours)) S.ours[id] = { ...S.ours[id], ranked: S.rankedIds.includes(id) };
+  const ids = currentRanked();
+  for (const id of Object.keys(S.ours)) S.ours[id] = { ...S.ours[id], ranked: ids.includes(id) };
 }
 
 export function applyVis() {

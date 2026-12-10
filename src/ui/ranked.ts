@@ -1,25 +1,54 @@
 import { daysAgo, inPeriod, nice, PERIOD_LABEL, today } from '../core/dates';
 import { esc, fmt, fmtAvg, ORD, plural } from '../core/format';
-import { inSeason, nextSeason, pastStandings, RANKED_POINTS, rankedAwards, rankedStandings, rankRows } from '../core/scoring';
+import { inSeason, nextSeason, pastStandings, RANKED_POINTS, rankedAwards, rankedStandings, rankRows, type RaceRow } from '../core/scoring';
 import type { PastSeason } from '../core/types';
 import { backend } from '../data/backend';
-import { allIds, G, isRanked, nameOf, ownerName, S } from '../state';
-import { $, avatar, plink, toast, you } from './dom';
+import { addDays, mondayOf, nextMonday, pastWeeks, weekOf, weekStandings, type Week } from '../core/weeks';
+import { allIds, G, isRanked, nameOf, ownerName, S, thisWeek } from '../state';
+import { $, avatar, input, plink, toast, you } from './dom';
 import { medalClass, podiumHtml, splitPodium } from './podium';
 
 const rankedGames = () => Object.keys(S.ours).filter(isRanked).sort((a, b) => G(a)!.name.localeCompare(G(b)!.name));
 
-/** Scores that count on the Ranked screen right now: the chosen period, inside the current season. */
-const keep = (s: { date: string }) => inPeriod(S.period, s.date) && inSeason(s.date, S.season);
+/**
+ * Scores that count on the Ranked screen right now. Weekly mode: today, or this Monday to today.
+ * Otherwise the chosen period, inside the current season.
+ */
+function keep(s: { date: string }) {
+  const wk = thisWeek(), t = today();
+  if (wk) return S.rperiod === 'today' ? s.date === t : s.date >= wk.start && s.date <= t;
+  return inPeriod(S.rperiod, s.date) && inSeason(s.date, S.season);
+}
 
-const periodLabel = () => (S.period === 'today' ? 'Today' : S.period === 'all' ? 'This season' : PERIOD_LABEL[S.period]);
+const periodLabel = () =>
+  S.rperiod === 'today' ? 'Today' : thisWeek() ? 'This week' : S.rperiod === 'all' ? 'This season' : PERIOD_LABEL[S.rperiod];
+
+const weekDates = (w: Week) => nice(w.start) + ' – ' + nice(w.end);
+const gameNames = (ids: string[]) => ids.map((id) => G(id)?.name || id).join(', ');
 
 const seasonSince = () => (S.season.start ? 'started ' + nice(S.season.start) : 'since the first score');
 
 /** The Ranked screen: the season's points race, each ranked game's leaders, how it works, past seasons. */
 export function renderRanked() {
+  const wk = thisWeek();
+  // Weekly mode only has Today and This week.
+  if (wk && (S.rperiod === 'month' || S.rperiod === 'all')) S.rperiod = 'week';
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#rkTabs button')) {
+    const p = b.dataset.rp!;
+    b.hidden = !!wk && (p === 'month' || p === 'all');
+    if (p === 'week') b.textContent = wk ? 'This week' : '7 days';
+    b.setAttribute('aria-pressed', String(p === S.rperiod));
+  }
   const rg = rankedGames();
-  $('#rkLede').textContent = `Season ${S.season.n} · ${seasonSince()}. Each day, the top three in each ranked game earn points. Most points when the season ends wins.`;
+  $('#rkLede').textContent = wk
+    ? `Week of ${nice(wk.start)} · rotation week ${wk.slot + 1}. Points are earned every day and add up over the week. Most points by Sunday night wins the week; Monday starts fresh.`
+    : `Season ${S.season.n} · ${seasonSince()}. Each day, the top three in each ranked game earn points. Most points when the season ends wins.`;
+  const next = !wk && S.weekly ? weekOf(S.weekly, addDays(S.weekly.start, 0)) : null;
+  const nx = $('#rkNext');
+  nx.hidden = !next;
+  nx.innerHTML = next
+    ? `<b>Weekly Ranked starts ${esc(nice(next.start))}.</b> Week 1 games: ${esc(gameNames(next.games))}. Points will reset every Monday.`
+    : '';
   $('#rgames').innerHTML = rg.length
     ? '<div class="rgl">' + rg.map((id) => `<a href="#game-${esc(id)}">${esc(G(id)!.name)}</a>`).join('') + '</div>'
     : '<p class="hint">No ranked games yet. ' +
@@ -31,7 +60,8 @@ export function renderRanked() {
   renderHow(rg);
   renderToday();
   renderPast();
-  $('#newSeason').hidden = !S.isOwner;
+  $('#newSeason').hidden = !S.isOwner || !!wk;
+  $('#editWeekly').hidden = !S.isOwner;
 }
 
 function renderPoints(rg: string[]) {
@@ -45,7 +75,7 @@ function renderPoints(rg: string[]) {
       (top.length
         ? podiumHtml(
             top.map((r) => ({ id: r.id, rank: r.rank, value: plural(r.pts, 'pt'), note: note(r) })),
-            'ranked|' + S.season.n + '|' + S.period,
+            'ranked|' + (thisWeek()?.start || S.season.n) + '|' + S.rperiod,
             'Points leaders',
           )
         : '<p class="hint" style="text-align:center;margin:16px 0 4px">No points yet. A game-day earns points once two or more people post it.</p>') +
@@ -64,7 +94,7 @@ function renderPoints(rg: string[]) {
 
 /** One card per ranked game with its top three for the period. */
 function renderLeaders(rg: string[]) {
-  const day = S.period === 'today';
+  const day = S.rperiod === 'today';
   $('#gleaders').innerHTML = rg.length
     ? rg
         .map((id) => {
@@ -101,8 +131,8 @@ function renderHow(rg: string[]) {
     });
   }
   const games = rg.map((id) => G(id)!.name);
-  $('#howBody').innerHTML = `
-  <p><b>The games.</b> ${games.length ? plural(games.length, 'game') + ' count this season: ' + esc(games.join(', ')) + '.' : 'No games are ranked yet.'}</p>
+  const wk = thisWeek();
+  const points = `
   <p><b>Earning points.</b> Every day, in each ranked game:</p>
   <div class="howpts"><span class="gold">1st <b>+${p1}</b></span><span class="silver">2nd <b>+${p2}</b></span><span class="bronze">3rd <b>+${p3}</b></span></div>
   <ul>
@@ -110,7 +140,22 @@ function renderHow(rg: string[]) {
    <li>A game-day only counts when <b>two or more people</b> post that game.</li>
    <li>A miss (didn’t solve it) earns nothing.</li>
    <li>You can post or change today’s and yesterday’s scores, so points can still move until the day after.</li>
-  </ul>
+  </ul>`;
+  if (wk && S.weekly) {
+    const slots = S.weekly.rot.map((g, i) => ({ g, i })).filter((x) => x.g.length);
+    $('#howBody').innerHTML = `
+  <p><b>This week’s games.</b> ${esc(games.join(', ')) || 'None'}.</p>${points}
+  <p><b>Each day</b> starts at 0: the Today tab shows the points earned today.</p>
+  <p><b>Each week</b> (Monday to Sunday) your daily points add up. The <b>most points by Sunday night wins the week</b>; if points are tied, more first places wins. Every Monday the totals reset and the next week’s games take over.</p>
+  <p><b>The rotation.</b></p>
+  <ol class="rot">${slots
+    .map((x) => `<li class="${x.i === wk.slot ? 'on' : ''}"><b>Week ${x.i + 1}${x.i === wk.slot ? ' · this week' : ''}</b><span>${esc(gameNames(x.g))}</span></li>`)
+    .join('')}</ol>
+  <p class="hint">After the last week the rotation starts again from week 1.</p>`;
+    return;
+  }
+  $('#howBody').innerHTML = `
+  <p><b>The games.</b> ${games.length ? plural(games.length, 'game') + ' count this season: ' + esc(games.join(', ')) + '.' : 'No games are ranked yet.'}</p>${points}
   <p><b>Winning.</b> Whoever has the <b>most points when the season ends</b> is the Season Champion. If points are tied, more first places wins.</p>
   <p><b>Seasons.</b> This is Season ${S.season.n} (${esc(seasonSince())}). ${esc(ownerName())} ends a season and starts the next one; finished seasons stay below under Past seasons.</p>`;
 }
@@ -130,22 +175,34 @@ function renderToday() {
 
 const seasonDates = (p: PastSeason) => (p.start ? nice(p.start) + ' – ' : 'Until ') + nice(p.end);
 
+/** A champion line and top three, for a finished week or season. */
+function pastCard(title: string, dates: string, rows: RaceRow[], champ: string, games: string[]) {
+  const top = rows.filter((r) => r.pts > 0).slice(0, 3);
+  const who = champ || top[0]?.id || '';
+  return `<details class="ps"><summary><span class="psn">${esc(title)}</span><span class="psd">${esc(dates)}</span>${
+    who ? `<span class="psc">${avatar(who)}<span>${esc(nameOf(who))}</span> <em>Champion</em></span>` : '<span class="psc">No champion</span>'
+  }</summary>${
+    top.length
+      ? '<ol>' + top.map((r) => `<li class="${medalClass(r.rank)}"><span class="mr">${r.rank}</span><span class="ln">${esc(nameOf(r.id))}</span><span class="lv">${plural(r.pts, 'pt')}</span></li>`).join('') + '</ol>'
+      : '<p class="hint">No points were scored.</p>'
+  }<p class="hint">Ranked games: ${esc(gameNames(games) || 'none')}</p></details>`;
+}
+
 function renderPast() {
-  $('#pastHead').hidden = !S.past.length;
-  $('#pseasons').innerHTML = [...S.past]
+  const wk = thisWeek();
+  const weeks = pastWeeks(S.weekly, today()).map((w) =>
+    pastCard(`Week of ${nice(w.start)}`, weekDates(w) + ' · rotation week ' + (w.slot + 1), weekStandings(w, S.scores, G), '', w.games),
+  );
+  // Once weekly Ranked is running, the season that was going when it started is finished too.
+  const seasons: PastSeason[] = [...S.past];
+  if (wk && S.weekly) seasons.push({ n: S.season.n, start: S.season.start, end: addDays(S.weekly.start, -1), ranked: S.rankedIds, champ: '' });
+  const ss = seasons
+    .filter((p) => !p.start || p.start <= p.end)
     .reverse()
-    .map((p) => {
-      const rows = pastStandings(p, S.scores, G).filter((r) => r.pts > 0).slice(0, 3);
-      const champ = p.champ || rows[0]?.id || '';
-      return `<details class="ps"><summary><span class="psn">Season ${p.n}</span><span class="psd">${esc(seasonDates(p))}</span>${
-        champ ? `<span class="psc">${avatar(champ)}<span>${esc(nameOf(champ))}</span> <em>Champion</em></span>` : '<span class="psc">No champion</span>'
-      }</summary>${
-        rows.length
-          ? '<ol>' + rows.map((r) => `<li class="${medalClass(r.rank)}"><span class="mr">${r.rank}</span><span class="ln">${esc(nameOf(r.id))}</span><span class="lv">${plural(r.pts, 'pt')}</span></li>`).join('') + '</ol>'
-          : '<p class="hint">No points were scored.</p>'
-      }<p class="hint">Ranked games: ${esc(p.ranked.map((id) => G(id)?.name || id).join(', ') || 'none')}</p></details>`;
-    })
-    .join('');
+    .map((p) => pastCard(`Season ${p.n}`, seasonDates(p), pastStandings(p, S.scores, G), p.champ, p.ranked));
+  $('#pastHead').hidden = !weeks.length && !ss.length;
+  $('#pastHead').textContent = weeks.length ? 'Past weeks' : 'Past seasons';
+  $('#pseasons').innerHTML = weeks.join('') + (weeks.length && ss.length ? '<h3 class="pss">Seasons</h3>' : '') + ss.join('');
 }
 
 /* ---------- Admin: start a new season ---------- */
@@ -184,5 +241,87 @@ export async function confirmSeason() {
     h.textContent = 'Couldn’t start it: ' + ((err as Error)?.message || 'no permission') + '. Has the new firestore.rules been published?';
   } finally {
     btn.disabled = false;
+  }
+}
+
+/* ---------- Admin: weekly rotation ---------- */
+
+const WEEKS = 5;
+/** The rotation being edited, one list of game ids per week. */
+let draft: string[][] = [];
+let draftWeek = 0;
+
+/** Open the rotation editor. Week 1 starts from the current ranked games if nothing is set yet. */
+export function openWeekly() {
+  const w = S.weekly;
+  draft = Array.from({ length: Math.max(WEEKS, w?.rot.length || 0) }, (_, i) => [...(w?.rot[i] || (i === 0 ? S.rankedIds : []))]);
+  draftWeek = thisWeek()?.slot ?? 0;
+  input('#wStart').value = w?.start || nextMonday(today());
+  $('#wOff').hidden = !w;
+  $('#wHint').textContent = '';
+  drawWeekly();
+  $<HTMLDialogElement>('#weekDlg').showModal();
+}
+
+/** Redraw the editor. `list` false keeps the game list (and its scroll position) as it is. */
+function drawWeekly(list = true) {
+  const start = input('#wStart').value;
+  $('#wStartNote').textContent = start ? 'Week 1 runs ' + nice(mondayOf(start)) + ' – ' + nice(addDays(mondayOf(start), 6)) + '.' : '';
+  $('#wTabs').innerHTML = draft
+    .map(
+      (g, i) =>
+        `<button type="button" role="tab" data-wk="${i}" aria-selected="${i === draftWeek}" class="${g.length ? '' : 'empty'}">Week ${i + 1}<small>${g.length ? plural(g.length, 'game') : 'skipped'}</small></button>`,
+    )
+    .join('');
+  const on = new Set(draft[draftWeek]);
+  $('#wCount').textContent = `Week ${draftWeek + 1}: ` + (on.size ? gameNames([...on]) : 'no games (this week is skipped)');
+  if (!list) return;
+  // This week's games first, then everything else A to Z.
+  const ids = allIds()
+    .filter((id) => G(id))
+    .sort((a, b) => +on.has(b) - +on.has(a) || G(a)!.name.localeCompare(G(b)!.name));
+  $('#wGames').scrollTop = 0;
+  $('#wGames').innerHTML = ids
+    .map((id) => `<label class="sng"><input type="checkbox" value="${esc(id)}"${on.has(id) ? ' checked' : ''}><span>${esc(G(id)!.name)}</span></label>`)
+    .join('');
+}
+
+/** Clicks and ticks inside the rotation editor. */
+export function weeklyClick(e: Event) {
+  const t = e.target as HTMLElement;
+  const tab = t.closest<HTMLButtonElement>('[data-wk]');
+  if (tab && e.type === 'click') {
+    draftWeek = +tab.dataset.wk!;
+    drawWeekly();
+  } else if (t instanceof HTMLInputElement && t.type === 'checkbox' && e.type === 'change') {
+    draft[draftWeek] = [...document.querySelectorAll<HTMLInputElement>('#wGames input:checked')].map((x) => x.value);
+    drawWeekly(false);
+  } else if (t.id === 'wStart' && e.type === 'change') drawWeekly(false);
+}
+
+export async function saveWeekly(off: boolean) {
+  const h = $('#wHint');
+  const start = input('#wStart').value;
+  if (!off) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) {
+      h.textContent = 'Pick the date the first week starts.';
+      return;
+    }
+    if (!draft.some((g) => g.length)) {
+      h.textContent = 'Give at least one week some games.';
+      return;
+    }
+  }
+  // Leave off empty weeks at the end, so the rotation is as long as what was filled in.
+  let last = draft.length;
+  while (last > 0 && !draft[last - 1].length) last--;
+  const rot = draft.slice(0, last).map((g) => [...g]);
+  try {
+    if (!off) for (const id of new Set(rot.flat())) if (!S.ours[id]) await backend().adoptGame(id);
+    await backend().setWeekly(off ? null : { start: mondayOf(start), rot });
+    $<HTMLDialogElement>('#weekDlg').close();
+    toast(off ? 'Weekly Ranked is off' : 'Weekly rotation saved');
+  } catch (err) {
+    h.textContent = 'Couldn’t save: ' + ((err as Error)?.message || 'no permission') + '. Has the new firestore.rules been published?';
   }
 }
