@@ -10,6 +10,7 @@ import { canChange, G, isRanked, nameOf, rankedOn, S, thisWeek } from '../state'
 const BACK: Record<string, string> = { boards: 'All leaderboards', ranked: 'Ranked', games: 'Games', stats: 'Stats', friends: 'Friends' };
 const backLabel = () => (S.backTo.startsWith('player-') ? nameOf(S.backTo.slice(7)) : BACK[S.backTo] || BACK.boards);
 import { $, avatar, nameTag, playUrl, RANK_CHIP } from './dom';
+import { renderCompare } from './compare';
 import { medalClass, podiumHtml, splitPodium } from './podium';
 
 /** The group's games, most played today first. */
@@ -101,6 +102,7 @@ export function renderBoard() {
     post.querySelector('span')!.textContent = mine ? 'Edit my score' : 'Post a score';
   }
   $('#gstats').hidden = !boardG;
+  renderCompare(boardG);
   $('#bTitle').textContent = boardG ? G(boardG)!.name : 'Leaderboards';
   const rank = $('#bRank');
   rank.hidden = !boardG || !isRanked(boardG);

@@ -178,7 +178,63 @@ th.n{text-align:right}
 .links svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 .main{max-width:1080px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px) 120px}
-.screen>h2,#gstats>h2{margin:48px 0 18px;font-size:26px}
+.screen>h2,#gstats>h2,#cmp>h2{margin:48px 0 18px;font-size:26px}
+
+/* "You vs the group" on a game's board: where you land, and the last 14 days */
+.cmp{display:grid;gap:16px}
+.cmp>h2{margin-bottom:2px!important}
+.cmpcard{background:var(--card);border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);padding:20px 22px 16px;min-width:0}
+.cmph{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:6px}
+.cmph b{font:800 19px var(--fd)}
+.cmph span{font-size:14px;color:var(--mut)}
+.cstrip{position:relative;height:96px;margin:8px 10px 0}
+.ctrack{position:absolute;left:0;right:0;top:48px;height:2px;border-radius:2px;background:var(--line)}
+.cdot{position:absolute;top:49px;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--mut);box-shadow:0 0 0 2px var(--card);cursor:default}
+.cdot::after{content:"";position:absolute;inset:-7px}
+.cdot.me{width:18px;height:18px;margin:-9px 0 0 -9px;background:var(--acc);z-index:2}
+.cdot:hover,.cdot:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.cavg{position:absolute;top:0;height:62px;display:flex;flex-direction:column;align-items:center}
+.cavg i{position:absolute;top:20px;bottom:0;width:2px;margin-left:-1px;left:0;background:var(--ink);opacity:.75;border-radius:1px}
+.cavg em,.cme{position:absolute;white-space:nowrap;font:600 13px var(--ft);font-style:normal;color:var(--mut)}
+.cavg em{top:0}
+.cavg em b,.cme b{font:800 15px var(--fd);color:var(--ink);margin-left:4px}
+.cme{top:66px;color:var(--ink)}
+.l-c em,.cme.l-c{transform:translateX(-50%)}
+.l-r em,.cme.l-r{transform:translateX(-100%)}
+.cavg.l-c em{left:0}.cavg.l-l em{left:-4px}.cavg.l-r em{left:4px}
+.cme.l-l{margin-left:-6px}.cme.l-r{margin-left:6px}
+.cends{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--mut);margin:2px 0 0}
+.cline{margin:12px 0 0;font-size:15px}
+.cline b{font-weight:700}
+.ckey{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:12px 0 0;font-size:13px;color:var(--mut)}
+.ckey span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:8px}
+.ckey span:first-child{margin-left:0}
+.ckey .kme{background:var(--acc)}.ckey .kother{background:var(--mut)}.ckey .kavg{width:2px;height:14px;border-radius:1px;background:var(--ink);opacity:.75}
+.ckey .line{width:18px;height:2px;border-radius:1px}
+.ckey .kavg.line{background:var(--mut);opacity:1}
+#cmpTrend .ckey{margin:4px 0 10px}
+.ctrend{position:relative;outline:none;border-radius:10px;touch-action:pan-y}
+.ctrend:focus-visible{box-shadow:0 0 0 2px var(--acc)}
+.ctrend svg{display:block;max-width:100%;height:auto;overflow:visible}
+.cgrid{stroke:var(--line);stroke-width:1}
+.ctick{fill:var(--mut);font:500 11px var(--ft)}
+.kup{font-style:normal;margin-left:auto;font-size:12px}
+.cgline{fill:none;stroke:var(--mut);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.cmline{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.cgdot{fill:var(--mut);stroke:var(--card);stroke-width:2}
+.cmdot{fill:var(--acc);stroke:var(--card);stroke-width:2}
+.ccross{stroke:var(--ink);stroke-width:1;opacity:.5}
+.ctip{position:absolute;top:8px;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 8px 24px #0008;border-radius:10px;padding:8px 12px;font-size:13px;color:var(--mut);pointer-events:none;display:flex;flex-direction:column;gap:2px;min-width:150px}
+.ctip[hidden]{display:none}
+.ctip b{color:var(--ink);font:700 13px var(--fd);margin-bottom:2px}
+.ctip strong{color:var(--ink);font:800 15px var(--fd);margin-right:4px}
+.ctr{display:flex;align-items:baseline;gap:6px}
+.ctr::before{content:"";width:12px;height:2px;border-radius:1px;align-self:center;background:var(--mut)}
+.ctr.me::before{background:var(--acc)}
+.ctable{margin-top:10px;font-size:14px}
+.ctable summary{cursor:pointer;color:var(--acc);font:700 14px var(--fd);padding:6px 0;min-height:32px}
+.ctable table{margin-top:6px}
+@media(max-width:600px){.cmpcard{padding:16px 14px 14px}.cstrip{margin:8px 6px 0}}
 .shd{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:20px 32px;margin-bottom:32px}
 .shd h1{font-size:clamp(36px,6vw,56px)}
 .lede{color:var(--mut);font-size:17px;margin:10px 0 0;max-width:56ch}
