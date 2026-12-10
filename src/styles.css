@@ -372,10 +372,10 @@ label{margin:18px 0 6px}
 
 /* Medal colors (gold, silver, bronze) for 1st-3rd anywhere in a list */
 .gold{--m:var(--gold)}.silver{--m:var(--silver)}.bronze{--m:var(--bronze)}
-.lst li.gold,.lst li.silver,.lst li.bronze{font-weight:700}
-.lst li.gold .lr,.lst li.silver .lr,.lst li.bronze .lr,.gl .mr,.ps .mr{display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;font:800 15px/1 var(--fd);color:#14110a;background:var(--m)}
-.lst li.gold .lv,.lst li.silver .lv,.lst li.bronze .lv{color:var(--m)}
-.lst li.gold{background:color-mix(in srgb,var(--gold) 9%,transparent)}
+.lst li.gold,.lst li.silver,.lst li.bronze,.gdrop li.gold,.gdrop li.silver,.gdrop li.bronze{font-weight:700}
+.lst li.gold .lr,.lst li.silver .lr,.lst li.bronze .lr,.gdrop li.gold .lr,.gdrop li.silver .lr,.gdrop li.bronze .lr,.gl .mr,.ps .mr{display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;font:800 15px/1 var(--fd);color:#14110a;background:var(--m)}
+.lst li.gold .lv,.lst li.silver .lv,.lst li.bronze .lv,.gdrop li.gold .lv,.gdrop li.silver .lv,.gdrop li.bronze .lv{color:var(--m)}
+.lst li.gold,.gdrop li.gold{background:color-mix(in srgb,var(--gold) 9%,transparent)}
 .aw.gold .p,.aw.silver .p,.aw.bronze .p{color:var(--m)}
 
 /* Avatars: Google photo, emoji or initial */
@@ -513,7 +513,19 @@ label{margin:18px 0 6px}
 .bacts[hidden],.bacts .playg[hidden]{display:none}
 
 /* Games tab: game names open their leaderboard */
-.glink{color:inherit;text-decoration:none}
-.glink:hover{color:var(--acc);text-decoration:underline;text-underline-offset:4px}
-.gboard{display:inline-block;margin-top:8px;font:700 14px var(--fd);color:var(--acc);text-decoration:none}
+.glink{all:unset;cursor:pointer;color:inherit;font:inherit}
+.glink:hover,.glink[aria-expanded=true]{color:var(--acc)}
+.glink:focus-visible,.gboard:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+.gboard{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-top:8px;font:700 14px var(--fd);color:var(--acc)}
 .gboard:hover{text-decoration:underline;text-underline-offset:3px}
+.gboard svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.gboard[aria-expanded=true] svg{transform:rotate(180deg)}
+.gdrop{grid-column:1/-1;background:var(--bg);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:12px 0 14px;animation:gdrop .18s ease-out}
+@keyframes gdrop{from{opacity:0;transform:translateY(-4px)}}
+.gdrop .gdh{margin:0 0 4px;padding:0 18px;font:700 13px var(--fd);color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.gdrop ol{list-style:none;margin:0;padding:0}
+.gdrop li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 18px;font-size:15px}
+.gdrop li+li{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.gdrop .hid,.gdrop .hint{margin:6px 18px}
+.gfull{display:inline-block;margin:10px 18px 0;font:700 14px var(--fd);color:var(--acc);text-decoration:none}
+.gfull:hover{text-decoration:underline;text-underline-offset:3px}

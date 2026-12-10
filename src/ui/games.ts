@@ -2,6 +2,7 @@ import { today } from '../core/dates';
 import { better, esc, fmt, key } from '../core/format';
 import { KIND } from '../core/games';
 import { allIds, favsOf, G, iLike, isRanked, likeCount, nameOf, ownerName, S, thisWeek } from '../state';
+import { miniBoard } from './boards';
 import { $, HEART, playUrl } from './dom';
 import { fillSelect } from './post';
 
@@ -10,11 +11,21 @@ const matches = (id: string, q: string) => {
   return key(g.name + ' ' + (g.cat || '') + ' ' + (g.blurb || '')).includes(q);
 };
 
+/** Games whose leaderboard dropdown is open. Stays open while you switch tabs or search. */
+const open = new Set<string>();
+
+/** Open or close a game's leaderboard dropdown. */
+export function toggleGameBoard(id: string) {
+  if (open.has(id)) open.delete(id);
+  else open.add(id);
+  renderGames();
+}
+
 function card(id: string) {
   const g = G(id)!, t = today(), onList = !!S.ours[id];
   const ts = S.scores.filter((s) => s.date === t && s.game === id).sort((a, b) => better(g, a.value, b.value));
   const mine = ts.find((s) => s.uid === S.uid);
-  const url = playUrl(g.url), n = likeCount(id);
+  const url = playUrl(g.url), n = likeCount(id), isOpen = open.has(id);
   // In weekly mode the ranked games come from the rotation (Ranked tab), so there is no per-game switch.
   const badge = S.isOwner && !thisWeek()
     ? `<button type="button" class="rtog" data-rank="${esc(id)}" aria-pressed="${isRanked(id)}">Ranked</button>`
@@ -30,13 +41,13 @@ function card(id: string) {
             : 'Nobody has posted today'
       }${mine ? ` · <span class="done">You: ${esc(fmt(g, mine.value))}</span>` : ''}</p>`
     : '';
-  return `<article class="gr"><div class="gmain"><div class="gname"><h3><a class="glink" href="#game-${esc(id)}" title="See the ${esc(g.name)} leaderboard">${esc(g.name)}</a></h3>${badge}${
+  return `<article class="gr"><div class="gmain"><div class="gname"><h3><button type="button" class="glink" data-gopen="${esc(id)}" aria-expanded="${isOpen}">${esc(g.name)}</button></h3>${badge}${
     S.view === 'bank' && onList ? '<span class="onlist">Has a board</span>' : ''
   }</div>
-  ${g.blurb ? `<p class="gdesc">${esc(g.blurb)}</p>` : ''}<p class="gmeta">${g.cat ? esc(g.cat) + '<span class="xs"> · ' : '<span class="xs">'}${esc(KIND[g.type])}</span></p>${todayLine}<a class="gboard" href="#game-${esc(id)}">Leaderboard →</a></div>
+  ${g.blurb ? `<p class="gdesc">${esc(g.blurb)}</p>` : ''}<p class="gmeta">${g.cat ? esc(g.cat) + '<span class="xs"> · ' : '<span class="xs">'}${esc(KIND[g.type])}</span></p>${todayLine}<button type="button" class="gboard" data-gopen="${esc(id)}" aria-expanded="${isOpen}">${isOpen ? 'Hide leaderboard' : 'Leaderboard'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
   <div class="gacts"><button class="heart" type="button" data-like="${esc(id)}" aria-pressed="${iLike(id)}" aria-label="Favorite ${esc(g.name)}">${HEART}${n || ''}</button>${
     url ? `<a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener">Play</a>` : ''
-  }<button class="btn" type="button" data-post="${esc(id)}">${mine ? 'Edit' : 'Post'}<span class="xs">&nbsp;score</span></button></div></article>`;
+  }<button class="btn" type="button" data-post="${esc(id)}">${mine ? 'Edit' : 'Post'}<span class="xs">&nbsp;score</span></button></div>${isOpen ? `<div class="gdrop">${miniBoard(id)}</div>` : ''}</article>`;
 }
 
 /** The Games screen: Ranked games, Favorites, All games. */
