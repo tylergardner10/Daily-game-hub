@@ -160,3 +160,35 @@ function recapHtml() {
     : '';
   return `<section class="recap" aria-label="Yesterday’s results"><div class="rch"><b>Yesterday</b><span>${esc(nice(y))} · ${r.games.length} ${r.games.length === 1 ? 'game' : 'games'} played</span></div>${top}<div class="rcgames">${games}</div></section>`;
 }
+
+/**
+ * One game's compact leaderboard, for the dropdown on the Games tab: today's order,
+ * or the last 7 days' averages when nobody has posted today.
+ */
+export function miniBoard(id: string) {
+  const t = today();
+  let day = true;
+  let { g, rows } = rankRows(id, S.scores, G, (s) => s.date === t, true);
+  const hidden = S.hiddenToday[id];
+  if (!rows.length && !hidden) {
+    const week = rankRows(id, S.scores, G, (s) => inPeriod('week', s.date), false);
+    if (week.rows.length) {
+      day = false;
+      ({ g, rows } = week);
+    }
+  }
+  const any = S.scores.some((s) => s.game === id);
+  const val = (r: RankRow) => (day ? fmt(g, r.v) : fmtAvg(g, r.v));
+  const title = day ? 'Today' : 'Nobody has posted today. Last 7 days, average score';
+  return `<p class="gdh">${esc(title)}</p>${hidden ? '<p class="hid">' + esc(hidNote(id)) + '</p>' : ''}${
+    rows.length
+      ? '<ol>' +
+        rows
+          .map((r) => `<li class="${medalClass(r.rank)}"><span class="lr">${r.rank}</span><span class="ln">${plink(r.id)}${you(r.id)}</span><span class="lv">${esc(val(r))}</span></li>`)
+          .join('') +
+        '</ol>'
+      : hidden
+        ? ''
+        : `<p class="hint">${any ? 'Nobody has posted in the last 7 days.' : 'No scores yet. Post one to start this leaderboard.'}</p>`
+  }${any ? `<a class="gfull" href="#game-${esc(id)}">Full board and stats →</a>` : ''}`;
+}

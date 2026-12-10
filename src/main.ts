@@ -9,7 +9,7 @@ import { applyRanked, applyVis, G, iLike, favsOf, isRanked, S } from './state';
 import { renderBoard } from './ui/boards';
 import { $, $$, input, labelStackedTables, toast } from './ui/dom';
 import { confirmDeletePlayer, openDeletePlayer, renderFriends } from './ui/friends';
-import { renderGames } from './ui/games';
+import { renderGames, toggleGameBoard } from './ui/games';
 import { onNameInput, pickIcon, renderAccount, renderMe, saveMe } from './ui/me';
 import { confirmScore } from './ui/confirm';
 import { commit, del, fillSelect, focusScoreBox, onPaste, pick, prepare, renderPick, resetForm, startEdit, step, syncScoreField } from './ui/post';
@@ -227,6 +227,7 @@ function wireEvents() {
       renderGames();
     } else if (d.goview) $<HTMLButtonElement>(`.ftabs [data-v=${d.goview}]`).click();
     else if (d.bgo) go('game-' + d.bgo);
+    else if (d.gopen) toggleGameBoard(d.gopen);
     else if (d.pick) pick(d.pick);
     else if (d.step) step(+d.step);
     else if (d.rank) toggleRanked(d.rank);
