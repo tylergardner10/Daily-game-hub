@@ -40,7 +40,28 @@ function changeCode(ctx: ReturnType<typeof as>, gid: string, from: string, to: s
   return b.commit();
 }
 
-const as = (uid: string | null) => (uid ? env.authenticatedContext(uid).firestore() : env.unauthenticatedContext().firestore());
+const as = (uid: string | null, email?: string, verified = true) =>
+  uid
+    ? env.authenticatedContext(uid, email ? { email, email_verified: verified } : {}).firestore()
+    : env.unauthenticatedContext().firestore();
+
+/** The admin adds someone who has signed in: their member doc and the note telling their page, in one batch. */
+function addPerson(ctx: ReturnType<typeof as>, gid: string, uid: string, by: string) {
+  const db = ctx as unknown as Firestore;
+  const b = writeBatch(db);
+  b.set(doc(db, `groups/${gid}/members/${uid}`), member('', day(0)));
+  b.set(doc(db, `adds/${uid}/g/${gid}`), { by, at: 1, name: 'Friends' });
+  return b.commit();
+}
+
+/** The admin adds someone by Google email: the group's list of invites and the note waiting for them. */
+function addEmail(ctx: ReturnType<typeof as>, gid: string, email: string, by: string) {
+  const db = ctx as unknown as Firestore;
+  const b = writeBatch(db);
+  b.set(doc(db, `groups/${gid}/invites/${email}`), { by, at: 1, name: 'Friends' });
+  b.set(doc(db, `adds/${email}/g/${gid}`), { by, at: 1, name: 'Friends' });
+  return b.commit();
+}
 
 beforeAll(async () => {
   env = await initializeTestEnvironment({
@@ -149,6 +170,65 @@ describe('making and joining groups', () => {
   it('a removed member can no longer see the group', async () => {
     await assertSucceeds(deleteDoc(doc(as(ALICE), `groups/${G}/members/${ALICE}`)));
     await assertFails(getDocs(collection(as(ALICE), `groups/${G}/scores`)));
+  });
+});
+
+describe('the admin adding people', () => {
+  const DANA = 'dana', DMAIL = 'dana@gmail.com';
+
+  it('lets the admin add someone who has signed in, and tells them', async () => {
+    await assertSucceeds(addPerson(as(OWNER), G, BOB, OWNER));
+    await assertSucceeds(getDocs(collection(as(BOB), `adds/${BOB}/g`)));
+    await assertFails(getDocs(collection(as(ALICE), `adds/${BOB}/g`)));
+    await assertSucceeds(getDoc(doc(as(BOB), `groups/${G}`)));
+    await assertSucceeds(deleteDoc(doc(as(BOB), `adds/${BOB}/g/${G}`)));
+  });
+
+  it('lets only the group’s admin add people', async () => {
+    await assertFails(addPerson(as(ALICE), G, BOB, ALICE));
+    await assertFails(addPerson(as(CAROL), G, BOB, CAROL));
+    await assertFails(addPerson(as(BOB), G, BOB, BOB));
+    // A note on its own, with no place in the group, isn't allowed.
+    await assertFails(setDoc(doc(as(OWNER), `adds/${BOB}/g/${G}`), { by: OWNER, at: 1, name: 'Friends' }));
+    await assertFails(setDoc(doc(as(OWNER), `adds/${BOB}/g/${G}`), { by: ALICE, at: 1, name: 'Friends' }));
+  });
+
+  it('lets any group’s admin add someone by Google email, to their own group only', async () => {
+    await assertSucceeds(addEmail(as(OWNER), G, DMAIL, OWNER));
+    await assertSucceeds(addEmail(as(CAROL), H, DMAIL, CAROL));
+    await assertFails(addEmail(as(CAROL), G, 'erin@gmail.com', CAROL));
+    await assertFails(addEmail(as(ALICE), G, 'erin@gmail.com', ALICE));
+    await assertFails(addEmail(as(OWNER), G, 'Erin@Gmail.com', OWNER));
+    await assertFails(addEmail(as(OWNER), G, 'not-an-email', OWNER));
+    // Only the admin sees who is waiting.
+    await assertSucceeds(getDocs(collection(as(OWNER), `groups/${G}/invites`)));
+    await assertFails(getDocs(collection(as(ALICE), `groups/${G}/invites`)));
+  });
+
+  it('puts someone added by email in the group when they sign in', async () => {
+    await assertSucceeds(addEmail(as(OWNER), G, DMAIL, OWNER));
+    const dana = as(DANA, DMAIL);
+    await assertSucceeds(getDocs(collection(dana, `adds/${DMAIL}/g`)));
+    await assertFails(getDocs(collection(as(BOB, 'bob@gmail.com'), `adds/${DMAIL}/g`)));
+    // Someone using that address without it being verified gets nothing.
+    await assertFails(getDocs(collection(as(BOB, DMAIL, false), `adds/${DMAIL}/g`)));
+    await assertFails(setDoc(doc(as(BOB, DMAIL, false), `groups/${G}/members/${BOB}`), member('', day(0))));
+    // Without an invite, joining still needs the code.
+    await assertFails(setDoc(doc(as(BOB, 'bob@gmail.com'), `groups/${G}/members/${BOB}`), member('', day(0))));
+    await assertSucceeds(setDoc(doc(dana, `groups/${G}/members/${DANA}`), member('', day(0))));
+    await assertFails(deleteDoc(doc(as(BOB, 'bob@gmail.com'), `groups/${G}/invites/${DMAIL}`)));
+    await assertSucceeds(deleteDoc(doc(dana, `groups/${G}/invites/${DMAIL}`)));
+    await assertSucceeds(deleteDoc(doc(dana, `adds/${DMAIL}/g/${G}`)));
+    await assertSucceeds(getDoc(doc(dana, `groups/${G}`)));
+  });
+
+  it('lets the admin take back an email invite', async () => {
+    await assertSucceeds(addEmail(as(OWNER), G, DMAIL, OWNER));
+    await assertFails(deleteDoc(doc(as(ALICE), `groups/${G}/invites/${DMAIL}`)));
+    await assertSucceeds(deleteDoc(doc(as(OWNER), `groups/${G}/invites/${DMAIL}`)));
+    await assertSucceeds(deleteDoc(doc(as(OWNER), `adds/${DMAIL}/g/${G}`)));
+    // Once taken back, the email no longer gets them in.
+    await assertFails(setDoc(doc(as(DANA, DMAIL), `groups/${G}/members/${DANA}`), member('', day(0))));
   });
 });
 
@@ -275,8 +355,10 @@ describe('the original hub, before and after the move', () => {
     await assertSucceeds(setDoc(doc(as(OWNER), `groups/main/members/${ALICE}`), member('TYLER')));
     await assertSucceeds(setDoc(doc(as(OWNER), gpath('main', ALICE, 'wordle', day(30))), score(ALICE, 'wordle', day(30), 3)));
     await assertSucceeds(setDoc(doc(as(OWNER), 'groups/main/games/wordle'), { from: 'bank', addedBy: OWNER, at: 1 }));
-    // Reading the old hub still works for the admin and for everyone moved over.
-    await assertSucceeds(getDocs(collection(as(ALICE), 'players')));
+    // Reading the old hub still works for the admin and for everyone moved over,
+    // but only the admin can still list everyone who has signed in.
+    await assertSucceeds(getDocs(collection(as(OWNER), 'players')));
+    await assertFails(getDocs(collection(as(ALICE), 'players')));
     await assertSucceeds(getDoc(doc(as(ALICE), 'config/main')));
   });
 

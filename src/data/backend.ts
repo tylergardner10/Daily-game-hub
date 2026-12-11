@@ -43,6 +43,14 @@ export interface Backend {
   leaveGroup(): Promise<void>;
   /** Admin only. */
   renameGroup(name: string): Promise<void>;
+  /** Site owner only: load everyone who has signed in into S.everyone, to pick from. */
+  loadEveryone(): Promise<void>;
+  /** Admin only: put someone who has signed in straight into this group (no code needed). */
+  addMember(uid: string): Promise<void>;
+  /** Admin only: add someone by Google email; they're put in the group when they next sign in. */
+  addByEmail(email: string): Promise<void>;
+  /** Admin only: take back an email added with addByEmail. */
+  cancelInvite(email: string): Promise<void>;
   /** Admin only: change the group's code. The old code stops working. */
   setCode(code: string): Promise<void>;
   /** Original admin only: turn groups on by moving the shared hub into the group 'main' (or copy anything missing again). */

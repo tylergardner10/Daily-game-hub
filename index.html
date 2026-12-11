@@ -236,6 +236,22 @@
      <h2 id="grMemH">Members</h2>
      <ul class="grmem" id="grMembers"></ul>
     </section>
+    <section class="slip grcard" id="grAdd" hidden aria-labelledby="grAddH">
+     <h2 id="grAddH">Add people</h2>
+     <p class="hint">Put friends straight into the group, so they don’t need the code. They’ll be in it the next time they open the site, and their scores count here from the day you add them.</p>
+     <div id="grPick" hidden>
+      <label for="grFind">People who have signed in</label>
+      <input id="grFind" type="search" placeholder="Search by name" autocomplete="off">
+      <ul class="grmem grpick" id="grPickList"></ul>
+     </div>
+     <form id="grEmailForm" novalidate>
+      <label for="grEmail">Add by Google email</label>
+      <div class="grrow"><input id="grEmail" type="email" inputmode="email" placeholder="friend@gmail.com" autocomplete="off" spellcheck="false"><button class="btn" type="submit">Add</button></div>
+      <p class="hint">For someone who hasn’t signed in yet. Use the Google account they’ll sign in with.</p>
+      <p class="hint bad" id="grEmailHint"></p>
+     </form>
+     <div id="grWait" hidden><h3>Waiting for them to sign in</h3><ul class="grmem grwait" id="grWaitList"></ul></div>
+    </section>
     <section class="slip grcard" id="grAdmin" hidden aria-labelledby="grNameH">
      <h2 id="grNameH">Group name</h2>
      <form class="grrow" id="grRename"><input id="grName" maxlength="40" aria-label="Group name" autocomplete="off"><button class="btn" type="submit">Save name</button></form>

@@ -12,6 +12,13 @@ service cloud.firestore {
     function shortText(s, max) { return s is string && s.size() <= max; }
     function isDate(s) { return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
 
+    // Your Google email in lower case ('-' if there isn't a verified one).
+    function myEmail() {
+      return signedIn() && request.auth.token.get('email_verified', false) == true && request.auth.token.get('email', '') is string
+        ? request.auth.token.email.lower() : '-';
+    }
+    function isEmail(s) { return s is string && s.size() <= 100 && s == s.lower() && s.matches('^[^@/ ]+@[^@/ ]+[.][^@/ ]+$'); }
+
     // ================= Groups =================
     // Each group has its own players, games, scores and settings. Only members can see a group.
 
@@ -65,14 +72,26 @@ service cloud.firestore {
 
       match /members/{uid} {
         allow read: if isMember(g) || (signedIn() && me() == uid);
-        // Join with the invite code, or the admin adds someone (their own doc, and moving the original hub).
+        // Join with the group's code, or because the admin added your Google email;
+        // or the admin adds someone (their own doc, people who have signed in, and moving the original hub).
         allow create: if signedIn() && validMember(request.resource.data)
-          && ((me() == uid && request.resource.data.code == groupData(g).code) || isGroupOwner(g));
+          && ((me() == uid && (request.resource.data.code == groupData(g).code
+                || exists(/databases/$(database)/documents/groups/$(g)/invites/$(myEmail()))))
+            || isGroupOwner(g));
         // Members change only their own name, icon, photo and favorites.
         allow update: if signedIn() && me() == uid && validMember(request.resource.data)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'favs', 'at', 'icon', 'photo']);
         // Leave the group, or the admin removes someone.
         allow delete: if signedIn() && (me() == uid || isGroupOwner(g));
+      }
+
+      // ---------- People the admin added by Google email who haven't signed in yet ----------
+      // invites/{email} = {by, at, name}. Only the admin sees them. Once that person signs in they're put in
+      // the group, and they delete it.
+      match /invites/{email} {
+        allow read: if isGroupOwner(g);
+        allow create: if isGroupOwner(g) && isEmail(email) && validAdd(request.resource.data);
+        allow delete: if isGroupOwner(g) || (signedIn() && email == myEmail());
       }
 
       // ---------- Games with a leaderboard in this group ----------
@@ -120,6 +139,21 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/groups/$(resource.data.g)).data.code != c;
     }
 
+    // ---------- "You were added to a group" notes ----------
+    // adds/{who}/g/{g} = {by, at, name}: the admin of group g added you, so the page puts the group on your
+    // list the next time you open the site. who = your user id (someone who has signed in before; the admin
+    // made their member doc in the same batch) or your Google email (someone who hasn't signed in yet).
+    function validAdd(d) {
+      return d.keys().hasOnly(['by', 'at', 'name']) && d.by == me() && d.at is number && shortText(d.name, 40);
+    }
+
+    match /adds/{who}/g/{g} {
+      allow read: if signedIn() && (who == me() || who == myEmail());
+      allow create: if isGroupOwner(g) && validAdd(request.resource.data)
+        && (isEmail(who) || existsAfter(/databases/$(database)/documents/groups/$(g)/members/$(who)));
+      allow delete: if signedIn() && (who == me() || who == myEmail() || isGroupOwner(g));
+    }
+
     // ================= Shared checks =================
 
     // Bank games are stored as {from: 'bank'}; games a group added carry their own details.
@@ -165,8 +199,9 @@ service cloud.firestore {
 
     // ================= Your own account =================
 
-    // players/{uid}: your private profile and the list of groups you're in. Only you can see or change it.
-    // (Before the original hub moves into a group, everyone in it can still read it, as before.)
+    // players/{uid}: your private profile and the list of groups you're in. Only you can change it.
+    // Before the original hub moves into a group, everyone can still read it, as before. After that only you
+    // and the original admin can (he picks people who have signed in to add to his groups).
     function validPlayer(d) {
       return d.keys().hasOnly(['name', 'favs', 'at', 'icon', 'photo', 'groups'])
         && (!('name' in d) || shortText(d.name, 30))
@@ -178,7 +213,7 @@ service cloud.firestore {
     }
 
     match /players/{uid} {
-      allow read: if signedIn() && (me() == uid || oldHubReadable());
+      allow read: if signedIn() && (me() == uid || oldHubOpen() || isOldAdmin());
       allow create, update: if signedIn() && me() == uid && validPlayer(request.resource.data);
       allow delete: if signedIn() && (me() == uid || (oldHubOpen() && isOldAdmin()));
     }

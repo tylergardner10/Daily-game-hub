@@ -2,7 +2,7 @@ import { daysAgo, today } from '../core/dates';
 import { BANK, DEFAULT_RANKED, STARTERS } from '../core/games';
 import { addDays, mondayOf } from '../core/weeks';
 import type { Score } from '../core/types';
-import { cleanGroupName, codeProblem, normalizeCode } from '../core/groups';
+import { cleanGroupName, codeProblem, emailProblem, normalizeCode, normalizeEmail } from '../core/groups';
 import { applyRanked, S, scoreId, scorePath } from '../state';
 import type { Backend } from './backend';
 
@@ -49,6 +49,9 @@ export function loadSample(groups = false) {
       { id: 'demo', name: S.groupName, since: '' },
       { id: 'demo2', name: 'Work puzzlers (example)', since: daysAgo(5) },
     ];
+    // You're the site owner here, so you can add anyone who has signed in.
+    S.siteOwner = true;
+    S.invites = ['casey.example@gmail.com'];
   } else S.oldHub = 'move';
   S.rankedIds = [...DEFAULT_RANKED];
   S.season = { n: 2, start: daysAgo(2) };
@@ -118,6 +121,33 @@ export function localBackend(rerender: () => void): Backend {
       S.allScores = S.allScores.filter((s) => s.uid !== id);
       delete S.players[id];
       delete S.sampleNames[id];
+      return done();
+    },
+    loadEveryone() {
+      S.everyone = {
+        ...Object.fromEntries(Object.keys(S.players).map((id) => [id, { name: S.sampleNames[id] }])),
+        d: { name: 'Morgan (example)', icon: '🐙' },
+        e: { name: 'Alex (example)' },
+        f: { name: 'Priya (example)', icon: '🌵' },
+      };
+      return done();
+    },
+    addMember(id) {
+      const p = S.everyone?.[id];
+      if (!p) return Promise.reject(new Error('That person couldn’t be found'));
+      S.sampleNames[id] = p.name || 'Player';
+      S.players[id] = { icon: p.icon, favs: [], since: today() };
+      return done();
+    },
+    addByEmail(raw) {
+      const email = normalizeEmail(raw), why = emailProblem(email);
+      if (why) return Promise.reject(new Error(why.replace(/\.$/, '')));
+      if (S.invites.includes(email)) return Promise.reject(new Error('That email is already added. They’ll be in the group when they sign in'));
+      S.invites = [...S.invites, email].sort();
+      return done();
+    },
+    cancelInvite(email) {
+      S.invites = S.invites.filter((e) => e !== email);
       return done();
     },
     createGroup: exampleOnly,

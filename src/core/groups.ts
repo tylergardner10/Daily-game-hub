@@ -67,3 +67,24 @@ export function copiesFor(date: string, game: string, groups: GroupRef[], hasGam
 export function sortGroups(groups: GroupRef[], current: string): GroupRef[] {
   return [...groups].sort((a, b) => +(b.id === current) - +(a.id === current) || a.name.localeCompare(b.name));
 }
+
+/* ---------- Adding people by Google email ---------- */
+
+/** An email address as stored (and as the rules compare it): trimmed and lower case. */
+export const normalizeEmail = (s: string) => (s || '').trim().toLowerCase();
+
+/** Why an email can't be used, or '' if it's fine. Matches the rules' check. */
+export function emailProblem(email: string): string {
+  if (!email) return 'Type their Google email address.';
+  if (email.length > 100) return 'That email is too long.';
+  if (!/^[^@/\s]+@[^@/\s]+\.[^@/\s]+$/.test(email)) return 'That doesn’t look like an email address.';
+  return '';
+}
+
+/** Who the admin can still add from the list of people who have signed in: not in the group yet, matching the search, by name. */
+export function addable<P extends { name?: string }>(everyone: Record<string, P>, members: Record<string, unknown>, search: string): [string, P][] {
+  const q = search.trim().toLowerCase();
+  return Object.entries(everyone)
+    .filter(([id, p]) => !(id in members) && (!q || (p.name || '').toLowerCase().includes(q)))
+    .sort(([, a], [, b]) => (a.name || '').localeCompare(b.name || ''));
+}

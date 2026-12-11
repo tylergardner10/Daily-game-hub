@@ -1,9 +1,9 @@
 import { nice } from '../core/dates';
 import { esc, plural } from '../core/format';
-import { codeProblem, inviteUrl, normalizeCode, parseInvite, sortGroups, suggestCode } from '../core/groups';
+import { addable, codeProblem, emailProblem, inviteUrl, normalizeCode, normalizeEmail, parseInvite, sortGroups, suggestCode } from '../core/groups';
 import { backend } from '../data/backend';
 import { nameOf, S } from '../state';
-import { $, avatar, input, toast } from './dom';
+import { $, avatar, avatarOf, input, toast } from './dom';
 
 /** The name offered when turning groups on: "Tyler’s friends". */
 const defaultHubName = () => (nameOf(S.uid).split(' ')[0] || 'Our') + '’s friends';
@@ -96,6 +96,9 @@ export function renderGroup() {
     })
     .join('');
 
+  $('#grAdd').hidden = !admin;
+  if (admin) renderAdd();
+
   $('#grAdmin').hidden = !admin;
   const nm = input('#grName');
   if (document.activeElement !== nm) nm.value = S.groupName;
@@ -114,6 +117,44 @@ export function renderGroup() {
   $('#grLeaveNote').textContent = blocked
     ? 'You’re the admin, so you can’t leave while other people are in the group.'
     : 'Your own score history stays with you if you leave.';
+}
+
+/** Loading the list of everyone who has signed in: '' not started, 'busy', 'done', or why it failed. */
+let everyone = '';
+
+/** "Add people" (admin only): pick from everyone who has signed in (site owner only), or add a Google email. */
+function renderAdd() {
+  const pick = S.siteOwner;
+  $('#grPick').hidden = !pick;
+  if (pick) {
+    if (!S.everyone && everyone === '') {
+      everyone = 'busy';
+      backend()
+        .loadEveryone()
+        .then(() => (everyone = 'done'))
+        .catch((err) => (everyone = 'Couldn’t load the list: ' + errText(err) + '.'))
+        .finally(renderAdd);
+    }
+    const search = input('#grFind').value;
+    const list = S.everyone ? addable(S.everyone, S.players, search) : null;
+    $('#grPickList').innerHTML = !list
+      ? `<li class="grnone">${esc(everyone === 'busy' || everyone === '' ? 'Loading…' : everyone)}</li>`
+      : list.length
+        ? list
+            .map(
+              ([id, p]) =>
+                `<li>${avatarOf(p, ((p.name || '?').trim()[0] || '?').toUpperCase())}<div class="grwho"><b class="grnm">${esc(p.name || 'Player')}</b></div><button type="button" class="btn sm" data-addmember="${esc(id)}">Add</button></li>`,
+            )
+            .join('')
+        : `<li class="grnone">${search.trim() ? 'Nobody by that name who isn’t in the group already.' : 'Everyone who has signed in is already in this group.'}</li>`;
+  }
+  $('#grWait').hidden = !S.invites.length;
+  $('#grWaitList').innerHTML = S.invites
+    .map(
+      (e) =>
+        `<li>${avatarOf(undefined, '@')}<div class="grwho"><b class="grnm">${esc(e)}</b><small>Joins the group when they sign in</small></div><button type="button" class="btn ghost sm" data-uninvite="${esc(e)}">Cancel</button></li>`,
+    )
+    .join('');
 }
 
 /* ---------- Actions ---------- */
@@ -280,6 +321,24 @@ export function wireGroup(openRemove: (id: string) => void) {
       h.textContent = 'Couldn’t save: ' + errText(err) + '.';
     }
   });
+  input('#grFind').addEventListener('input', renderAdd);
+  $('#grEmailForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const h = $('#grEmailHint'), btn = $('#grEmailForm').querySelector('button')!;
+    const email = normalizeEmail(input('#grEmail').value), why = emailProblem(email);
+    h.textContent = why;
+    if (why) return;
+    btn.disabled = true;
+    try {
+      await backend().addByEmail(email);
+      input('#grEmail').value = '';
+      toast(`Added ${email}. They’ll be in the group when they sign in.`);
+    } catch (err) {
+      h.textContent = 'Couldn’t add them: ' + errText(err) + '.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
   $('#grRename').addEventListener('submit', async (e) => {
     e.preventDefault();
     const h = $('#grRenHint');
@@ -314,5 +373,26 @@ export function wireGroup(openRemove: (id: string) => void) {
     if (!t) return;
     if (t.dataset.switch) backend().switchGroup(t.dataset.switch).catch((err) => toast(errText(err)));
     else if (t.dataset.rmmember) openRemove(t.dataset.rmmember);
+    else if (t.dataset.addmember) {
+      const id = t.dataset.addmember, name = S.everyone?.[id]?.name || 'them';
+      t.disabled = true;
+      backend()
+        .addMember(id)
+        .then(() => toast(`Added ${name} to ${S.groupName}`))
+        .catch((err) => {
+          t.disabled = false;
+          toast('Couldn’t add them: ' + errText(err));
+        });
+    } else if (t.dataset.uninvite) {
+      const email = t.dataset.uninvite;
+      t.disabled = true;
+      backend()
+        .cancelInvite(email)
+        .then(() => toast(`${email} won’t be added`))
+        .catch((err) => {
+          t.disabled = false;
+          toast('Couldn’t cancel: ' + errText(err));
+        });
+    }
   });
 }

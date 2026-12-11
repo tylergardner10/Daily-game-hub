@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanGroupName, codeProblem, copiesFor, inviteUrl, normalizeCode, parseInvite, sortGroups, suggestCode, type GroupRef } from '../../src/core/groups';
+import { addable, cleanGroupName, codeProblem, copiesFor, emailProblem, inviteUrl, normalizeCode, normalizeEmail, parseInvite, sortGroups, suggestCode, type GroupRef } from '../../src/core/groups';
 
 describe('group codes', () => {
   it('tidies what people type', () => {
@@ -70,5 +70,25 @@ describe('sorting groups', () => {
   it('puts the current group first, then by name', () => {
     const g = (id: string, name: string): GroupRef => ({ id, name, since: '' });
     expect(sortGroups([g('a', 'Zed'), g('b', 'Alpha'), g('c', 'Mid')], 'a').map((x) => x.id)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('adding people', () => {
+  it('tidies and checks emails', () => {
+    expect(normalizeEmail('  Dana.Smith@GMAIL.com ')).toBe('dana.smith@gmail.com');
+    expect(emailProblem('dana@gmail.com')).toBe('');
+    expect(emailProblem('')).toMatch(/Type/);
+    expect(emailProblem('dana')).toMatch(/look like/);
+    expect(emailProblem('dana@gmail')).toMatch(/look like/);
+    expect(emailProblem('da na@gmail.com')).toMatch(/look like/);
+    expect(emailProblem('a/b@gmail.com')).toMatch(/look like/);
+    expect(emailProblem('x'.repeat(95) + '@g.com')).toMatch(/too long/);
+  });
+
+  it('lists people not in the group yet, by name, matching the search', () => {
+    const everyone = { a: { name: 'Sam' }, b: { name: 'jordan' }, c: { name: 'Casey' }, d: {} };
+    expect(addable(everyone, { a: 1 }, '').map(([id]) => id)).toEqual(['d', 'c', 'b']);
+    expect(addable(everyone, { a: 1 }, ' JOR ').map(([id]) => id)).toEqual(['b']);
+    expect(addable(everyone, { a: 1, b: 1, c: 1, d: 1 }, '')).toEqual([]);
   });
 });
