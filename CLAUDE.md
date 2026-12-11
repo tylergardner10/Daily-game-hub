@@ -2,7 +2,7 @@
 
 A website where Tyler and his friends list the daily puzzle games they play, add new ones they find, and post their daily scores to per-game leaderboards.
 
-- Live site: https://daygamehub.netlify.app
+- Live site: https://dailyscoreboard.app (custom domain bought through Netlify, Dec 2026; `www.` redirects to it). The old address https://daygamehub.netlify.app still works.
 - Repo: tylergardner10/Daily-game-hub. `main` is the production branch. This repo is the source of truth for the site.
 - Owner and admin: Tyler (GitHub `tylergardner10`).
 
@@ -33,7 +33,9 @@ To run locally: `npm install`, then `npm run dev` and open http://localhost:5173
 - Netlify project `daygamehub` deploys `main` automatically on push.
 - The repo is private on Netlify's free plan, so Netlify **skips deploys for commits authored by anyone who isn't a recognized contributor** (for example commits authored as Claude via a cloud session). Commits made by Tyler locally deploy normally. If a deploy shows "Skipped", Tyler can force it: Netlify > daygamehub > Deploys > Trigger deploy > Deploy site.
 - Pull requests get deploy previews (`deploy-preview-N--daygamehub.netlify.app`). Preview hosts are not Firebase authorized domains, so the app detects them (`isPreview` in `src/main.ts`), skips sign-in and shows example data. Nothing posted there is saved. The same example-data mode runs if `FIREBASE_CONFIG` is null.
-- If the site ever moves to a new domain, add it in Firebase console > Authentication > Settings > Authorized domains or Google sign-in will fail.
+- Domain: `dailyscoreboard.app` is registered and managed in Netlify (Netlify DNS and an automatic HTTPS certificate; `.app` domains only load over HTTPS). It is the primary domain of project `daygamehub`.
+- Firebase authorized domains must include `dailyscoreboard.app`, `www.dailyscoreboard.app` and `daygamehub.netlify.app` (plus `localhost`). If the site ever moves to another domain, add it in Firebase console > Authentication > Settings > Authorized domains or Google sign-in will fail.
+- Build links to the site (e.g. invite links) from `location.origin`, never a hardcoded address.
 
 ## Firebase
 
