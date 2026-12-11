@@ -6,19 +6,123 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-
-    function isAdmin() {
-      return signedIn()
-        && exists(/databases/$(database)/documents/config/main)
-        && get(/databases/$(database)/documents/config/main).data.owner == request.auth.uid;
-    }
+    function me() { return request.auth.uid; }
 
     function isId(s) { return s is string && s.matches('^[a-z0-9]{1,40}$'); }
-
     function shortText(s, max) { return s is string && s.size() <= max; }
+    function isDate(s) { return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
 
-    // ---------- Games the group plays ----------
-    // Bank games are stored as {from: 'bank'}; games the group added carry their own details.
+    // ================= Groups =================
+    // Each group has its own players, games, scores and settings. Only members can see a group.
+
+    function isMember(g) { return signedIn() && exists(/databases/$(database)/documents/groups/$(g)/members/$(request.auth.uid)); }
+    function groupData(g) { return get(/databases/$(database)/documents/groups/$(g)).data; }
+    function isGroupOwner(g) { return signedIn() && groupData(g).owner == request.auth.uid; }
+
+    // The group a code points to. Each code is listed once in codes/{CODE}, so no two groups share one.
+    function codeOwnedBy(code, g) { return getAfter(/databases/$(database)/documents/codes/$(code)).data.g == g; }
+
+    // A group's settings: its name, its admin (owner), its code (for joining), and Ranked
+    // (ranked games, the current season, past seasons, the weekly rotation).
+    function validGroup(d) {
+      return d.keys().hasOnly(['name', 'owner', 'code', 'at', 'ranked', 'season', 'past', 'weekly'])
+        && shortText(d.name, 40) && d.name.size() > 0
+        && d.owner is string
+        && d.code is string && d.code.matches('^[A-Z0-9]{4,20}$')
+        && (!('at' in d) || d.at is number)
+        && d.ranked is list && d.ranked.size() <= 100
+        && (!('season' in d) || (d.season is map && d.season.keys().hasOnly(['n', 'start'])
+            && d.season.n is int && d.season.n >= 1 && shortText(d.season.start, 10)))
+        && (!('past' in d) || (d.past is list && d.past.size() <= 50))
+        && (!('weekly' in d) || (d.weekly is map && d.weekly.keys().hasOnly(['start', 'rot'])
+            && shortText(d.weekly.start, 10) && d.weekly.rot is list && d.weekly.rot.size() <= 10));
+    }
+
+    match /groups/{g} {
+      allow read: if isMember(g);
+      // Anyone signed in can make a group and becomes its admin.
+      // 'main' is the group the original hub moves into: only the original hub's admin can make it.
+      allow create: if signedIn() && request.resource.data.owner == me() && validGroup(request.resource.data)
+        && (g == 'main' ? get(/databases/$(database)/documents/config/main).data.owner == me() : g.matches('^[A-Za-z0-9]{6,40}$'))
+        && codeOwnedBy(request.resource.data.code, g);
+      // Only the group's admin changes its settings, and the admin can't be changed.
+      allow update: if isGroupOwner(g) && request.resource.data.owner == resource.data.owner && validGroup(request.resource.data)
+        && (request.resource.data.code == resource.data.code || codeOwnedBy(request.resource.data.code, g));
+
+      // ---------- Members (the group's players) ----------
+      // since: the day they joined (scores count in this group from then on; '' = from the start).
+      // code: the invite code they joined with.
+      function validMember(d) {
+        return d.keys().hasOnly(['name', 'favs', 'at', 'icon', 'photo', 'since', 'code'])
+          && (!('name' in d) || shortText(d.name, 30))
+          && (!('favs' in d) || (d.favs is list && d.favs.size() <= 100))
+          && (!('at' in d) || d.at is number)
+          && (!('icon' in d) || (shortText(d.icon, 16) && d.icon.size() > 0))
+          && (!('photo' in d) || (shortText(d.photo, 500) && d.photo.matches('^https://.+')))
+          && d.since is string && (d.since == '' || isDate(d.since))
+          && shortText(d.code, 40);
+      }
+
+      match /members/{uid} {
+        allow read: if isMember(g) || (signedIn() && me() == uid);
+        // Join with the invite code, or the admin adds someone (their own doc, and moving the original hub).
+        allow create: if signedIn() && validMember(request.resource.data)
+          && ((me() == uid && request.resource.data.code == groupData(g).code) || isGroupOwner(g));
+        // Members change only their own name, icon, photo and favorites.
+        allow update: if signedIn() && me() == uid && validMember(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'favs', 'at', 'icon', 'photo']);
+        // Leave the group, or the admin removes someone.
+        allow delete: if signedIn() && (me() == uid || isGroupOwner(g));
+      }
+
+      // ---------- Games with a leaderboard in this group ----------
+      // Any member can add one; only the group's admin can change or remove one
+      // (the admin can also add one for someone else, when moving the original hub).
+      match /games/{gameId} {
+        allow read: if isMember(g);
+        allow create: if isId(gameId) && validGame(request.resource.data)
+          && ((isMember(g) && request.resource.data.get('addedBy', me()) == me()) || isGroupOwner(g));
+        allow update: if isGroupOwner(g) && validGame(request.resource.data);
+        allow delete: if isGroupOwner(g);
+      }
+
+      // ---------- Scores ----------
+      // Stored at groups/{g}/scores/{uid}_{date}_{game}. Members post their own while the day is open;
+      // the group's admin can fix or remove any score in the group.
+      match /scores/{entryId} {
+        allow read: if isMember(g);
+        allow create: if signedIn() && validGroupScore(entryId, request.resource.data)
+          && ((request.resource.data.uid == me() && isMember(g) && isOpen(request.resource.data.date)) || isGroupOwner(g));
+        allow update: if signedIn() && validGroupScore(entryId, request.resource.data)
+          && request.resource.data.uid == resource.data.uid
+          && ((resource.data.uid == me() && isMember(g) && isOpen(resource.data.date) && isOpen(request.resource.data.date)) || isGroupOwner(g));
+        allow delete: if signedIn()
+          && ((resource.data.uid == me() && isOpen(resource.data.date)) || isGroupOwner(g));
+      }
+    }
+
+    // ---------- Group codes ----------
+    // codes/{CODE} = {g: groupId}. Anyone signed in can look up one code (not list them).
+    // Written together with the group (in one batch) by the group's admin; a code that's taken can't be taken again.
+    match /codes/{c} {
+      allow get: if signedIn();
+      allow create: if signedIn() && c.matches('^[A-Z0-9]{4,20}$')
+        && request.resource.data.keys().hasOnly(['g']) && request.resource.data.g is string
+        && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.g)).data.owner == me()
+        && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.g)).data.code == c;
+      // Re-listing a code for the same group (if moving the original hub had to be run again).
+      allow update: if signedIn() && request.resource.data.keys().hasOnly(['g']) && request.resource.data.g == resource.data.g
+        && getAfter(/databases/$(database)/documents/groups/$(resource.data.g)).data.owner == me()
+        && getAfter(/databases/$(database)/documents/groups/$(resource.data.g)).data.code == c;
+      // The admin frees the old code when changing to a new one.
+      allow delete: if signedIn()
+        && get(/databases/$(database)/documents/groups/$(resource.data.g)).data.owner == me()
+        && getAfter(/databases/$(database)/documents/groups/$(resource.data.g)).data.code != c;
+    }
+
+    // ================= Shared checks =================
+
+    // Bank games are stored as {from: 'bank'}; games a group added carry their own details.
     function validGame(d) {
       return d.keys().hasOnly(['from', 'addedBy', 'at', 'name', 'url', 'type', 'max', 'blurb', 'cat'])
         && (!('from' in d) || d.from == 'bank')
@@ -31,45 +135,18 @@ service cloud.firestore {
         && (!('at' in d) || d.at is number);
     }
 
-    // Anyone signed in can add a game; only the admin can change or remove one.
-    match /games/{gameId} {
-      allow read: if signedIn();
-      allow create: if signedIn() && isId(gameId) && validGame(request.resource.data)
-        && request.resource.data.get('addedBy', request.auth.uid) == request.auth.uid;
-      allow update: if isAdmin() && validGame(request.resource.data);
-      allow delete: if isAdmin();
-    }
-
-    // ---------- Players ----------
-    // Each player's profile (name, favorite games): only that player can write it.
-    // icon: 'photo', 'initial' or one emoji. photo: the Google account picture (https only).
-    function validPlayer(d) {
-      return d.keys().hasOnly(['name', 'favs', 'at', 'icon', 'photo'])
-        && (!('name' in d) || shortText(d.name, 30))
-        && (!('favs' in d) || (d.favs is list && d.favs.size() <= 100))
-        && (!('at' in d) || d.at is number)
-        && (!('icon' in d) || (shortText(d.icon, 16) && d.icon.size() > 0))
-        && (!('photo' in d) || (shortText(d.photo, 500) && d.photo.matches('^https://.+')));
-    }
-
-    match /players/{uid} {
-      allow read: if signedIn();
-      allow create, update: if signedIn() && request.auth.uid == uid && validPlayer(request.resource.data);
-      // The admin can delete any player's profile (together with their scores, below).
-      allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
-    }
-
-    // ---------- Scores ----------
-    // Stored at scores/{uid}/e/{date}_{game}.
-    function validScore(uid, entryId, d) {
+    function validScoreFields(d) {
       return d.keys().hasOnly(['uid', 'game', 'date', 'value', 'raw', 'at'])
-        && d.uid == uid
+        && d.uid is string
         && isId(d.game)
-        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && entryId == d.date + '_' + d.game
+        && isDate(d.date)
         && d.value is number && d.value >= 0 && d.value <= 10000000
         && (!('raw' in d) || shortText(d.raw, 500))
         && (!('at' in d) || d.at is number);
+    }
+
+    function validGroupScore(entryId, d) {
+      return validScoreFields(d) && entryId == d.uid + '_' + d.date + '_' + d.game;
     }
 
     // Midnight UTC at the start of a YYYY-MM-DD date.
@@ -86,22 +163,66 @@ service cloud.firestore {
         && dayStart(date) >= request.time - duration.value(60, 'h');
     }
 
-    // Everyone signed in can read scores. Players add, change and delete their own while the day is open;
-    // the admin can fix or remove any score.
-    match /scores/{uid}/e/{entryId} {
-      allow read: if signedIn();
-      allow create: if signedIn() && validScore(uid, entryId, request.resource.data)
-        && ((request.auth.uid == uid && isOpen(request.resource.data.date)) || isAdmin());
-      allow update: if signedIn() && validScore(uid, entryId, request.resource.data)
-        && ((request.auth.uid == uid && isOpen(resource.data.date) && isOpen(request.resource.data.date)) || isAdmin());
-      allow delete: if signedIn()
-        && ((request.auth.uid == uid && isOpen(resource.data.date)) || isAdmin());
+    // ================= Your own account =================
+
+    // players/{uid}: your private profile and the list of groups you're in. Only you can see or change it.
+    // (Before the original hub moves into a group, everyone in it can still read it, as before.)
+    function validPlayer(d) {
+      return d.keys().hasOnly(['name', 'favs', 'at', 'icon', 'photo', 'groups'])
+        && (!('name' in d) || shortText(d.name, 30))
+        && (!('favs' in d) || (d.favs is list && d.favs.size() <= 100))
+        && (!('at' in d) || d.at is number)
+        && (!('icon' in d) || (shortText(d.icon, 16) && d.icon.size() > 0))
+        && (!('photo' in d) || (shortText(d.photo, 500) && d.photo.matches('^https://.+')))
+        && (!('groups' in d) || (d.groups is list && d.groups.size() <= 20));
     }
 
-    // ---------- Hub settings ----------
-    // {owner, ranked}. The first person to claim it becomes admin; after that only the admin can change it.
-    // season: the current Ranked season {n, start}. past: finished seasons, kept for their results.
-    // weekly: the weekly Ranked rotation {start: first Monday, rot: [{g: [gameId]}]}.
+    match /players/{uid} {
+      allow read: if signedIn() && (me() == uid || oldHubReadable());
+      allow create, update: if signedIn() && me() == uid && validPlayer(request.resource.data);
+      allow delete: if signedIn() && (me() == uid || (oldHubOpen() && isOldAdmin()));
+    }
+
+    // scores/{uid}/e/{date}_{game}: your personal history, every score you ever post.
+    // It stays yours even if you leave a group. (It was the original hub's score list.)
+    function validScore(uid, entryId, d) {
+      return validScoreFields(d) && d.uid == uid && entryId == d.date + '_' + d.game;
+    }
+
+    match /scores/{uid}/e/{entryId} {
+      allow read: if signedIn() && (me() == uid || oldHubReadable());
+      allow create: if signedIn() && validScore(uid, entryId, request.resource.data)
+        && ((me() == uid && isOpen(request.resource.data.date)) || (oldHubOpen() && isOldAdmin()));
+      allow update: if signedIn() && validScore(uid, entryId, request.resource.data)
+        && ((me() == uid && isOpen(resource.data.date) && isOpen(request.resource.data.date)) || (oldHubOpen() && isOldAdmin()));
+      allow delete: if signedIn()
+        && ((me() == uid && isOpen(resource.data.date)) || (oldHubOpen() && isOldAdmin()));
+    }
+
+    // ================= The original hub (before groups) =================
+    // config/main and games/{id} hold the original hub's settings and games. They work exactly as before
+    // until the admin moves everyone into the group 'main'. After that they're read-only, and only
+    // members of 'main' can read them (a backup; nobody else ever sees them).
+
+    function oldHubOpen() { return !exists(/databases/$(database)/documents/groups/main); }
+    function oldHubReadable() {
+      return signedIn() && (oldHubOpen() || isOldAdmin() || exists(/databases/$(database)/documents/groups/main/members/$(request.auth.uid)));
+    }
+    function isOldAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/config/main)
+        && get(/databases/$(database)/documents/config/main).data.owner == request.auth.uid;
+    }
+
+    match /games/{gameId} {
+      allow read: if oldHubReadable();
+      allow create: if oldHubOpen() && signedIn() && isId(gameId) && validGame(request.resource.data)
+        && request.resource.data.get('addedBy', me()) == me();
+      allow update: if oldHubOpen() && isOldAdmin() && validGame(request.resource.data);
+      allow delete: if oldHubOpen() && isOldAdmin();
+    }
+
+    // {owner, ranked, season, past, weekly}. The first person to claim it became the admin.
     function validConfig(d) {
       return d.keys().hasOnly(['owner', 'ranked', 'season', 'past', 'weekly'])
         && d.owner is string
@@ -114,9 +235,9 @@ service cloud.firestore {
     }
 
     match /config/main {
-      allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.owner == request.auth.uid && validConfig(request.resource.data);
-      allow update: if isAdmin() && request.resource.data.owner == resource.data.owner && validConfig(request.resource.data);
+      allow read: if oldHubReadable();
+      allow create: if oldHubOpen() && signedIn() && request.resource.data.owner == me() && validConfig(request.resource.data);
+      allow update: if oldHubOpen() && isOldAdmin() && request.resource.data.owner == resource.data.owner && validConfig(request.resource.data);
     }
   }
 }

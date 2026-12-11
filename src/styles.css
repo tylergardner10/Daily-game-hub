@@ -809,3 +809,82 @@ button.hid:hover{background:color-mix(in srgb,var(--acc) 16%,transparent)}
   .recs{grid-template-columns:minmax(0,1fr)}
   .srcard{padding:16px 16px 14px}
 }
+
+/* ---------- Groups ---------- */
+.btn.sm{min-height:36px;padding:6px 14px;font-size:14px}
+.grchip{margin-top:-20px}
+.grico{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.grico svg,.topgr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.grchip[hidden],.topgr[hidden]{display:none!important}
+.topgr span{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topgr svg{width:18px;height:18px;stroke-width:2;flex:none}
+
+.grgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+.grmain,.grside{display:flex;flex-direction:column;gap:24px;min-width:0}
+.grcard{padding:24px}
+.grcard h2{font-size:22px;margin-bottom:8px}
+.grcard form .btn{margin-top:14px}
+.grlink,.grrow{display:flex;gap:10px;margin-top:14px}
+.grlink input{font:14px ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ink);background:var(--bg)}
+.grlink .btn,.grrow .btn{flex:none;margin:0}
+.grreset{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.grreset .hint{margin-top:8px}
+.grmem,.grlist{list-style:none;margin:6px 0 0;padding:0}
+.grmem li{display:flex;align-items:center;gap:14px;padding:12px 0}
+.grmem li+li,.grlist li+li{border-top:1px solid var(--line)}
+.grmem .av{width:44px;height:44px;font-size:18px;flex:none}
+.grmem .av.emo{font-size:24px}
+.grwho{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.grwho .plink{font:800 18px var(--fd);color:var(--ink)}
+.grwho .rtag,.grwho .you{margin-left:0;vertical-align:0}
+.grwho small{flex-basis:100%;color:var(--mut);font-size:13px}
+.grlist li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.grgn{font:800 17px var(--fd);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grnow{flex:none;font:700 12px var(--ft);color:var(--acc);text-transform:uppercase;letter-spacing:.05em}
+.grleave{padding:4px 2px}
+.grleave .btn{width:100%;color:var(--coral);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--coral) 55%,transparent)}
+.movecard{margin-bottom:28px}
+.movecard h2{font-size:22px;margin-bottom:8px}
+.movecard label{margin-top:16px}
+.movecard .btn{margin-top:12px}
+#s-group .grside .movecard{margin:0}
+@media(max-width:900px){.grgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grcard{padding:20px 18px}.grlink{flex-direction:column}.grlink .btn{width:100%}}
+
+/* Welcome: signed in, not in a group yet */
+.wgate{overflow:auto;place-items:start center;padding:56px 24px}
+.wbox{width:100%;max-width:860px;text-align:center}
+.wbox h1{font-size:clamp(40px,7vw,60px);margin-bottom:12px}
+.wlede{color:var(--mut);font-size:17px;margin:0 auto 36px;max-width:52ch}
+.wbox .claim{text-align:left;margin:0 0 28px}
+.wbox .claim h2{font-size:22px;margin-bottom:8px}
+.wcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;text-align:left;margin-bottom:32px}
+.wcard{padding:24px;display:flex;flex-direction:column}
+.wcard[hidden]{display:none}
+.wcard h2{font-size:24px;margin-bottom:6px}
+.wcard .btn{margin-top:auto;align-self:flex-start}
+.wcard .hint.bad{margin:6px 0 14px}
+@media(max-width:600px){.wgate{padding:32px 16px}.wcard .btn{width:100%}}
+
+/* Your history (#me) */
+.mehist{margin-top:56px}
+.mehist .lede{margin:0 0 20px}
+.mehist .stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:20px}
+@media(max-width:600px){.mehist .stats{grid-template-columns:minmax(0,1fr)}}
+
+/* Phone top bar: room for the group button */
+@media(max-width:760px){.nav .topgr{display:flex}}
+@media(max-width:480px){.topfr span{display:none}.topfr{padding:8px 10px}}
+
+/* Group codes */
+.codein{text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.codein::placeholder{letter-spacing:.04em;font-weight:400;text-transform:none}
+.grcode{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:16px 0 18px;padding:16px 18px;border-radius:14px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.grcode span{flex-basis:100%;color:var(--mut);font-size:13px;font-weight:600}
+.grcode b{flex:1;min-width:0;font:800 34px/1.1 var(--fd);letter-spacing:.06em;color:var(--acc);overflow-wrap:anywhere}
+.grcode .btn{flex:none}
+.grreset label{margin-top:0}
+.grreset .grrow{margin-top:6px}
+#meGroups .movecard{margin:48px 0 0;padding:24px}
+.mvgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px}
+@media(max-width:600px){.mvgrid{grid-template-columns:minmax(0,1fr)}.grcode b{flex-basis:100%;font-size:28px}.grcode .btn{width:100%}.grrow{flex-direction:column}.grrow .btn{width:100%}}

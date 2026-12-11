@@ -1,6 +1,6 @@
 # Daily Games Hub
 
-A hub for friends to share daily games and post scores to per-game leaderboards.
+A hub for friends to share daily games and post scores to per-game leaderboards. Groups (each with its own players and scores, joined with a code) are built in but switched off until the admin turns them on.
 Live at https://dailyscoreboard.app.
 Built with Vite + TypeScript, with Google sign-in and data in Firebase (Firestore).
 
@@ -8,7 +8,7 @@ Built with Vite + TypeScript, with Google sign-in and data in Firebase (Firestor
 1. Install Node.js 24 or newer.
 2. In this folder, run `npm install` once.
 3. Run `npm run dev` and open http://localhost:5173.
-   - Add `?demo` to the address (http://localhost:5173/?demo) to use example data without signing in.
+   - Add `?demo` to the address (http://localhost:5173/?demo) to use example data without signing in, or `?demo&groups` to see it with groups turned on.
 
 ## Other commands
 - `npm test`: unit tests (scoring, stats, reading pasted results, score checks).
@@ -20,7 +20,7 @@ Built with Vite + TypeScript, with Google sign-in and data in Firebase (Firestor
 - `src/main.ts`: starts the app, handles screens and buttons.
 - `src/core/`: game list, scoring, stats, paste reading, score checks. No page or Firebase code here.
 - `src/ui/`: one file per screen.
-- `src/data/`: Firebase connection and example data.
+- `src/data/`: Firebase connection, example data, and the one-time move of the original hub into a group (`migrate.ts`).
 - `src/firebase-config.ts`: your Firebase web app settings.
 - `src/styles.css`: the look.
 - `firestore.rules`: database security rules. **After changing it, paste it into Firebase console > Firestore Database > Rules and click Publish.**
