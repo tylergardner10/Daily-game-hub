@@ -1,5 +1,6 @@
 import { oldestOpenDate, today } from './core/dates';
 import { BANK } from './core/games';
+import type { GroupRef } from './core/groups';
 import { weekOf, type Weekly } from './core/weeks';
 import type { Game, GameLookup, PastSeason, Period, Player, Score, Season } from './core/types';
 import { applyVisibility } from './core/visibility';
@@ -10,17 +11,33 @@ export const S = {
   uid: '',
   /** Connected to Firebase and loaded. */
   live: false,
+  /** The group being shown. */
+  gid: '',
+  groupName: '',
+  /** The group's invite code (part of its invite link). */
+  code: '',
+  /** Every group the signed-in player is in. */
+  groups: [] as GroupRef[],
+  /**
+   * Moving the original hub (before groups) into the group 'main'. Only for the original admin:
+   * 'move' = not done yet, 'copy' = done (can copy anything missing again), '' = nothing to do.
+   */
+  oldHub: '' as '' | 'move' | 'copy',
+  /** The signed-in player is this group's admin. */
   isOwner: false,
   ownerId: '',
   /** The group's games (bank games merged with their stored doc), with `ranked` applied. */
   ours: {} as Record<string, Game>,
   /** Games the group added that aren't in the bank. */
   custom: {} as Record<string, Game>,
-  /** Every score loaded. */
+  /** Every score in the group. */
   allScores: [] as Score[],
+  /** The signed-in player's personal history: every score they ever posted, in any group. */
+  mine: [] as Score[],
   /** The scores the signed-in player may see (see applyVisibility). */
   scores: [] as Score[],
   hiddenToday: {} as Record<string, number>,
+  /** The group's members. */
   players: {} as Record<string, Player>,
   rankedIds: [] as string[],
   /** Current Ranked season, from config/main.season. */
@@ -60,7 +77,7 @@ export const G: GameLookup = (id) => S.ours[id] || S.custom[id] || BANK[id];
 export const allIds = () => [...new Set([...Object.keys(BANK), ...Object.keys(S.custom)])];
 
 export const nameOf = (id: string) =>
-  S.players[id]?.name || S.sampleNames[id] || (id === S.uid ? 'You' : 'Someone');
+  S.players[id]?.name || S.sampleNames[id] || (id === S.uid ? 'You' : S.players[id] ? 'Someone' : 'Former member');
 
 export const isRanked = (id: string) => !!S.ours[id]?.ranked;
 
@@ -101,9 +118,11 @@ export const favsOf = (uid: string) => S.players[uid]?.favs || [];
 export const likeCount = (id: string) => Object.values(S.players).filter((p) => p.favs?.includes(id)).length;
 export const iLike = (id: string) => favsOf(S.uid).includes(id);
 
-/** Everyone who has signed in or posted. */
-export const friendIds = () => [...new Set([...(S.uid ? [S.uid] : []), ...Object.keys(S.players), ...S.allScores.map((s) => s.uid)])];
+/** The group's members (you first, if you're one). */
+export const friendIds = () => [...new Set([...(S.uid && S.players[S.uid] ? [S.uid] : []), ...Object.keys(S.players)])];
 
-/** Firestore path of a score. */
-export const scorePath = (s: Pick<Score, 'uid' | 'date' | 'game'>) => `scores/${s.uid}/e/${s.date}_${s.game}`;
+/** Firestore path of a score in a group (the current one unless given). */
+export const scorePath = (s: Pick<Score, 'uid' | 'date' | 'game'>, gid = S.gid) => `groups/${gid}/scores/${scoreId(s)}`;
+/** Firestore path of a score in the player's personal history. */
+export const minePath = (s: Pick<Score, 'uid' | 'date' | 'game'>) => `scores/${s.uid}/e/${s.date}_${s.game}`;
 export const scoreId = (s: Pick<Score, 'uid' | 'date' | 'game'>) => `${s.uid}_${s.date}_${s.game}`;

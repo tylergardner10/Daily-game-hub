@@ -18,7 +18,7 @@ export function renderFriends() {
   $('#fback').hidden = !on;
   if (!on) {
     $('#fTitle').textContent = 'Friends';
-    $('#fLede').textContent = 'Tap anyone to see their scores, favorite games and stats.';
+    $('#fLede').textContent = (S.gid ? `Everyone in ${S.groupName}. ` : '') + 'Tap anyone to see their scores, favorite games and stats.';
     const ids = friendIds()
       .map((id) => ({ id, p: profileOf(id) }))
       .sort((a, b) => +(b.id === S.uid) - +(a.id === S.uid) || b.p.list.length - a.p.list.length || nameOf(a.id).localeCompare(nameOf(b.id)));
@@ -36,14 +36,20 @@ export function renderFriends() {
           })
           .join('') +
         '</div>'
-      : '<div class="empty">Nobody has signed in yet.</div>';
+      : `<div class="empty">${S.gid ? 'Nobody here yet. Give friends the group code from the Group screen.' : 'Nobody has signed in yet.'}</div>`;
     return;
   }
 
   const id = S.profU, p = profileOf(id), me = id === S.uid;
-  $('#fAdmin').hidden = !S.isOwner || me;
+  $('#fAdmin').hidden = !S.isOwner || me || (!!S.gid && !S.players[id]);
+  $('#fDel').textContent = S.gid ? 'Remove from group' : 'Delete player';
+  $('#fAdminNote').textContent = S.gid
+    ? 'Take this player out of the group, along with the scores they posted here. Their own history stays with them.'
+    : 'Remove this player’s profile and all of their scores from the hub.';
   $('#fTitle').innerHTML = avatar(id, 'av hav') + esc(nameOf(id)) + you(id);
-  $('#fLede').textContent = p.first ? 'Posting scores since ' + nice(p.first) + '.' : 'No scores yet.';
+  const joined = S.gid && S.players[id]?.since ? 'Joined ' + S.groupName + ' ' + nice(S.players[id]!.since!) + '. ' : '';
+  $('#fLede').textContent =
+    S.gid && !S.players[id] ? 'No longer in this group.' : joined + (p.first ? 'Posting scores' + (S.gid ? ' here' : '') + ' since ' + nice(p.first) + '.' : 'No scores yet.');
   // Scores hidden until you post: one button per game opens Post with that game picked.
   const fHid = $('#fHid');
   fHid.hidden = !p.hidden.length;
@@ -102,31 +108,43 @@ export function renderFriends() {
     : '<tr><td colspan="5">No scores yet.</td></tr>';
 }
 
-/* ---------- Admin: delete a player ---------- */
+/* ---------- Admin: remove someone from the group ---------- */
 
-/** Open the "Delete this player?" box for the player shown. */
-export function openDeletePlayer() {
-  const id = S.profU;
+/** The player the "Remove from group?" box is open for. */
+let removing = '';
+
+/** Open the "Remove from the group?" box (for the player shown, or `id`). */
+export function openDeletePlayer(id = S.profU) {
   if (!S.isOwner || !id || id === S.uid) return;
+  removing = id;
   const n = S.allScores.filter((s) => s.uid === id).length;
-  $('#dTitle').textContent = `Delete ${nameOf(id)}?`;
-  $('#dNote').textContent = `This removes ${nameOf(id)}’s profile (name, icon and favorites) and all ${plural(n, 'score')} they posted, so they drop off every leaderboard, the Ranked points and the stats. If they sign in again later, they start over as a new player.`;
+  if (!S.gid) {
+    // Before groups: deleting removes the player and everything they posted.
+    $('#dTitle').textContent = `Delete ${nameOf(id)}?`;
+    $('#dNote').textContent = `This removes ${nameOf(id)}’s profile (name, icon and favorites) and all ${plural(n, 'score')} they posted, so they drop off every leaderboard, the Ranked points and the stats. If they sign in again later, they start over as a new player.`;
+  } else {
+    $('#dTitle').textContent = `Remove ${nameOf(id)} from ${S.groupName}?`;
+    $('#dNote').textContent = `${nameOf(id)} will no longer see this group, and the ${plural(n, 'score')} they posted here come off its leaderboards, Ranked points and stats. Their own score history and their other groups aren’t touched. They can come back only if someone gives them the group’s code.`;
+  }
+  $('#dYes').textContent = S.gid ? 'Remove from group' : 'Delete player';
+  $('#dWarn').textContent = S.gid ? 'Their scores in this group can’t be brought back.' : 'This can’t be undone.';
   $('#dHint').textContent = '';
   $<HTMLDialogElement>('#delDlg').showModal();
   $('#dNo').focus();
 }
 
 export async function confirmDeletePlayer(after: () => void) {
-  const id = S.profU, name = nameOf(id);
+  const id = removing, name = nameOf(id);
+  if (!id) return;
   const btn = $<HTMLButtonElement>('#dYes');
   btn.disabled = true;
   try {
-    await backend().deletePlayer(id);
+    await backend().removeMember(id);
     $<HTMLDialogElement>('#delDlg').close();
-    toast(name + ' was deleted');
+    toast(name + (S.gid ? ' was removed from the group' : ' was deleted'));
     after();
   } catch (err) {
-    $('#dHint').textContent = 'Couldn’t delete: ' + ((err as Error)?.message || 'no permission') + '. Has the new firestore.rules been published?';
+    $('#dHint').textContent = 'Couldn’t remove them: ' + ((err as Error)?.message || 'no permission') + '. Have the new Firestore rules been published?';
   } finally {
     btn.disabled = false;
   }

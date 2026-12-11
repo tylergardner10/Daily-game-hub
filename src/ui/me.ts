@@ -1,6 +1,8 @@
-import { esc } from '../core/format';
+import { nice } from '../core/dates';
+import { better, esc, fmt, fmtAvg, plural } from '../core/format';
+import { streakOf } from '../core/profile';
 import { backend } from '../data/backend';
-import { nameOf, S } from '../state';
+import { G, nameOf, S } from '../state';
 import { $, avatar, initialOf, input, isEmojiIcon, toast } from './dom';
 
 /** Emoji a player can pick as their icon. */
@@ -108,4 +110,37 @@ export async function saveMe(e: Event) {
   } finally {
     btn.disabled = false;
   }
+}
+
+/** "Your history" on the profile screen: every score you've posted, in any group. */
+export function renderHistory() {
+  // Only once groups are on: before that, the Friends screen already shows all of your scores.
+  $('.mehist').hidden = !S.gid;
+  if (!S.gid) return;
+  const list = S.mine.filter((s) => G(s.game));
+  const per: Record<string, { n: number; best: number; sum: number; first: string }> = {};
+  for (const s of list) {
+    const g = G(s.game), r = per[s.game];
+    if (!r) per[s.game] = { n: 1, best: s.value, sum: s.value, first: s.date };
+    else {
+      r.n++;
+      r.sum += s.value;
+      if (better(g, s.value, r.best) < 0) r.best = s.value;
+      if (s.date < r.first) r.first = s.date;
+    }
+  }
+  const rows = Object.entries(per).sort((a, b) => b[1].n - a[1].n || G(a[0])!.name.localeCompare(G(b[0])!.name));
+  const days = new Set(list.map((s) => s.date));
+  const first = [...days].sort()[0];
+  $('#mhTop').innerHTML = `<div class="stat hi"><span>Scores posted</span><b>${list.length}</b><span>${plural(rows.length, 'game')}</span></div>
+  <div class="stat"><span>Days played</span><b>${days.size}</b><span>${first ? 'Since ' + esc(nice(first)) : 'Post a score to start'}</span></div>
+  <div class="stat"><span>Current streak</span><b>${plural(streakOf(days), 'day')}</b><span>Days in a row with a score</span></div>`;
+  $('#mhGames tbody').innerHTML = rows.length
+    ? rows
+        .map(([gid, r]) => {
+          const g = G(gid)!;
+          return `<tr><td><b>${esc(g.name)}</b></td><td class="n">${r.n}</td><td class="n">${esc(fmt(g, r.best))}</td><td class="n">${esc(fmtAvg(g, r.sum / r.n))}</td><td class="n">${esc(nice(r.first))}</td></tr>`;
+        })
+        .join('')
+    : '<tr><td colspan="5">No scores yet.</td></tr>';
 }

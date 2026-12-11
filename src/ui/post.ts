@@ -1,4 +1,4 @@
-import { oldestOpenDate, today } from '../core/dates';
+import { nice, oldestOpenDate, today } from '../core/dates';
 import { esc, failed, fmt } from '../core/format';
 import { TYPE_SHORT } from '../core/games';
 import { detectGame, parseScore } from '../core/parse';
@@ -206,6 +206,13 @@ export function prepare(): Pending | null {
     return null;
   }
   const owner = S.editing?.uid || S.uid;
+  // In a group you joined later, your scores count from the day you joined.
+  const since = S.players[S.uid]?.since;
+  if (owner === S.uid && since && r.date < since) {
+    h.className = 'hint bad';
+    h.textContent = `You joined ${S.groupName} on ${nice(since)}, so only scores from that day on count here.`;
+    return null;
+  }
   const doc: ScoreDoc = { uid: owner, game: r.id, date: r.date, value: r.v, raw: $<HTMLTextAreaElement>('#paste').value.slice(0, 500), at: Date.now() };
   const sid = scoreId(doc);
   return {
