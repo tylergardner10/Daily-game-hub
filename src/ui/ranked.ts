@@ -20,8 +20,11 @@ function keep(s: { date: string }) {
   return inPeriod(S.rperiod, s.date) && inSeason(s.date, S.season);
 }
 
+/** Weekly Ranked is set up but its first week hasn't started yet. */
+const weeklySoon = () => !!S.weekly && !thisWeek();
+
 const periodLabel = () =>
-  S.rperiod === 'today' ? 'Today' : thisWeek() ? 'This week' : S.rperiod === 'all' ? 'This season' : PERIOD_LABEL[S.rperiod];
+  S.rperiod === 'today' ? 'Today' : thisWeek() ? 'This week' : S.rperiod === 'all' ? (S.weekly ? 'So far' : 'This season') : PERIOD_LABEL[S.rperiod];
 
 const weekDates = (w: Week) => nice(w.start) + ' – ' + nice(w.end);
 const gameNames = (ids: string[]) => ids.map((id) => G(id)?.name || id).join(', ');
@@ -37,20 +40,31 @@ export function renderRanked() {
     const p = b.dataset.rp!;
     b.hidden = !!wk && (p === 'month' || p === 'all');
     if (p === 'week') b.textContent = wk ? 'This week' : '7 days';
+    if (p === 'all') b.textContent = S.weekly ? 'So far' : 'This season';
     b.setAttribute('aria-pressed', String(p === S.rperiod));
   }
   const rg = rankedGames();
+  const next = weeklySoon() ? weekOf(S.weekly, mondayOf(S.weekly!.start)) : null;
   $('#rkLede').textContent = wk
-    ? `Week of ${nice(wk.start)} · rotation week ${wk.slot + 1}. Points are earned every day and add up over the week. Most points by Sunday night wins the week; Monday starts fresh.`
-    : `Season ${S.season.n} · ${seasonSince()}. Each day, the top three in each ranked game earn points. Most points when the season ends wins.`;
-  const next = !wk && S.weekly ? weekOf(S.weekly, addDays(S.weekly.start, 0)) : null;
+    ? `Ranked is weekly. This week runs ${weekDates(wk)}, and the ranked games change every Monday. Points add up from Monday to Sunday; the most points by Sunday night wins the week.`
+    : next
+      ? `Ranked goes weekly on ${nice(next.start)}. Until then, points keep adding up as they do now.`
+      : `Season ${S.season.n} · ${seasonSince()}. Each day, the top three in each ranked game earn points. Most points when the season ends wins.`;
   const nx = $('#rkNext');
   nx.hidden = !next;
   nx.innerHTML = next
     ? `<b>Weekly Ranked starts ${esc(nice(next.start))}.</b> Week 1 games: ${esc(gameNames(next.games))}. Points will reset every Monday.`
     : '';
+  $('#rgHead').textContent = wk ? 'This week’s ranked games' : 'Ranked games';
+  const after = wk ? weekOf(S.weekly, addDays(wk.end, 1)) : null;
+  const same = after && after.games.length === wk!.games.length && after.games.every((g) => wk!.games.includes(g));
   $('#rgames').innerHTML = rg.length
-    ? '<div class="rgl">' + rg.map((id) => `<a href="#game-${esc(id)}">${esc(G(id)!.name)}</a>`).join('') + '</div>'
+    ? '<div class="rgl">' +
+      rg.map((id) => `<a href="#game-${esc(id)}">${esc(G(id)!.name)}</a>`).join('') +
+      '</div>' +
+      (after
+        ? `<p class="rgnext"><b>Next week</b> (from ${esc(nice(after.start))}): ${same ? 'the same games.' : esc(gameNames(after.games)) + '.'}</p>`
+        : '')
     : '<p class="hint">No ranked games yet. ' +
       (S.isOwner ? 'Turn on “Ranked” for any game on the Games screen.' : esc(ownerName()) + ' picks them on the Games screen.') +
       '</p>';
@@ -150,9 +164,10 @@ function renderLeaders(rg: string[]) {
 /** "How Ranked works" starts closed; its one-line summary shows the points. */
 function renderHow(rg: string[]) {
   const [p1, p2, p3] = RANKED_POINTS;
-  $('#howSum').textContent = `1st +${p1} · 2nd +${p2} · 3rd +${p3}`;
-  const games = rg.map((id) => G(id)!.name);
   const wk = thisWeek();
+  const first = weeklySoon() ? weekOf(S.weekly, mondayOf(S.weekly!.start)) : null;
+  $('#howSum').textContent = (wk || first ? 'Weekly · ' : '') + `1st +${p1} · 2nd +${p2} · 3rd +${p3}`;
+  const games = rg.map((id) => G(id)!.name);
   const points = `
   <p><b>Earning points.</b> Every day, in each ranked game:</p>
   <div class="howpts"><span class="gold">1st <b>+${p1}</b></span><span class="silver">2nd <b>+${p2}</b></span><span class="bronze">3rd <b>+${p3}</b></span></div>
@@ -162,17 +177,19 @@ function renderHow(rg: string[]) {
    <li>A miss (didn’t solve it) earns nothing.</li>
    <li>You can post or change today’s and yesterday’s scores, so points can still move until the day after.</li>
   </ul>`;
-  if (wk && S.weekly) {
+  const cur = wk || first;
+  if (cur && S.weekly) {
     const slots = S.weekly.rot.map((g, i) => ({ g, i })).filter((x) => x.g.length);
     $('#howBody').innerHTML = `
-  <p><b>This week’s games.</b> ${esc(games.join(', ')) || 'None'}.</p>${points}
+  <p><b>Ranked is weekly.</b> Each week, Monday to Sunday, has its own set of ranked games, and the games change every Monday.${wk ? '' : ` The first week starts ${esc(nice(first!.start))}.`}</p>
+  <p><b>${wk ? 'This week’s games.' : 'Week 1 games.'}</b> ${esc(wk ? games.join(', ') : gameNames(first!.games)) || 'None'}.</p>${points}
   <p><b>Each day</b> starts at 0: the Today tab shows the points earned today.</p>
-  <p><b>Each week</b> (Monday to Sunday) your daily points add up. The <b>most points by Sunday night wins the week</b>; if points are tied, more first places wins. Every Monday the totals reset and the next week’s games take over.</p>
-  <p><b>The rotation.</b></p>
+  <p><b>Each week</b> your daily points add up. The <b>most points by Sunday night wins the week</b>; if points are tied, more first places wins. Every Monday the totals reset to 0 and the next week’s games take over.</p>
+  <p><b>Which games, which week.</b> The games follow a rotation that ${esc(ownerName())} sets:</p>
   <ol class="rot">${slots
-    .map((x) => `<li class="${x.i === wk.slot ? 'on' : ''}"><b>Week ${x.i + 1}${x.i === wk.slot ? ' · this week' : ''}</b><span>${esc(gameNames(x.g))}</span></li>`)
+    .map((x) => `<li class="${wk && x.i === wk.slot ? 'on' : ''}"><b>Week ${x.i + 1}${wk && x.i === wk.slot ? ' · this week' : ''}</b><span>${esc(gameNames(x.g))}</span></li>`)
     .join('')}</ol>
-  <p class="hint">After the last week the rotation starts again from week 1.</p>`;
+  <p class="hint">After the last week the rotation starts again from week 1. Past weeks and their winners are listed under Past weeks.</p>`;
     return;
   }
   $('#howBody').innerHTML = `
@@ -197,11 +214,11 @@ function renderToday() {
 const seasonDates = (p: PastSeason) => (p.start ? nice(p.start) + ' – ' : 'Until ') + nice(p.end);
 
 /** A champion line and top three, for a finished week or season. */
-function pastCard(title: string, dates: string, rows: RaceRow[], champ: string, games: string[]) {
+function pastCard(title: string, dates: string, rows: RaceRow[], champ: string, games: string[], won = 'Champion') {
   const top = rows.filter((r) => r.pts > 0).slice(0, 3);
   const who = champ || top[0]?.id || '';
   return `<details class="ps"><summary><span class="psn">${esc(title)}</span><span class="psd">${esc(dates)}</span>${
-    who ? `<span class="psc">${avatar(who)}<span>${esc(nameOf(who))}</span> <em>Champion</em></span>` : '<span class="psc">No champion</span>'
+    who ? `<span class="psc">${avatar(who)}<span>${esc(nameOf(who))}</span> <em>${esc(won)}</em></span>` : `<span class="psc">No ${esc(won.toLowerCase())}</span>`
   }</summary>${
     top.length
       ? '<ol>' + top.map((r) => `<li class="${medalClass(r.rank)}"><span class="mr">${r.rank}</span><span class="ln">${esc(nameOf(r.id))}</span><span class="lv">${plural(r.pts, 'pt')}</span></li>`).join('') + '</ol>'
@@ -212,7 +229,7 @@ function pastCard(title: string, dates: string, rows: RaceRow[], champ: string, 
 function renderPast() {
   const wk = thisWeek();
   const weeks = pastWeeks(S.weekly, today()).map((w) =>
-    pastCard(`Week of ${nice(w.start)}`, weekDates(w) + ' · rotation week ' + (w.slot + 1), weekStandings(w, S.scores, G), '', w.games),
+    pastCard(`Week of ${nice(w.start)}`, weekDates(w) + ' · rotation week ' + (w.slot + 1), weekStandings(w, S.scores, G), '', w.games, 'Winner'),
   );
   // Once weekly Ranked is running, the season that was going when it started is finished too.
   const seasons: PastSeason[] = [...S.past];
@@ -222,8 +239,8 @@ function renderPast() {
     .reverse()
     .map((p) => pastCard(`Season ${p.n}`, seasonDates(p), pastStandings(p, S.scores, G), p.champ, p.ranked));
   $('#pastHead').hidden = !weeks.length && !ss.length;
-  $('#pastHead').textContent = weeks.length ? 'Past weeks' : 'Past seasons';
-  $('#pseasons').innerHTML = weeks.join('') + (weeks.length && ss.length ? '<h3 class="pss">Seasons</h3>' : '') + ss.join('');
+  $('#pastHead').textContent = weeks.length ? 'Past weeks' : S.weekly ? 'Before weekly Ranked' : 'Past seasons';
+  $('#pseasons').innerHTML = weeks.join('') + (weeks.length && ss.length ? '<h3 class="pss">Before weekly Ranked</h3>' : '') + ss.join('');
 }
 
 /* ---------- Admin: start a new season ---------- */

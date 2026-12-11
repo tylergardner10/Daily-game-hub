@@ -114,7 +114,7 @@ export function renderBoard() {
   $('#bTitle').textContent = boardG ? G(boardG)!.name : 'Leaderboards';
   const rank = $('#bRank');
   rank.hidden = !boardG || !isRanked(boardG);
-  rank.innerHTML = rank.hidden ? '' : `${RANK_CHIP} ${thisWeek() ? 'this week' : 'this season'} · 1st earns ${RANKED_POINTS[0]} pts a day`;
+  rank.innerHTML = rank.hidden ? '' : `${RANK_CHIP} ${thisWeek() ? 'this week · ' : S.weekly ? '' : 'this season · '}1st earns ${RANKED_POINTS[0]} pts a day`;
   const url = boardG ? playUrl(G(boardG)!.url) : '';
   play.hidden = !url;
   if (url) {
