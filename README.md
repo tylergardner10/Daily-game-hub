@@ -1,6 +1,7 @@
 # Daily Games Hub
 
 A hub for groups of friends to share daily games and post scores to per-game leaderboards. Anyone can make a group and invite friends with a link; each group only sees its own players and scores.
+Live at https://dailyscoreboard.app.
 Built with Vite + TypeScript, with Google sign-in and data in Firebase (Firestore).
 
 ## Run it on your computer
@@ -26,5 +27,5 @@ Built with Vite + TypeScript, with Google sign-in and data in Firebase (Firestor
 - `netlify.toml`: tells Netlify to run `npm run build` and serve `dist/`.
 
 ## Deploy
-Connected to Netlify: every push to `main` builds and goes live automatically.
-If the site moves to a new domain, add it in Firebase console > Authentication > Settings > Authorized domains, or Google sign-in will fail.
+Connected to Netlify: every push to `main` builds and goes live automatically at https://dailyscoreboard.app (the domain is managed in Netlify; the old https://daygamehub.netlify.app still works).
+Google sign-in only works on domains listed in Firebase console > Authentication > Settings > Authorized domains: `dailyscoreboard.app`, `www.dailyscoreboard.app` and `daygamehub.netlify.app`. If the site moves to another domain, add it in Firebase console > Authentication > Settings > Authorized domains, or Google sign-in will fail.
