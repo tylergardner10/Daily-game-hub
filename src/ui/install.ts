@@ -28,7 +28,7 @@ const TIP_KEY = 'dgh.homeTipHidden';
 /** The one-time tip on the Leaderboards overview (phones only, until closed). */
 export function homeTip() {
   if (!canAddToHome() || localStorage.getItem(TIP_KEY) === '1') return '';
-  return `<div class="hometip" id="homeTip"><img src="/apple-touch-icon.png" alt="" width="40" height="40"><p><b>Put Daily Games Hub on your home screen</b><span>One tap to open it, like an app.</span></p><button type="button" class="btn ghost" data-home="open">Show me how</button><button type="button" class="htx" data-home="hide" aria-label="Hide this tip">✕</button></div>`;
+  return `<div class="hometip" id="homeTip"><img src="/apple-touch-icon.png" alt="" width="40" height="40"><p><b>Put Daily Scoreboard on your home screen</b><span>One tap to open it, like an app.</span></p><button type="button" class="btn ghost" data-home="open">Show me how</button><button type="button" class="htx" data-home="hide" aria-label="Hide this tip">✕</button></div>`;
 }
 
 const SHARE = `<svg class="shico" viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/></svg>`;

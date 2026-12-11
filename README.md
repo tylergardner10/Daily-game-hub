@@ -1,4 +1,4 @@
-# Daily Games Hub
+# Daily Scoreboard
 
 A hub for friends to share daily games and post scores to per-game leaderboards. Groups (each with its own players and scores, joined with a code, or added by the group's admin) are built in but switched off until the admin turns them on.
 Live at https://dailyscoreboard.app.

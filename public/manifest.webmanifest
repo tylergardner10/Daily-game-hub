@@ -1,6 +1,6 @@
 {
-  "name": "Daily Games Hub",
-  "short_name": "Daily Games",
+  "name": "Daily Scoreboard",
+  "short_name": "Scoreboard",
   "description": "Post your daily puzzle game scores and see how you stack up against your friends.",
   "start_url": "/",
   "scope": "/",
