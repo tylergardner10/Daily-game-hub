@@ -15,6 +15,7 @@ import { offerJoin, renderGroup, renderGroupChip, renderTurnOn, showWelcome, wir
 import { onNameInput, pickIcon, renderAccount, renderHistory, renderMe, saveMe } from './ui/me';
 import { confirmScore } from './ui/confirm';
 import { homeClick } from './ui/install';
+import { tourForNewPlayer, wireTour } from './ui/tour';
 import { commit, del, fillSelect, focusScoreBox, onPaste, pick, prepare, renderPick, resetForm, startEdit, step, syncPasteSave, syncScoreField } from './ui/post';
 import { confirmSeason, openSeasonDialog, openWeekly, renderRanked, saveWeekly, weeklyClick } from './ui/ranked';
 import { renderStats } from './ui/stats';
@@ -260,6 +261,7 @@ function wireEvents() {
   $('#snYes').addEventListener('click', confirmSeason);
   $('#snNo').addEventListener('click', () => $<HTMLDialogElement>('#seasonDlg').close());
   $('#homeOk').addEventListener('click', () => $<HTMLDialogElement>('#homeDlg').close());
+  wireTour();
 
   document.addEventListener('click', (e) => {
     const t = (e.target as Element).closest('button');
@@ -362,8 +364,8 @@ async function boot() {
         clearTimeout(timer);
         $('#banner').innerHTML = '';
         renderAll();
-        // First visit: ask for the name and icon friends will see.
-        if (!S.players[S.uid]?.icon) go('me');
+        // First visit: a quick tour, then ask for the name and icon friends will see.
+        if (!S.players[S.uid]?.icon) tourForNewPlayer(() => go('me'));
         joinPending();
       },
       changed: renderAll,
