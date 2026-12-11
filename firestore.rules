@@ -19,13 +19,16 @@ service cloud.firestore {
     function groupData(g) { return get(/databases/$(database)/documents/groups/$(g)).data; }
     function isGroupOwner(g) { return signedIn() && groupData(g).owner == request.auth.uid; }
 
-    // A group's settings: its name, its admin (owner), the invite code, and Ranked
+    // The group a code points to. Each code is listed once in codes/{CODE}, so no two groups share one.
+    function codeOwnedBy(code, g) { return getAfter(/databases/$(database)/documents/codes/$(code)).data.g == g; }
+
+    // A group's settings: its name, its admin (owner), its code (for joining), and Ranked
     // (ranked games, the current season, past seasons, the weekly rotation).
     function validGroup(d) {
       return d.keys().hasOnly(['name', 'owner', 'code', 'at', 'ranked', 'season', 'past', 'weekly'])
         && shortText(d.name, 40) && d.name.size() > 0
         && d.owner is string
-        && d.code is string && d.code.matches('^[A-Za-z0-9]{8,40}$')
+        && d.code is string && d.code.matches('^[A-Z0-9]{4,20}$')
         && (!('at' in d) || d.at is number)
         && d.ranked is list && d.ranked.size() <= 100
         && (!('season' in d) || (d.season is map && d.season.keys().hasOnly(['n', 'start'])
@@ -40,9 +43,11 @@ service cloud.firestore {
       // Anyone signed in can make a group and becomes its admin.
       // 'main' is the group the original hub moves into: only the original hub's admin can make it.
       allow create: if signedIn() && request.resource.data.owner == me() && validGroup(request.resource.data)
-        && (g == 'main' ? get(/databases/$(database)/documents/config/main).data.owner == me() : g.matches('^[A-Za-z0-9]{6,40}$'));
+        && (g == 'main' ? get(/databases/$(database)/documents/config/main).data.owner == me() : g.matches('^[A-Za-z0-9]{6,40}$'))
+        && codeOwnedBy(request.resource.data.code, g);
       // Only the group's admin changes its settings, and the admin can't be changed.
-      allow update: if isGroupOwner(g) && request.resource.data.owner == resource.data.owner && validGroup(request.resource.data);
+      allow update: if isGroupOwner(g) && request.resource.data.owner == resource.data.owner && validGroup(request.resource.data)
+        && (request.resource.data.code == resource.data.code || codeOwnedBy(request.resource.data.code, g));
 
       // ---------- Members (the group's players) ----------
       // since: the day they joined (scores count in this group from then on; '' = from the start).
@@ -94,6 +99,25 @@ service cloud.firestore {
         allow delete: if signedIn()
           && ((resource.data.uid == me() && isOpen(resource.data.date)) || isGroupOwner(g));
       }
+    }
+
+    // ---------- Group codes ----------
+    // codes/{CODE} = {g: groupId}. Anyone signed in can look up one code (not list them).
+    // Written together with the group (in one batch) by the group's admin; a code that's taken can't be taken again.
+    match /codes/{c} {
+      allow get: if signedIn();
+      allow create: if signedIn() && c.matches('^[A-Z0-9]{4,20}$')
+        && request.resource.data.keys().hasOnly(['g']) && request.resource.data.g is string
+        && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.g)).data.owner == me()
+        && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.g)).data.code == c;
+      // Re-listing a code for the same group (if moving the original hub had to be run again).
+      allow update: if signedIn() && request.resource.data.keys().hasOnly(['g']) && request.resource.data.g == resource.data.g
+        && getAfter(/databases/$(database)/documents/groups/$(resource.data.g)).data.owner == me()
+        && getAfter(/databases/$(database)/documents/groups/$(resource.data.g)).data.code == c;
+      // The admin frees the old code when changing to a new one.
+      allow delete: if signedIn()
+        && get(/databases/$(database)/documents/groups/$(resource.data.g)).data.owner == me()
+        && getAfter(/databases/$(database)/documents/groups/$(resource.data.g)).data.code != c;
     }
 
     // ================= Shared checks =================

@@ -1,9 +1,8 @@
-import { arrayUnion, collection, doc, getDoc, getDocs, setDoc, type Firestore } from 'firebase/firestore';
-import { newCode } from '../core/groups';
+import { arrayUnion, collection, doc, getDoc, getDocs, setDoc, writeBatch, type Firestore } from 'firebase/firestore';
 
 /*
-  Moving the original hub (everything at the top level: config/main, games, players, scores) into the group 'main'.
-  Run once by the original admin from the page. Nothing old is deleted; it stays as a backup.
+  Turning groups on: moving the shared hub (everything at the top level: config/main, games, players, scores)
+  into the group 'main'. Run once by the original admin from the page. Nothing old is deleted; it stays as a backup.
   Safe to run again: once you're in 'main' it only copies what's missing.
 */
 
@@ -46,7 +45,7 @@ async function have(fs: Firestore, sub: string): Promise<Set<string>> {
 }
 
 /** Returns how many items couldn't be copied (badly shaped old data), if any. */
-export async function moveOldHub(fs: Firestore, uid: string, name: string, myMember: (code: string, since: string) => Record<string, unknown>): Promise<number> {
+export async function moveOldHub(fs: Firestore, uid: string, name: string, newCode: string, myMember: (code: string, since: string) => Record<string, unknown>): Promise<number> {
   let skipped = 0;
   const tryIt = (p: Promise<unknown>) =>
     p.catch((err) => {
@@ -76,10 +75,14 @@ export async function moveOldHub(fs: Firestore, uid: string, name: string, myMem
     /* made but you're not in it yet: write it again */
   }
   if (!code) {
-    code = newCode();
+    code = newCode;
     const g: Record<string, unknown> = { name, owner: uid, code, at: Date.now(), ranked: Array.isArray(cfg.ranked) ? cfg.ranked.filter(isStr) : [] };
     for (const k of ['season', 'past', 'weekly']) if (cfg[k] !== undefined) g[k] = cfg[k];
-    await setDoc(gref, g);
+    // The group and its code together: if the code is taken, nothing is written.
+    const b = writeBatch(fs);
+    b.set(gref, g);
+    b.set(doc(fs, 'codes', code), { g: 'main' });
+    await b.commit();
   }
 
   // 3. Games, scores, then everyone else, then you (last, so the move only counts as done once it all copied).

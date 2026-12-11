@@ -11,7 +11,7 @@ import { renderBoard, showResult } from './ui/boards';
 import { $, $$, calm, input, labelStackedTables, toast } from './ui/dom';
 import { confirmDeletePlayer, openDeletePlayer, renderFriends } from './ui/friends';
 import { confirmRemoveGame, openRemoveGame, renderGames, toggleGameBoard } from './ui/games';
-import { offerJoin, renderGroup, renderGroupChip, showWelcome, wireGroup } from './ui/group';
+import { offerJoin, renderGroup, renderGroupChip, renderTurnOn, showWelcome, wireGroup } from './ui/group';
 import { onNameInput, pickIcon, renderAccount, renderHistory, renderMe, saveMe } from './ui/me';
 import { confirmScore } from './ui/confirm';
 import { commit, del, fillSelect, focusScoreBox, onPaste, pick, prepare, renderPick, resetForm, startEdit, step, syncPasteSave, syncScoreField } from './ui/post';
@@ -34,6 +34,7 @@ function renderAll() {
   renderHistory();
   renderGroupChip();
   renderGroup();
+  renderTurnOn();
 }
 
 /* ---------- Screens (hash routes) ---------- */
@@ -300,7 +301,7 @@ function showBanner(why: string) {
 /** Run on example data. */
 function useSample(why: string) {
   if (S.live) return;
-  loadSample();
+  loadSample(new URLSearchParams(location.search).has('groups'));
   setBackend(localBackend(renderAll));
   showBanner(why);
   renderAll();
@@ -315,15 +316,15 @@ const JOIN_KEY = 'dgh-join';
 function keepInvite() {
   const inv = parseInvite(location.search);
   if (!inv) return;
-  sessionStorage.setItem(JOIN_KEY, inv.gid + '.' + inv.code);
+  sessionStorage.setItem(JOIN_KEY, inv);
   const q = location.search.replace(/([?&])join=[^&#]*&?/, '$1').replace(/[?&]$/, '');
   history.replaceState(null, '', location.pathname + q + location.hash);
 }
 
-/** Once loaded: offer to join the group from an invite link, if one was opened. */
-function joinPending() {
-  const inv = parseInvite(sessionStorage.getItem(JOIN_KEY) || '');
-  if (inv) offerJoin(inv.gid, inv.code, () => sessionStorage.removeItem(JOIN_KEY));
+/** Once loaded: offer to join the group from an invite link, if one was opened (only once groups are on). */
+function joinPending(groupsOn = !!S.gid) {
+  const code = parseInvite(sessionStorage.getItem(JOIN_KEY) || '');
+  if (code && groupsOn) offerJoin(code, () => sessionStorage.removeItem(JOIN_KEY));
 }
 
 /** Netlify deploy previews aren't Firebase authorized domains, so they skip sign-in. */
@@ -346,12 +347,12 @@ async function boot() {
         $('#gate').hidden = true;
         timer ??= setTimeout(() => useSample('The scoreboard is taking too long to load. Check your connection and refresh.'), 15000);
       },
-      noGroup: (wait) => {
+      noGroup: () => {
         clearTimeout(timer);
         $('#banner').innerHTML = '';
         renderAccount();
-        showWelcome(wait);
-        joinPending();
+        showWelcome();
+        joinPending(true);
       },
       notice: toast,
       ready: () => {
@@ -379,7 +380,7 @@ async function boot() {
 
 labelStackedTables();
 keepInvite();
-if (sessionStorage.getItem(JOIN_KEY)) $('#gate .gbox p').textContent = 'You’ve been invited to a group. Sign in with Google to join it.';
+if (parseInvite(sessionStorage.getItem(JOIN_KEY) || '')) $('#gate .gbox p').textContent = 'You’ve been invited to a group. Sign in with Google to join it.';
 wireEvents();
 const note = sessionStorage.getItem('dgh-note');
 if (note) {

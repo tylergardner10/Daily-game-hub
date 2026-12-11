@@ -1,4 +1,4 @@
-/* Groups: invite links, codes, and which groups get a copy of a score. No DOM or Firebase here. */
+/* Groups: group codes, invite links, and which groups get a copy of a score. No DOM or Firebase here. */
 
 /** A group the signed-in player is in. */
 export interface GroupRef {
@@ -8,47 +8,48 @@ export interface GroupRef {
   since: string;
 }
 
-const ALNUM = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+/** Group codes: 4–20 capital letters and digits, picked by the group's admin (e.g. TYLER). */
+export const CODE_RE = /^[A-Z0-9]{4,20}$/;
 
-/** A random code of letters and digits (no look-alikes such as 0/O or 1/l). */
-export function newCode(len = 12, rand: (n: number) => number = cryptoRand): string {
-  let s = '';
-  for (let i = 0; i < len; i++) s += ALNUM[rand(ALNUM.length)];
-  return s;
+/** A code as typed: capitals, with spaces, dashes and other marks taken out. '' if nothing is left. */
+export const normalizeCode = (s: string) => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/** Why a code can't be used, or '' if it's fine. */
+export function codeProblem(code: string): string {
+  if (!code) return 'Pick a code.';
+  if (code.length < 4) return 'Use at least 4 letters or numbers.';
+  if (code.length > 20) return 'Use 20 letters or numbers at most.';
+  return CODE_RE.test(code) ? '' : 'Use only letters and numbers.';
 }
 
-function cryptoRand(n: number) {
-  const a = new Uint32Array(1);
-  crypto.getRandomValues(a);
-  return a[0] % n;
+/** A code to suggest for a group name: its letters and digits, e.g. "Tyler's friends" → TYLERSFRIENDS. */
+export function suggestCode(name: string): string {
+  const c = normalizeCode(name).slice(0, 20);
+  return c.length >= 4 ? c : c + 'CREW';
 }
 
-/** The link that lets a friend join: https://site/?join=<group>.<code> */
-export function inviteUrl(origin: string, gid: string, code: string): string {
-  return `${origin.replace(/\/+$/, '')}/?join=${encodeURIComponent(gid)}.${encodeURIComponent(code)}`;
+/** The link that fills in a group's code: https://site/?join=TYLER */
+export function inviteUrl(origin: string, code: string): string {
+  return `${origin.replace(/\/+$/, '')}/?join=${encodeURIComponent(code)}`;
 }
-
-const ID = /^[A-Za-z0-9]{4,40}$/;
-const CODE = /^[A-Za-z0-9]{8,40}$/;
 
 /**
- * Read an invite from what someone pasted: the full link, just the `?join=` part, or `<group>.<code>`.
- * Returns null if it isn't an invite.
+ * Read a group code from what someone typed or pasted: the code itself, or an invite link with `?join=CODE`.
+ * Returns '' if it isn't one.
  */
-export function parseInvite(text: string): { gid: string; code: string } | null {
+export function parseInvite(text: string): string {
   const t = (text || '').trim();
-  if (!t) return null;
-  let v = t;
-  const m = t.match(/[?&#]join=([^&#\s]+)/);
-  if (m) v = m[1];
+  if (!t) return '';
+  const m = t.match(/[?&#]join=([^&#\s]*)/);
+  if (!m && /[/?&=#]/.test(t)) return '';
+  let v = m ? m[1] : t;
   try {
     v = decodeURIComponent(v);
   } catch {
-    return null;
+    return '';
   }
-  const [gid, code, extra] = v.split('.');
-  if (extra !== undefined || !gid || !code || !ID.test(gid) || !CODE.test(code)) return null;
-  return { gid, code };
+  const code = normalizeCode(v);
+  return CODE_RE.test(code) ? code : '';
 }
 
 /** A group name: trimmed, single spaces, at most 40 characters. '' if there's nothing left. */

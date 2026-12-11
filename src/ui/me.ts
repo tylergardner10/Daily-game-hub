@@ -114,6 +114,9 @@ export async function saveMe(e: Event) {
 
 /** "Your history" on the profile screen: every score you've posted, in any group. */
 export function renderHistory() {
+  // Only once groups are on: before that, the Friends screen already shows all of your scores.
+  $('.mehist').hidden = !S.gid;
+  if (!S.gid) return;
   const list = S.mine.filter((s) => G(s.game));
   const per: Record<string, { n: number; best: number; sum: number; first: string }> = {};
   for (const s of list) {

@@ -3,14 +3,14 @@
 */
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
 let env: RulesTestEnvironment;
 
 // OWNER runs group G (members: OWNER, ALICE). BOB isn't in it. CAROL runs another group H.
 const OWNER = 'owner', ALICE = 'alice', BOB = 'bob', CAROL = 'carol';
-const G = 'grp0000001', H = 'grp0000002', CODE = 'Invite1234', HCODE = 'Other12345';
+const G = 'grp0000001', H = 'grp0000002', CODE = 'FRIENDS', HCODE = 'WORKCREW';
 
 /** A YYYY-MM-DD n days before now (UTC-based, which is what the rules compare against). */
 const day = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
@@ -20,6 +20,25 @@ const gpath = (g: string, uid: string, game: string, date: string) => `groups/${
 const mine = (uid: string, game: string, date: string) => `scores/${uid}/e/${date}_${game}`;
 const member = (code: string, since = '') => ({ name: 'Someone', favs: [], at: 1, since, code });
 const group = (owner: string, code: string) => ({ name: 'Friends', owner, code, at: 1, ranked: ['wordle'] });
+
+/** Make a group together with its code (one batch, as the page does). */
+function makeGroup(ctx: ReturnType<typeof as>, gid: string, data: Record<string, unknown>) {
+  const db = ctx as unknown as Firestore;
+  const b = writeBatch(db);
+  b.set(doc(db, 'groups/' + gid), data);
+  b.set(doc(db, 'codes/' + data.code), { g: gid });
+  return b.commit();
+}
+
+/** Change a group's code: the group, the new code, and freeing the old one. */
+function changeCode(ctx: ReturnType<typeof as>, gid: string, from: string, to: string) {
+  const db = ctx as unknown as Firestore;
+  const b = writeBatch(db);
+  b.update(doc(db, 'groups/' + gid), { code: to });
+  b.set(doc(db, 'codes/' + to), { g: gid });
+  b.delete(doc(db, 'codes/' + from));
+  return b.commit();
+}
 
 const as = (uid: string | null) => (uid ? env.authenticatedContext(uid).firestore() : env.unauthenticatedContext().firestore());
 
@@ -37,6 +56,8 @@ beforeEach(async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await setDoc(doc(db, `groups/${G}`), group(OWNER, CODE));
+    await setDoc(doc(db, `codes/${CODE}`), { g: G });
+    await setDoc(doc(db, `codes/${HCODE}`), { g: H });
     await setDoc(doc(db, `groups/${G}/members/${OWNER}`), member(CODE));
     await setDoc(doc(db, `groups/${G}/members/${ALICE}`), member(CODE));
     await setDoc(doc(db, `groups/${G}/games/wordle`), { from: 'bank', at: 1 });
@@ -70,26 +91,49 @@ describe('reading a group', () => {
 });
 
 describe('making and joining groups', () => {
-  it('lets anyone signed in make a group they run', async () => {
-    await assertSucceeds(setDoc(doc(as(BOB), 'groups/newgroup01'), group(BOB, 'Abcdefgh12')));
-    await assertSucceeds(setDoc(doc(as(BOB), `groups/newgroup01/members/${BOB}`), member('Abcdefgh12')));
-    await assertFails(setDoc(doc(as(BOB), 'groups/newgroup02'), group(ALICE, 'Abcdefgh12')));
-    await assertFails(setDoc(doc(as(BOB), 'groups/newgroup03'), { ...group(BOB, 'Abcdefgh12'), extra: 1 }));
-    await assertFails(setDoc(doc(as(BOB), 'groups/newgroup04'), { ...group(BOB, 'short') }));
-    await assertFails(setDoc(doc(as(null), 'groups/newgroup05'), group(BOB, 'Abcdefgh12')));
+  it('lets anyone signed in make a group they run, with a code nobody else has', async () => {
+    await assertSucceeds(makeGroup(as(BOB), 'newgroup01', group(BOB, 'BOBSCREW')));
+    await assertSucceeds(setDoc(doc(as(BOB), `groups/newgroup01/members/${BOB}`), member('BOBSCREW')));
+    await assertFails(makeGroup(as(BOB), 'newgroup02', group(ALICE, 'ALICECREW')));
+    await assertFails(makeGroup(as(BOB), 'newgroup03', { ...group(BOB, 'BOBTWO'), extra: 1 }));
+    await assertFails(makeGroup(as(BOB), 'newgroup04', group(BOB, 'abc')));
+    await assertFails(makeGroup(as(null), 'newgroup05', group(BOB, 'NOBODY')));
+    // A code that's taken can't be used again, and a group can't skip listing its code.
+    await assertFails(makeGroup(as(BOB), 'newgroup06', group(BOB, CODE)));
+    await assertFails(setDoc(doc(as(BOB), 'groups/newgroup07'), group(BOB, 'UNLISTED')));
+    await assertFails(setDoc(doc(as(BOB), `codes/${CODE}`), { g: 'newgroup01' }));
   });
 
-  it('lets you join only with the right invite code', async () => {
-    await assertFails(setDoc(doc(as(BOB), `groups/${G}/members/${BOB}`), member('WrongCode1', day(0))));
+  it('lets anyone signed in look up one code, but not list them', async () => {
+    await assertSucceeds(getDoc(doc(as(BOB), `codes/${CODE}`)));
+    await assertFails(getDoc(doc(as(null), `codes/${CODE}`)));
+    await assertFails(getDocs(collection(as(BOB), 'codes')));
+  });
+
+  it('lets you join only with the group’s code', async () => {
+    await assertFails(setDoc(doc(as(BOB), `groups/${G}/members/${BOB}`), member('WRONGCODE', day(0))));
+    await assertFails(setDoc(doc(as(BOB), `groups/${G}/members/${BOB}`), member(HCODE, day(0))));
     await assertFails(setDoc(doc(as(BOB), `groups/${G}/members/${CAROL}`), member(CODE, day(0))));
     await assertSucceeds(setDoc(doc(as(BOB), `groups/${G}/members/${BOB}`), member(CODE, day(0))));
     await assertSucceeds(getDocs(collection(as(BOB), `groups/${G}/scores`)));
   });
 
+  it('lets only the admin change the code, to one that’s free', async () => {
+    await assertFails(changeCode(as(ALICE), G, CODE, 'ALICECODE'));
+    await assertFails(changeCode(as(OWNER), G, CODE, HCODE));
+    await assertFails(updateDoc(doc(as(OWNER), `groups/${G}`), { code: 'NOTLISTED' }));
+    await assertSucceeds(changeCode(as(OWNER), G, CODE, 'NEWCODE'));
+    // The old code no longer gets you in; the new one does.
+    await assertFails(setDoc(doc(as(BOB), `groups/${G}/members/${BOB}`), member(CODE, day(0))));
+    await assertSucceeds(setDoc(doc(as(BOB), `groups/${G}/members/${BOB}`), member('NEWCODE', day(0))));
+    // Someone else's code can't be deleted.
+    await assertFails(deleteDoc(doc(as(OWNER), `codes/${HCODE}`)));
+  });
+
   it('lets members change only their own name, icon and favorites', async () => {
     await assertSucceeds(setDoc(doc(as(ALICE), `groups/${G}/members/${ALICE}`), { name: 'Al', icon: '🦊', favs: ['wordle'], at: 2 }, { merge: true }));
     await assertFails(setDoc(doc(as(ALICE), `groups/${G}/members/${ALICE}`), { since: day(0) }, { merge: true }));
-    await assertFails(setDoc(doc(as(ALICE), `groups/${G}/members/${ALICE}`), { code: 'Changed123' }, { merge: true }));
+    await assertFails(setDoc(doc(as(ALICE), `groups/${G}/members/${ALICE}`), { code: 'CHANGED' }, { merge: true }));
     await assertFails(setDoc(doc(as(ALICE), `groups/${G}/members/${OWNER}`), { name: 'Not owner' }, { merge: true }));
     await assertFails(setDoc(doc(as(ALICE), `groups/${G}/members/${ALICE}`), { name: 'x'.repeat(31) }, { merge: true }));
     await assertFails(setDoc(doc(as(ALICE), `groups/${G}/members/${ALICE}`), { photo: 'javascript:alert(1)' }, { merge: true }));
@@ -111,8 +155,8 @@ describe('making and joining groups', () => {
 describe('group settings', () => {
   it('lets only the admin change them, and nobody take over', async () => {
     await assertFails(updateDoc(doc(as(ALICE), `groups/${G}`), { ranked: [] }));
-    await assertFails(updateDoc(doc(as(ALICE), `groups/${G}`), { code: 'Stolen1234' }));
-    await assertSucceeds(updateDoc(doc(as(OWNER), `groups/${G}`), { ranked: ['wordle', 'globle'], name: 'New name', code: 'NewCode123' }));
+    await assertFails(updateDoc(doc(as(ALICE), `groups/${G}`), { code: 'STOLEN' }));
+    await assertSucceeds(updateDoc(doc(as(OWNER), `groups/${G}`), { ranked: ['wordle', 'globle'], name: 'New name' }));
     await assertFails(updateDoc(doc(as(OWNER), `groups/${G}`), { owner: ALICE }));
     await assertFails(updateDoc(doc(as(OWNER), `groups/${G}`), { name: '' }));
   });
@@ -224,11 +268,11 @@ describe('the original hub, before and after the move', () => {
   });
 
   it('only the original admin can make the group main', async () => {
-    await assertFails(setDoc(doc(as(BOB), 'groups/main'), group(BOB, CODE)));
-    await assertSucceeds(setDoc(doc(as(OWNER), 'groups/main'), group(OWNER, CODE)));
+    await assertFails(makeGroup(as(BOB), 'main', group(BOB, 'TYLER')));
+    await assertSucceeds(makeGroup(as(OWNER), 'main', group(OWNER, 'TYLER')));
     // The admin can then add everyone and copy their scores and games over.
-    await assertSucceeds(setDoc(doc(as(OWNER), `groups/main/members/${OWNER}`), member(CODE)));
-    await assertSucceeds(setDoc(doc(as(OWNER), `groups/main/members/${ALICE}`), member(CODE)));
+    await assertSucceeds(setDoc(doc(as(OWNER), `groups/main/members/${OWNER}`), member('TYLER')));
+    await assertSucceeds(setDoc(doc(as(OWNER), `groups/main/members/${ALICE}`), member('TYLER')));
     await assertSucceeds(setDoc(doc(as(OWNER), gpath('main', ALICE, 'wordle', day(30))), score(ALICE, 'wordle', day(30), 3)));
     await assertSucceeds(setDoc(doc(as(OWNER), 'groups/main/games/wordle'), { from: 'bank', addedBy: OWNER, at: 1 }));
     // Reading the old hub still works for the admin and for everyone moved over.

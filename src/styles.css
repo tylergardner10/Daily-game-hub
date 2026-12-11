@@ -873,3 +873,16 @@ button.hid:hover{background:color-mix(in srgb,var(--acc) 16%,transparent)}
 /* Phone top bar: room for the group button */
 @media(max-width:760px){.nav .topgr{display:flex}}
 @media(max-width:480px){.topfr span{display:none}.topfr{padding:8px 10px}}
+
+/* Group codes */
+.codein{text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.codein::placeholder{letter-spacing:.04em;font-weight:400;text-transform:none}
+.grcode{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:16px 0 18px;padding:16px 18px;border-radius:14px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.grcode span{flex-basis:100%;color:var(--mut);font-size:13px;font-weight:600}
+.grcode b{flex:1;min-width:0;font:800 34px/1.1 var(--fd);letter-spacing:.06em;color:var(--acc);overflow-wrap:anywhere}
+.grcode .btn{flex:none}
+.grreset label{margin-top:0}
+.grreset .grrow{margin-top:6px}
+#meGroups .movecard{margin:48px 0 0;padding:24px}
+.mvgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px}
+@media(max-width:600px){.mvgrid{grid-template-columns:minmax(0,1fr)}.grcode b{flex-basis:100%;font-size:28px}.grcode .btn{width:100%}.grrow{flex-direction:column}.grrow .btn{width:100%}}

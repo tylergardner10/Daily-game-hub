@@ -1,27 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { cleanGroupName, copiesFor, inviteUrl, newCode, parseInvite, sortGroups, type GroupRef } from '../../src/core/groups';
+import { cleanGroupName, codeProblem, copiesFor, inviteUrl, normalizeCode, parseInvite, sortGroups, suggestCode, type GroupRef } from '../../src/core/groups';
+
+describe('group codes', () => {
+  it('tidies what people type', () => {
+    expect(normalizeCode(' tyler ')).toBe('TYLER');
+    expect(normalizeCode('k7q2-m9xd')).toBe('K7Q2M9XD');
+    expect(normalizeCode('Tyler’s friends!')).toBe('TYLERSFRIENDS');
+  });
+
+  it('explains codes that won’t work', () => {
+    expect(codeProblem('')).toMatch(/Pick/);
+    expect(codeProblem('ABC')).toMatch(/at least 4/);
+    expect(codeProblem('TYLER')).toBe('');
+  });
+
+  it('suggests a code from the group name', () => {
+    expect(suggestCode('Tyler’s friends')).toBe('TYLERSFRIENDS');
+    expect(suggestCode('Al')).toBe('ALCREW');
+  });
+});
 
 describe('invite links', () => {
   it('makes a link and reads it back', () => {
-    const url = inviteUrl('https://daygamehub.netlify.app/', 'AbC123xyz', 'Code12345678');
-    expect(url).toBe('https://daygamehub.netlify.app/?join=AbC123xyz.Code12345678');
-    expect(parseInvite(url)).toEqual({ gid: 'AbC123xyz', code: 'Code12345678' });
+    const url = inviteUrl('https://dailyscoreboard.app/', 'TYLER');
+    expect(url).toBe('https://dailyscoreboard.app/?join=TYLER');
+    expect(parseInvite(url)).toBe('TYLER');
   });
 
-  it('reads just the group and code, or a link with other bits', () => {
-    expect(parseInvite('  main.Code12345678 ')).toEqual({ gid: 'main', code: 'Code12345678' });
-    expect(parseInvite('https://x.app/?demo&join=grp001.Code12345678#boards')).toEqual({ gid: 'grp001', code: 'Code12345678' });
+  it('reads a typed code, or a link with other bits', () => {
+    expect(parseInvite('  tyler ')).toBe('TYLER');
+    expect(parseInvite('K7Q2-M9XD')).toBe('K7Q2M9XD');
+    expect(parseInvite('https://x.app/?demo&join=crew2#boards')).toBe('CREW2');
   });
 
-  it('refuses things that aren’t invites', () => {
-    for (const bad of ['', 'hello', 'https://daygamehub.netlify.app/', 'main.short', 'main.Code1234.extra', 'ba d.Code12345678', '?join=%E0%A4%A'])
-      expect(parseInvite(bad)).toBeNull();
-  });
-
-  it('makes codes of letters and digits', () => {
-    const c = newCode();
-    expect(c).toMatch(/^[A-Za-z0-9]{12}$/);
-    expect(newCode(8, () => 0)).toBe('AAAAAAAA');
+  it('refuses things that aren’t codes', () => {
+    for (const bad of ['', 'abc', 'https://dailyscoreboard.app/', '?join=%E0%A4%A', 'x'.repeat(25)]) expect(parseInvite(bad)).toBe('');
   });
 });
 

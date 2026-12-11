@@ -33,20 +33,20 @@ export interface Backend {
   startSeason(change: SeasonChange): Promise<void>;
 
   /* ---------- Groups ---------- */
-  /** Make a group (you're its admin) and switch to it. */
-  createGroup(name: string): Promise<void>;
-  /** Join a group with its invite code and switch to it. */
-  joinGroup(gid: string, code: string): Promise<void>;
+  /** Make a group (you're its admin) with a code nobody else uses, and switch to it. */
+  createGroup(name: string, code: string): Promise<void>;
+  /** Join the group with this code and switch to it. */
+  joinGroup(code: string): Promise<void>;
   /** Show another of your groups. */
   switchGroup(gid: string): Promise<void>;
   /** Leave the group being shown. Your history stays. */
   leaveGroup(): Promise<void>;
   /** Admin only. */
   renameGroup(name: string): Promise<void>;
-  /** Admin only: a new invite code, so old links stop working. */
-  resetInvite(): Promise<void>;
-  /** Original admin only: move the original hub into the group 'main' (or copy anything missing again). */
-  moveOldHub(name: string): Promise<void>;
+  /** Admin only: change the group's code. The old code stops working. */
+  setCode(code: string): Promise<void>;
+  /** Original admin only: turn groups on by moving the shared hub into the group 'main' (or copy anything missing again). */
+  moveOldHub(name: string, code: string): Promise<void>;
 }
 
 let current: Backend | null = null;

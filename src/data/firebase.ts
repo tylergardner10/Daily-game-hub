@@ -1,22 +1,23 @@
 import { initializeApp, type FirebaseOptions } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
-import { arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, onSnapshot, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { today } from '../core/dates';
 import { BANK, DEFAULT_RANKED, STARTERS } from '../core/games';
-import { cleanGroupName, copiesFor, newCode, type GroupRef } from '../core/groups';
-import type { Game, PastSeason, Player, Score, Season } from '../core/types';
-import type { Weekly } from '../core/weeks';
+import { cleanGroupName, codeProblem, copiesFor, normalizeCode, type GroupRef } from '../core/groups';
+import type { Game, PastSeason, Player, Score } from '../core/types';
 import { applyRanked, minePath, S, scoreId, scorePath } from '../state';
 import type { Backend, ScoreDoc } from './backend';
+import { classicBackend, watchClassic } from './classic';
 import { moveOldHub, pool } from './migrate';
+import { readPast, readSeason, readWeekly } from './read';
 
 export interface FirebaseHooks {
   /** Nobody is signed in: show the sign-in screen. */
   signedOut(): void;
   /** Someone signed in; data is loading. */
   signedIn(user: User): void;
-  /** Signed in, but not in any group yet. `wait`: the original hub's admin hasn't moved it into a group yet. */
-  noGroup(wait: boolean): void;
+  /** Groups are on, and the signed-in player isn't in one yet: offer to join with a code (or make a group). */
+  noGroup(): void;
   /** The group's games, members, scores and settings have all loaded for the first time. */
   ready(): void;
   /** Something changed after the first load. */
@@ -54,6 +55,8 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
 
   /** The signed-in player's private profile (players/{uid}): name, icon, photo, favorites. Copied into each group they join. */
   let mine: Player = {};
+  /** 'classic' until groups are turned on (or you're in a group). */
+  let mode: 'groups' | 'classic' = 'groups';
 
   let started = false;
   onAuthStateChanged(auth, async (u) => {
@@ -113,20 +116,42 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
       setDoc(meRef, { groups: ids }, { merge: true }).catch(() => {});
     }
 
-    // The original hub (before groups): its admin moves it into the group 'main'.
-    let waitForMove = false;
-    try {
-      const c = await getDoc(doc(fs, 'config', 'main'));
-      const owner = c.data()?.owner;
-      if (owner === u.uid) S.oldHub = ids.includes('main') ? 'copy' : 'move';
-      else waitForMove = c.exists() && !ids.includes('main');
-    } catch {
-      /* not readable: the hub has moved and you weren't in it */
+    if (!found.length) {
+      // Not in a group. Until the admin turns groups on, everyone uses the one shared hub (classic mode).
+      // Once groups are on, the shared hub can only be read by the people moved into 'main'.
+      let classic = false;
+      try {
+        const c = await getDoc(doc(fs, 'config', 'main'));
+        classic = true;
+        if (c.data()?.owner === u.uid) S.oldHub = 'move';
+      } catch {
+        /* groups are on and you're not in one */
+      }
+      if (!classic) {
+        hooks.noGroup();
+        return;
+      }
+      mode = 'classic';
+      watchClassic(fs, u.uid, {
+        loaded: () => {
+          if (S.live) hooks.changed();
+          else {
+            S.live = true;
+            hooks.ready();
+          }
+        },
+        failed: hooks.failed,
+      });
+      return;
     }
 
-    if (!found.length) {
-      hooks.noGroup(waitForMove);
-      return;
+    // The original admin can copy anything still missing from the shared hub into 'main'.
+    if (ids.includes('main')) {
+      try {
+        if ((await getDoc(doc(fs, 'config', 'main'))).data()?.owner === u.uid) S.oldHub = 'copy';
+      } catch {
+        /* not the original admin */
+      }
     }
 
     const stored = localStorage.getItem(CUR_KEY) || '';
@@ -277,7 +302,16 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
     location.reload();
   };
 
-  const backend: Backend = {
+  /** Write a group and its code together, so a code that's taken fails the whole thing. */
+  const codeOk = (raw: string) => {
+    const code = normalizeCode(raw), why = codeProblem(code);
+    if (why) throw new Error(why.replace(/\.$/, ''));
+    return code;
+  };
+  const takenMsg = (err: unknown) =>
+    (err as { code?: string })?.code === 'permission-denied' ? new Error('That code is already taken. Pick another') : (err as Error);
+
+  const groupsBackend: Backend = {
     async saveScore(d: ScoreDoc, replaces: Score | null) {
       if (d.uid !== S.uid) {
         // The admin fixing someone's score: only this group's copy.
@@ -318,18 +352,27 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
       updateDoc(doc(fs, 'groups', S.gid), { weekly: w ? { start: w.start, rot: w.rot.map((g) => ({ g })) } : deleteField() }),
     startSeason: (c) => updateDoc(doc(fs, 'groups', S.gid), { season: c.season, past: c.past, ranked: c.ranked }),
 
-    async createGroup(raw) {
+    async createGroup(raw, rawCode) {
       const name = cleanGroupName(raw);
       if (!name) throw new Error('Give your group a name');
+      const code = codeOk(rawCode);
       const ref = doc(collection(fs, 'groups'));
-      const code = newCode();
-      await setDoc(ref, { name, owner: uid(), code, at: Date.now(), ranked: [...DEFAULT_RANKED] });
+      const b = writeBatch(fs);
+      b.set(ref, { name, owner: uid(), code, at: Date.now(), ranked: [...DEFAULT_RANKED] });
+      b.set(doc(fs, 'codes', code), { g: ref.id });
+      await b.commit().catch((err) => {
+        throw takenMsg(err);
+      });
       await setDoc(doc(ref, 'members', uid()), memberDoc(code, today()));
       await pool(STARTERS, 10, (g) => setDoc(doc(ref, 'games', g), { from: 'bank', addedBy: uid(), at: Date.now() }));
       await setDoc(doc(fs, 'players', uid()), { groups: arrayUnion(ref.id) }, { merge: true });
       showGroup(ref.id);
     },
-    async joinGroup(gid, code) {
+    async joinGroup(raw) {
+      const code = normalizeCode(raw);
+      const found = code ? await getDoc(doc(fs, 'codes', code)).catch(() => null) : null;
+      const gid = found?.data()?.g;
+      if (typeof gid !== 'string') throw new Error('No group has that code. Check it with whoever sent it');
       const ref = doc(fs, 'groups', gid, 'members', uid());
       let inIt = false;
       try {
@@ -341,7 +384,7 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
         try {
           await setDoc(ref, memberDoc(code, today()));
         } catch {
-          throw new Error('That invite link didn’t work. It may have been reset: ask for a new one');
+          throw new Error('That code didn’t work. It may have just been changed: ask for the new one');
         }
       }
       await setDoc(doc(fs, 'players', uid()), { groups: arrayUnion(gid) }, { merge: true });
@@ -365,13 +408,35 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
       if (!name) throw new Error('Give your group a name');
       await updateDoc(doc(fs, 'groups', S.gid), { name });
     },
-    resetInvite: () => updateDoc(doc(fs, 'groups', S.gid), { code: newCode() }),
-    async moveOldHub(name) {
-      const skipped = await moveOldHub(fs, uid(), cleanGroupName(name) || 'Our group', memberDoc);
+    async setCode(raw) {
+      const code = codeOk(raw), old = S.code;
+      if (code === old) return;
+      const b = writeBatch(fs);
+      b.update(doc(fs, 'groups', S.gid), { code });
+      b.set(doc(fs, 'codes', code), { g: S.gid });
+      if (old) b.delete(doc(fs, 'codes', old));
+      await b.commit().catch((err) => {
+        throw takenMsg(err);
+      });
+    },
+    async moveOldHub(name, rawCode) {
+      const code = codeOk(rawCode);
+      const skipped = await moveOldHub(fs, uid(), cleanGroupName(name) || 'Our group', code, memberDoc).catch((err) => {
+        throw takenMsg(err);
+      });
       if (skipped) sessionStorage.setItem(NOTE_KEY, `Moved. ${skipped} old item${skipped === 1 ? '' : 's'} couldn’t be copied (see the browser console).`);
       showGroup('main');
     },
   };
+
+  // Classic mode writes the shared hub; groups mode writes the group. Moving the hub works from classic mode.
+  const classicB = classicBackend(fs, uid);
+  const backend = Object.fromEntries(
+    (Object.keys(groupsBackend) as (keyof Backend)[]).map((k) => [
+      k,
+      (...a: unknown[]) => ((mode === 'classic' && k !== 'moveOldHub' ? classicB : groupsBackend)[k] as (...x: unknown[]) => Promise<void>)(...a),
+    ]),
+  ) as unknown as Backend;
 
   return {
     backend,
@@ -386,22 +451,3 @@ function readScores(docs: unknown[]): Score[] {
     .map((s) => ({ ...s, id: scoreId(s) }));
 }
 
-const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
-const strList = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
-
-function readSeason(v: unknown): Season {
-  const o = v as Partial<Season> | undefined;
-  return o && typeof o.n === 'number' && o.n >= 1 ? { n: o.n, start: isDate(o.start) ? o.start : '' } : { n: 1, start: '' };
-}
-
-function readPast(v: unknown): PastSeason | null {
-  const o = v as Partial<PastSeason> | undefined;
-  if (!o || typeof o.n !== 'number' || !isDate(o.end)) return null;
-  return { n: o.n, start: isDate(o.start) ? o.start : '', end: o.end, ranked: strList(o.ranked), champ: typeof o.champ === 'string' ? o.champ : '' };
-}
-
-function readWeekly(v: unknown): Weekly | null {
-  const o = v as { start?: unknown; rot?: unknown } | undefined;
-  if (!o || !isDate(o.start) || !Array.isArray(o.rot)) return null;
-  return { start: o.start, rot: o.rot.map((x) => strList((x as { g?: unknown })?.g)) };
-}

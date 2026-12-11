@@ -2,7 +2,7 @@ import { daysAgo, today } from '../core/dates';
 import { BANK, DEFAULT_RANKED, STARTERS } from '../core/games';
 import { addDays, mondayOf } from '../core/weeks';
 import type { Score } from '../core/types';
-import { cleanGroupName, newCode } from '../core/groups';
+import { cleanGroupName, codeProblem, normalizeCode } from '../core/groups';
 import { applyRanked, S, scoreId, scorePath } from '../state';
 import type { Backend } from './backend';
 
@@ -29,21 +29,27 @@ function sampleScores(): Score[] {
   return r;
 }
 
-/** Fill the page with example players and scores. You play as Sam. */
-export function loadSample() {
+/**
+ * Fill the page with example players and scores. You play as Sam.
+ * `groups`: show groups turned on (two example groups). Otherwise it looks like the site before groups,
+ * with the "Turn on groups" card on the profile page.
+ */
+export function loadSample(groups = false) {
   S.ours = {};
   for (const id of STARTERS) S.ours[id] = { ...BANK[id] };
   S.custom = {};
   S.isOwner = true;
   S.ownerId = 'a';
   S.uid = 'a';
-  S.gid = 'demo';
-  S.groupName = 'Sam’s friends (example)';
-  S.code = 'Example1234';
-  S.groups = [
-    { id: 'demo', name: S.groupName, since: '' },
-    { id: 'demo2', name: 'Work puzzlers (example)', since: daysAgo(5) },
-  ];
+  if (groups) {
+    S.gid = 'demo';
+    S.groupName = 'Sam’s friends (example)';
+    S.code = 'SAMSCREW';
+    S.groups = [
+      { id: 'demo', name: S.groupName, since: '' },
+      { id: 'demo2', name: 'Work puzzlers (example)', since: daysAgo(5) },
+    ];
+  } else S.oldHub = 'move';
   S.rankedIds = [...DEFAULT_RANKED];
   S.season = { n: 2, start: daysAgo(2) };
   S.past = [{ n: 1, start: '', end: daysAgo(3), ranked: ['dailytens', 'perceptle', 'maptap', 'whentaken'], champ: 'b' }];
@@ -57,10 +63,10 @@ export function loadSample() {
     ...[12, 13, 20].map((n, i) => ({ id: '', uid: 'a', game: 'globle', date: daysAgo(n), value: 5 + i })),
   ].map((s) => ({ ...s, id: scoreId(s) }));
   S.sampleNames = { ...SAMPLE_NAMES };
-  S.players = { a: { favs: ['costcodle'], icon: '🦊', since: '' }, b: { favs: ['costcodle'], icon: '🦉', since: '' }, c: { favs: ['krillion'], since: daysAgo(3) } };
+  S.players = { a: { favs: ['costcodle'], icon: '🦊', since: '' }, b: { favs: ['costcodle'], icon: '🦉', since: '' }, c: { favs: ['krillion'], since: groups ? daysAgo(3) : '' } };
 }
 
-const exampleOnly = () => Promise.reject(new Error('This is example data, so groups can’t be made, joined or switched here'));
+const exampleOnly = () => Promise.reject(new Error('This is example data, so groups can’t be turned on, made, joined or switched here'));
 
 /** Changes made with example data stay on this screen. */
 export function localBackend(rerender: () => void): Backend {
@@ -126,8 +132,10 @@ export function localBackend(rerender: () => void): Backend {
       S.groups = S.groups.map((g) => (g.id === S.gid ? { ...g, name } : g));
       return done();
     },
-    resetInvite() {
-      S.code = newCode();
+    setCode(raw) {
+      const code = normalizeCode(raw), why = codeProblem(code);
+      if (why) return Promise.reject(new Error(why.replace(/\.$/, '')));
+      S.code = code;
       return done();
     },
     setWeekly(w) {
