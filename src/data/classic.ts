@@ -133,6 +133,10 @@ export function classicBackend(fs: Firestore, uid: () => string): Backend {
     leaveGroup: notYet,
     renameGroup: notYet,
     setCode: notYet,
+    loadEveryone: notYet,
+    addMember: notYet,
+    addByEmail: notYet,
+    cancelInvite: notYet,
     moveOldHub: notYet,
   };
 }

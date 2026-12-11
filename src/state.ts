@@ -23,6 +23,12 @@ export const S = {
    * 'move' = not done yet, 'copy' = done (can copy anything missing again), '' = nothing to do.
    */
   oldHub: '' as '' | 'move' | 'copy',
+  /** The signed-in player is the site's original admin (config/main owner): they can add anyone who has signed in to groups they run. */
+  siteOwner: false,
+  /** Everyone who has signed in (site owner only, loaded when the Group screen opens). null = not loaded. */
+  everyone: null as Record<string, Player> | null,
+  /** Google emails the admin added to this group who haven't signed in yet (admin only). */
+  invites: [] as string[],
   /** The signed-in player is this group's admin. */
   isOwner: false,
   ownerId: '',

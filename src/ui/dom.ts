@@ -1,4 +1,5 @@
 import { esc } from '../core/format';
+import type { Player } from '../core/types';
 import { nameOf, S } from '../state';
 
 /** The first element matching a selector. Every selector used here exists in index.html. */
@@ -63,10 +64,15 @@ export const isEmojiIcon = (icon?: string) => !!icon && icon !== 'photo' && icon
  * The photo sits over the initial, so the initial shows if the photo can't load.
  */
 export function avatar(id: string, cls = 'av') {
-  const p = S.players[id], icon = p?.icon;
+  return avatarOf(S.players[id], initialOf(id), cls);
+}
+
+/** The same round icon for someone who isn't in the group (for example, people the admin can add). */
+export function avatarOf(p: Pick<Player, 'icon' | 'photo'> | undefined, initial: string, cls = 'av') {
+  const icon = p?.icon;
   if (isEmojiIcon(icon)) return `<span class="${cls} emo" aria-hidden="true">${esc(icon)}</span>`;
   const photo = icon !== 'initial' && p?.photo && /^https:\/\//.test(p.photo) ? p.photo : '';
-  return `<span class="${cls}" aria-hidden="true">${esc(initialOf(id))}${
+  return `<span class="${cls}" aria-hidden="true">${esc(initial)}${
     photo ? `<img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">` : ''
   }</span>`;
 }

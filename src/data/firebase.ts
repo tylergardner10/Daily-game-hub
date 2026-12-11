@@ -3,7 +3,7 @@ import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signI
 import { arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, onSnapshot, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { today } from '../core/dates';
 import { BANK, DEFAULT_RANKED, STARTERS } from '../core/games';
-import { cleanGroupName, codeProblem, copiesFor, normalizeCode, type GroupRef } from '../core/groups';
+import { cleanGroupName, codeProblem, copiesFor, emailProblem, normalizeCode, normalizeEmail, type GroupRef } from '../core/groups';
 import type { Game, PastSeason, Player, Score } from '../core/types';
 import { applyRanked, minePath, S, scoreId, scorePath } from '../state';
 import type { Backend, ScoreDoc } from './backend';
@@ -93,10 +93,14 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
       setDoc(meRef, { photo }, { merge: true }).catch(() => {});
     }
 
-    // Which groups you're in: the ones on your list, plus 'main' (where the original hub moved).
+    // Groups an admin put you in since you last opened the site.
+    const added = await takeAdds(u.uid, u.emailVerified && u.email ? normalizeEmail(u.email) : '');
+    if (added.length) hooks.notice(`You’ve been added to ${added.map((a) => a.name).join(' and ')}.`);
+
+    // Which groups you're in: the ones on your list, the ones you were just added to, plus 'main' (where the original hub moved).
     const found = (
       await Promise.all(
-        [...new Set([...listed, 'main'])].map(async (gid): Promise<GroupRef | null> => {
+        [...new Set([...listed, ...added.map((a) => a.gid), 'main'])].map(async (gid): Promise<GroupRef | null> => {
           try {
             const m = await getDoc(doc(fs, 'groups', gid, 'members', u.uid));
             if (!m.exists()) return null;
@@ -145,13 +149,13 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
       return;
     }
 
-    // The original admin can copy anything still missing from the shared hub into 'main'.
-    if (ids.includes('main')) {
-      try {
-        if ((await getDoc(doc(fs, 'config', 'main'))).data()?.owner === u.uid) S.oldHub = 'copy';
-      } catch {
-        /* not the original admin */
-      }
+    // The original admin can add anyone who has signed in to groups he runs,
+    // and copy anything still missing from the shared hub into 'main'.
+    try {
+      S.siteOwner = (await getDoc(doc(fs, 'config', 'main'))).data()?.owner === u.uid;
+      if (S.siteOwner && ids.includes('main')) S.oldHub = 'copy';
+    } catch {
+      /* not the original admin */
     }
 
     const stored = localStorage.getItem(CUR_KEY) || '';
@@ -159,6 +163,38 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
     S.gid = gid;
     watchGroup(gid, u.uid);
   });
+
+  /**
+   * Notes saying an admin added you to a group (adds/{you}/g, by user id or by Google email). Someone added by
+   * email isn't in the group yet, so their page puts them in it. Each note is removed once it's done.
+   */
+  async function takeAdds(me: string, email: string): Promise<{ gid: string; name: string }[]> {
+    const out: { gid: string; name: string }[] = [];
+    for (const key of email ? [me, email] : [me]) {
+      let notes;
+      try {
+        notes = (await getDocs(collection(fs, 'adds', key, 'g'))).docs;
+      } catch {
+        continue;
+      }
+      for (const n of notes) {
+        const gid = n.id;
+        try {
+          if (key === email) {
+            const ref = doc(fs, 'groups', gid, 'members', me);
+            if (!(await getDoc(ref)).exists()) await setDoc(ref, memberDoc('', today()));
+            await quietly(deleteDoc(doc(fs, 'groups', gid, 'invites', email)));
+          }
+          out.push({ gid, name: String(n.data().name || 'a group') });
+        } catch (err) {
+          // The invite was taken back: drop the note. Anything else: try again next time.
+          if ((err as { code?: string })?.code !== 'permission-denied') continue;
+        }
+        await quietly(deleteDoc(n.ref));
+      }
+    }
+    return out;
+  }
 
   function watchGroup(gid: string, me: string) {
     const got = { group: false, members: false, games: false, scores: false };
@@ -174,6 +210,21 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
     };
     const g = doc(fs, 'groups', gid);
 
+    // The admin's list of people added by email who haven't signed in yet.
+    let invites = false;
+    const watchInvites = () => {
+      if (invites) return;
+      invites = true;
+      onSnapshot(
+        collection(g, 'invites'),
+        (snap) => {
+          S.invites = snap.docs.map((d) => d.id).sort();
+          if (S.live) hooks.changed();
+        },
+        () => {},
+      );
+    };
+
     onSnapshot(
       g,
       (snap) => {
@@ -187,6 +238,7 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
         S.weekly = readWeekly(data?.weekly);
         S.past = Array.isArray(data?.past) ? data.past.map(readPast).filter((p: PastSeason | null): p is PastSeason => !!p) : [];
         S.groups = S.groups.map((x) => (x.id === gid ? { ...x, name: S.groupName } : x));
+        if (S.isOwner) watchInvites();
         applyRanked();
         got.group = true;
         loaded();
@@ -346,6 +398,48 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
       const snap = await getDocs(query(collection(fs, 'groups', S.gid, 'scores'), where('uid', '==', id)));
       await pool(snap.docs, 20, (d) => deleteDoc(d.ref));
       await deleteDoc(doc(fs, 'groups', S.gid, 'members', id));
+      await quietly(deleteDoc(doc(fs, 'adds', id, 'g', S.gid)));
+    },
+    async loadEveryone() {
+      const snap = await getDocs(collection(fs, 'players'));
+      const all: Record<string, Player> = {};
+      for (const d of snap.docs) {
+        const p = d.data();
+        all[d.id] = {
+          name: isStr(p.name) && p.name.trim() ? p.name.slice(0, 30) : 'Player',
+          favs: Array.isArray(p.favs) ? p.favs.filter(isStr).slice(0, 100) : [],
+          icon: isStr(p.icon) && p.icon && p.icon.length <= 16 ? p.icon : undefined,
+          photo: isStr(p.photo) && /^https:\/\//.test(p.photo) && p.photo.length <= 500 ? p.photo : undefined,
+        };
+      }
+      S.everyone = all;
+    },
+    async addMember(id) {
+      const p = S.everyone?.[id];
+      if (!p) throw new Error('That person couldn’t be found');
+      const m: Record<string, unknown> = { name: p.name || 'Player', favs: p.favs || [], at: Date.now(), since: today(), code: '' };
+      if (p.icon) m.icon = p.icon;
+      if (p.photo) m.photo = p.photo;
+      const b = writeBatch(fs);
+      b.set(doc(fs, 'groups', S.gid, 'members', id), m);
+      b.set(doc(fs, 'adds', id, 'g', S.gid), { by: uid(), at: Date.now(), name: S.groupName });
+      await b.commit();
+    },
+    async addByEmail(raw) {
+      const email = normalizeEmail(raw), why = emailProblem(email);
+      if (why) throw new Error(why.replace(/\.$/, ''));
+      if (S.invites.includes(email)) throw new Error('That email is already added. They’ll be in the group when they sign in');
+      const note = { by: uid(), at: Date.now(), name: S.groupName };
+      const b = writeBatch(fs);
+      b.set(doc(fs, 'groups', S.gid, 'invites', email), note);
+      b.set(doc(fs, 'adds', email, 'g', S.gid), note);
+      await b.commit();
+    },
+    async cancelInvite(email) {
+      const b = writeBatch(fs);
+      b.delete(doc(fs, 'groups', S.gid, 'invites', email));
+      b.delete(doc(fs, 'adds', email, 'g', S.gid));
+      await b.commit();
     },
     // Firestore can't store a list of lists, so each week is stored as {g: [gameId]}.
     setWeekly: (w) =>

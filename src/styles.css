@@ -839,6 +839,12 @@ button.hid:hover{background:color-mix(in srgb,var(--acc) 16%,transparent)}
 .grwho .rtag,.grwho .you{margin-left:0;vertical-align:0}
 .grwho small{flex-basis:100%;color:var(--mut);font-size:13px}
 .grlist li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.grwho .grnm{font:800 18px var(--fd);color:var(--ink);overflow-wrap:anywhere}
+#grAdd label{display:block;margin-top:18px}
+#grFind{margin-top:6px}
+.grpick{max-height:380px;overflow:auto;margin-top:8px;padding-right:4px}
+.grnone{color:var(--mut);padding:12px 0}
+#grWait h3{font:800 15px var(--fd);letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:22px 0 0}
 .grgn{font:800 17px var(--fd);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grnow{flex:none;font:700 12px var(--ft);color:var(--acc);text-transform:uppercase;letter-spacing:.05em}
 .grleave{padding:4px 2px}
