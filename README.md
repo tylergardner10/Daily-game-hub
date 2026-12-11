@@ -1,6 +1,6 @@
 # Daily Games Hub
 
-A hub for friends to share daily games and post scores to per-game leaderboards.
+A hub for groups of friends to share daily games and post scores to per-game leaderboards. Anyone can make a group and invite friends with a link; each group only sees its own players and scores.
 Built with Vite + TypeScript, with Google sign-in and data in Firebase (Firestore).
 
 ## Run it on your computer
@@ -19,7 +19,7 @@ Built with Vite + TypeScript, with Google sign-in and data in Firebase (Firestor
 - `src/main.ts`: starts the app, handles screens and buttons.
 - `src/core/`: game list, scoring, stats, paste reading, score checks. No page or Firebase code here.
 - `src/ui/`: one file per screen.
-- `src/data/`: Firebase connection and example data.
+- `src/data/`: Firebase connection, example data, and the one-time move of the original hub into a group (`migrate.ts`).
 - `src/firebase-config.ts`: your Firebase web app settings.
 - `src/styles.css`: the look.
 - `firestore.rules`: database security rules. **After changing it, paste it into Firebase console > Firestore Database > Rules and click Publish.**

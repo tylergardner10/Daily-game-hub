@@ -1,6 +1,6 @@
 # Daily Games Hub
 
-A website where Tyler and his friends list the daily puzzle games they play, add new ones they find, and post their daily scores to per-game leaderboards.
+A website where Tyler and his friends list the daily puzzle games they play, add new ones they find, and post their daily scores to per-game leaderboards. Everything happens inside **groups**: anyone can make a group and invite their own friends, and only sees the groups they're in (Dec 2026).
 
 - Live site: https://daygamehub.netlify.app
 - Repo: tylergardner10/Daily-game-hub. `main` is the production branch. This repo is the source of truth for the site.
@@ -16,9 +16,10 @@ A Vite + TypeScript app (vanilla TS, no UI framework). The `firebase` npm packag
 - `src/core/`: pure logic with no DOM or Firebase, covered by unit tests:
   - `games.ts` (`BANK`, `STARTERS`, `DEFAULT_RANKED`, `KIND`, `LOWER`), `format.ts` (`fmt`, `better`, `failed`, `esc`), `dates.ts`,
   - `scoring.ts` (`placesFor`, `gameStats`, `rankRows`, `rankedAwards`, `rankedStandings`, seasons: `inSeason`, `pastStandings`, `nextSeason`), `recap.ts` (`dayRecap`, the Yesterday card), `visibility.ts` (hide-until-you-post), `profile.ts`,
-  - `parse.ts` (`detectGame`, `parseScore`, with special readers for Connections, Strands, Globle and TimeGuessr), `validate.ts` (score form checks).
-- `src/ui/`: one module per screen (`boards`, `post`, `games`, `ranked`, `stats`, `friends`, `me`) plus `dom.ts` helpers (including `avatar`), `podium.ts` (shared podium) and `confirm.ts`.
-- `src/data/`: `firebase.ts` (auth, live listeners, writes), `sample.ts` (example data + in-memory backend), `backend.ts` (the `Backend` interface both implement).
+  - `parse.ts` (`detectGame`, `parseScore`, with special readers for Connections, Strands, Globle and TimeGuessr), `validate.ts` (score form checks),
+  - `groups.ts` (invite links `parseInvite` / `inviteUrl`, `newCode`, `copiesFor`: which groups get a copy of a score).
+- `src/ui/`: one module per screen (`boards`, `post`, `games`, `ranked`, `stats`, `friends`, `me`, `group`: the Group screen, welcome screen and invite box) plus `dom.ts` helpers (including `avatar`), `podium.ts` (shared podium) and `confirm.ts`.
+- `src/data/`: `firebase.ts` (auth, finding your groups, live listeners for the shown group, writes that fan out to all your groups), `migrate.ts` (moving the original hub into the group `main`), `sample.ts` (example data + in-memory backend), `backend.ts` (the `Backend` interface both implement).
 - `src/firebase-config.ts`: Firebase web settings for project `daily-game-hub-14799`. Public by design; access is controlled by `firestore.rules`.
 - `src/styles.css`: all styles.
 - `firestore.rules`: Firestore security rules. **Changing this file does nothing on its own.** After editing it, the rules must be pasted into Firebase console > Firestore Database > Rules and published by hand. Always tell Tyler when that is needed, with exact steps.
@@ -38,23 +39,29 @@ To run locally: `npm install`, then `npm run dev` and open http://localhost:5173
 ## Firebase
 
 - Auth: Google sign-in only (popup, falling back to redirect).
-- Firestore data:
-  - `players/{uid}`: `{name, favs: [gameId], at, icon, photo}`. `icon` is `'photo'`, `'initial'` or one emoji (missing until the player first saves their profile); `photo` is their Google photo URL, saved at sign-in. Only that player can write it. The admin can delete a player (Friends > their profile > Delete player), which removes their profile doc and all their scores; they start over if they sign in again.
-  - `scores/{uid}/e/{date}_{gameId}`: `{uid, game, date: 'YYYY-MM-DD', value: number, raw, at}`. Only that player can write their own scores.
-  - `games/{gameId}`: games that have a leaderboard. Bank games are `{from: 'bank', addedBy, at}`; custom games carry `name, url, type, max, blurb, cat`. Anyone signed in can add; only the admin can change or remove.
-  - `config/main`: `{owner: uid, ranked: [gameId], season: {n, start}, past: [{n, start, end, ranked, champ}]}`. The first person to click "Make me the admin" becomes owner (Tyler). Only the owner can change it. No `season` field means Season 1, counting from the first score.
-- All reads require sign-in.
-- The rules check the shape of every write (allowed fields, types, lengths; score doc id must be `{date}_{game}`).
+- Firestore data (groups, Dec 2026):
+  - `groups/{gid}`: `{name, owner, code, at, ranked: [gameId], season: {n, start}, past: [{n, start, end, ranked, champ}], weekly}`. `owner` is that group's admin. `code` is the secret in its invite link. Only members can read it; only the owner can change it (never the `owner` field). No `season` means Season 1, counting from the first score. Tyler's original hub moved into the group with the fixed id `main` (only the original `config/main.owner` can create it); other groups get random ids. Anyone signed in can create a group.
+  - `groups/{gid}/members/{uid}`: `{name, favs, at, icon, photo, since, code}`. The member docs are the access list. `since` = the day they joined (`''` for founding members and everyone moved from the original hub); their scores count in that group from that day. `code` = the invite code they joined with (the rules check it on create). Members can update only their own name/icon/photo/favs. A member can delete their own doc (leave); the owner can delete anyone's (Remove from group, which also deletes their scores in that group).
+  - `groups/{gid}/games/{gameId}`: games with a leaderboard in that group. Bank games are `{from: 'bank', addedBy, at}`; custom games carry `name, url, type, max, blurb, cat`. Any member can add; only the owner can change or remove.
+  - `groups/{gid}/scores/{uid}_{date}_{game}`: `{uid, game, date: 'YYYY-MM-DD', value: number, raw, at}`. Members post their own while the day is open; the owner can fix or delete any score in their group, any date.
+  - `players/{uid}`: the player's private doc: `{name, favs, at, icon, photo, groups: [gid]}`. Only that player can read or write it. `groups` is the list of groups the page loads (access is still decided by member docs); the page also checks `main` so friends from the original hub find it automatically.
+  - `scores/{uid}/e/{date}_{gameId}`: the player's **personal history**, every score they ever post in any group (it was the original hub's score list). Only that player can read or write it (today/yesterday only). Shown as "Your history" on `#me`.
+  - `config/main` and top-level `games/{id}`: the original hub (before groups), kept as a backup. They worked as before until `groups/main` existed; after that they are read-only and readable only by members of `main` (and the original admin).
+- **Posting fans out**: your own score is written to your history and to every group you're in whose `since` is on or before the score's date (bank games get a board there if needed; a custom game only goes to groups that have it). Editing or deleting your own score changes every copy. The admin's "Fix" only changes their own group's copy. The page refuses a score dated before you joined the group you're looking at.
+- All reads require sign-in, and group data requires membership.
+- The rules check the shape of every write (allowed fields, types, lengths; group score doc id must be `{uid}_{date}_{game}`, history doc id `{date}_{game}`).
 - Players can add, change or delete their own scores only for today or yesterday (the page enforces exactly that; the rules allow a 60-hour window to cover every time zone). Older scores are locked.
-- The admin (config owner) can fix or delete any score, on any date. The page shows "Fix" on others' scores for the admin.
+- The group's admin can fix or delete any score in the group, on any date. The page shows "Fix" on others' scores for the admin.
+- The page remembers the group last shown on this device (`localStorage` `dgh-group`); switching groups reloads the page.
 
 ## Product rules (Tyler's decisions; keep them)
 
 - **One leaderboard per game**, ranked by skill, not by how much someone plays. Today tab = today's score. Week / month / all time = average score over that period, ties broken by daily wins. Tyler rejected a single combined points leaderboard for all games.
 - Score types: `points`, `correct` (higher wins), `guesses`, `time`, `mistakes` (lower wins). A miss in a guesses game counts as max+1.
 - **Ranked points race** across games the owner marks as Ranked. Tyler's five (from Season 2, Dec 2026): Daily Tens, Perceptle, MapTap, TimeGuessr, Globle (WhenTaken was dropped). Each day in each ranked game: 1st = 3 points, 2nd = 2, 3rd = 1. Ties share the higher place. A day only counts when 2 or more players post that game. Failed scores earn 0. Good ranked games: points-based with a wide score range (avoids ties), a spread of skills, easy on a phone. Another candidate Tyler mentioned: Spelling Bee.
-- **Weekly Ranked** (Tyler, Dec 2026; first week starts Mon Dec 14, as a trial): points are earned each day (Today tab), add up Monday–Sunday (This week tab) and reset every Monday; most points by Sunday night wins the week (tie: more first places). The ranked games rotate weekly through up to 5 combinations, set by the admin in Ranked > Weekly rotation (`config/main.weekly = {start: Monday, rot: [{g: [gameId]}]}`; empty weeks are skipped; it loops). Week 1 = Daily Tens, Perceptle, MapTap, TimeGuessr, Globle; weeks 2–5 not chosen yet. Everything is worked out from dates (`src/core/weeks.ts`), so nothing has to run on Monday. Past weeks are computed from the current rotation, so editing a week that already happened changes its past results. While weekly mode runs, the per-game Ranked switch on the Games screen and "Start a new season" are hidden.
+- **Weekly Ranked** (Tyler, Dec 2026; first week starts Mon Dec 14, as a trial): points are earned each day (Today tab), add up Monday–Sunday (This week tab) and reset every Monday; most points by Sunday night wins the week (tie: more first places). The ranked games rotate weekly through up to 5 combinations, set by the admin in Ranked > Weekly rotation (`groups/{gid}.weekly = {start: Monday, rot: [{g: [gameId]}]}`; empty weeks are skipped; it loops). Week 1 = Daily Tens, Perceptle, MapTap, TimeGuessr, Globle; weeks 2–5 not chosen yet. Everything is worked out from dates (`src/core/weeks.ts`), so nothing has to run on Monday. Past weeks are computed from the current rotation, so editing a week that already happened changes its past results. While weekly mode runs, the per-game Ranked switch on the Games screen and "Start a new season" are hidden.
 - **Ranked seasons.** The admin ends a season and starts the next with "Start a new season" on the Ranked tab, choosing the new season's games. Most points when a season ends = Season Champion (tie: more first places). Finished seasons keep their own games, dates and champion under Past seasons. The Ranked tab's periods (Today / 7 days / 30 days / This season) only count the current season. The Ranked tab explains all this in "How Ranked works" and shows each ranked game's top 3 (Game leaders).
+- **Groups** (Tyler, Dec 2026): anyone who signs in can make a group (they become its admin, with the starter games and default Ranked games). Any member can share the group's invite link (`https://daygamehub.netlify.app/?join=<gid>.<code>`); the admin can reset it (old links stop working). Opening a link offers "Join this group?" (after sign-in if needed). Someone signed in with no group sees the welcome screen (Make a group / Join a group). Post once and the score shows in every group you're in. In a group you join later, your scores count from the day you join, but your full history is kept on your own profile. Members can leave (the admin can't while others are in the group; scores they posted stay on the group's past results and show as "Former member"). Each group has its own players, games, Ranked, seasons, weekly rotation and admin.
 - **No editing other people's scores.** Each person can only change their own. The admin can fix any score.
 - A daily win = 1st place (ties share it) on a day when 2+ people posted that game, and not a miss.
 - **Others' scores for a game today stay hidden until you post yours** (`applyVis`). This is client-side only; Firestore rules can't enforce it.
@@ -75,10 +82,10 @@ To run locally: `npm install`, then `npm run dev` and open http://localhost:5173
 
 ## Screens and navigation
 
-Hash routes: `#boards` (landing), `#post`, `#games`, `#ranked`, `#stats`, `#friends`, `#me`, `#player-<uid>`, `#game-<id>` (a game's leaderboard), `#stats-<id>` (a game's stats).
+Hash routes: `#boards` (landing), `#post`, `#games`, `#ranked`, `#stats`, `#friends`, `#me`, `#group` (the group screen: invite link, members, rename, your groups / switch, make or join another, leave), `#player-<uid>`, `#game-<id>` (a game's leaderboard), `#stats-<id>` (a game's stats).
 
-- Desktop sidebar: a "Your profile" chip (icon + name, links to `#me`) under the title, then Post a score, Leaderboards, Games, Ranked, Stats, Friends.
-- Phone bottom bar: Boards, Games, Post (center), Ranked, Stats. Friends and your profile icon (`#me`) are buttons in the phone top bar.
+- Desktop sidebar: a "Your profile" chip (icon + name, links to `#me`) under the title, a "Your group" chip (group name, links to `#group`), then Post a score, Leaderboards, Games, Ranked, Stats, Friends.
+- Phone bottom bar: Boards, Games, Post (center), Ranked, Stats. Group (`#group`), Friends and your profile icon (`#me`) are buttons in the phone top bar (icon-only under 480px wide). The Leaderboards overview names the group in its intro line.
 - A game's own board (`#game-<id>`) opens with a podium for the top three (2nd left, 1st center with a crown, 3rd right; ties share a step's height and color; empty places show "Open spot"), then places 4 and down as rows. Tyler asked for this in Dec 2026, replacing the earlier "no podium" choice. The All leaderboards overview stays compact ranked lists. The Ranked tab's points board uses the same podium.
 - Medal colors everywhere for 1st/2nd/3rd: gold `--gold`, silver `--silver`, bronze `--bronze` (CSS variables in `:root`). Gold is a real gold, distinct from the orange accent.
 

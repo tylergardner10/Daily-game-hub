@@ -3,18 +3,23 @@
 */
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
 let env: RulesTestEnvironment;
 
-const ADMIN = 'admin', ALICE = 'alice', BOB = 'bob';
+// OWNER runs group G (members: OWNER, ALICE). BOB isn't in it. CAROL runs another group H.
+const OWNER = 'owner', ALICE = 'alice', BOB = 'bob', CAROL = 'carol';
+const G = 'grp0000001', H = 'grp0000002', CODE = 'Invite1234', HCODE = 'Other12345';
 
-/** A local YYYY-MM-DD n days before now (UTC-based, which is what the rules compare against). */
+/** A YYYY-MM-DD n days before now (UTC-based, which is what the rules compare against). */
 const day = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 
 const score = (uid: string, game: string, date: string, value: number) => ({ uid, game, date, value, raw: '', at: Date.now() });
-const path = (uid: string, game: string, date: string) => `scores/${uid}/e/${date}_${game}`;
+const gpath = (g: string, uid: string, game: string, date: string) => `groups/${g}/scores/${uid}_${date}_${game}`;
+const mine = (uid: string, game: string, date: string) => `scores/${uid}/e/${date}_${game}`;
+const member = (code: string, since = '') => ({ name: 'Someone', favs: [], at: 1, since, code });
+const group = (owner: string, code: string) => ({ name: 'Friends', owner, code, at: 1, ranked: ['wordle'] });
 
 const as = (uid: string | null) => (uid ? env.authenticatedContext(uid).firestore() : env.unauthenticatedContext().firestore());
 
@@ -31,138 +36,217 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, 'config/main'), { owner: ADMIN, ranked: ['wordle'] });
-    await setDoc(doc(db, 'games/wordle'), { from: 'bank', at: 1 });
-    await setDoc(doc(db, 'players/' + ALICE), { name: 'Alice', favs: [], at: 1 });
-    await setDoc(doc(db, path(ALICE, 'wordle', day(0))), score(ALICE, 'wordle', day(0), 4));
-    await setDoc(doc(db, path(ALICE, 'wordle', day(10))), score(ALICE, 'wordle', day(10), 3));
+    await setDoc(doc(db, `groups/${G}`), group(OWNER, CODE));
+    await setDoc(doc(db, `groups/${G}/members/${OWNER}`), member(CODE));
+    await setDoc(doc(db, `groups/${G}/members/${ALICE}`), member(CODE));
+    await setDoc(doc(db, `groups/${G}/games/wordle`), { from: 'bank', at: 1 });
+    await setDoc(doc(db, gpath(G, ALICE, 'wordle', day(0))), score(ALICE, 'wordle', day(0), 4));
+    await setDoc(doc(db, gpath(G, ALICE, 'wordle', day(10))), score(ALICE, 'wordle', day(10), 3));
+    await setDoc(doc(db, `groups/${H}`), group(CAROL, HCODE));
+    await setDoc(doc(db, `groups/${H}/members/${CAROL}`), member(HCODE));
+    await setDoc(doc(db, `players/${ALICE}`), { name: 'Alice', favs: [], at: 1, groups: [G] });
+    await setDoc(doc(db, mine(ALICE, 'wordle', day(0))), score(ALICE, 'wordle', day(0), 4));
   });
 });
 
-describe('reading', () => {
-  it('needs sign-in', async () => {
-    await assertFails(getDoc(doc(as(null), 'games/wordle')));
-    await assertSucceeds(getDoc(doc(as(BOB), 'games/wordle')));
-    await assertSucceeds(getDoc(doc(as(BOB), path(ALICE, 'wordle', day(0)))));
+describe('reading a group', () => {
+  it('only members can see a group and anything in it', async () => {
+    await assertSucceeds(getDoc(doc(as(ALICE), `groups/${G}`)));
+    await assertSucceeds(getDocs(collection(as(ALICE), `groups/${G}/members`)));
+    await assertSucceeds(getDocs(collection(as(ALICE), `groups/${G}/scores`)));
+    await assertSucceeds(getDocs(collection(as(ALICE), `groups/${G}/games`)));
+    for (const who of [BOB, CAROL, null]) {
+      await assertFails(getDoc(doc(as(who), `groups/${G}`)));
+      await assertFails(getDocs(collection(as(who), `groups/${G}/members`)));
+      await assertFails(getDocs(collection(as(who), `groups/${G}/scores`)));
+      await assertFails(getDocs(collection(as(who), `groups/${G}/games`)));
+    }
+  });
+
+  it('lets you check your own membership in any group', async () => {
+    await assertSucceeds(getDoc(doc(as(BOB), `groups/${G}/members/${BOB}`)));
+    await assertFails(getDoc(doc(as(BOB), `groups/${G}/members/${ALICE}`)));
   });
 });
 
-describe('scores', () => {
-  it('lets you post your own score for today or yesterday', async () => {
-    await assertSucceeds(setDoc(doc(as(BOB), path(BOB, 'wordle', day(0))), score(BOB, 'wordle', day(0), 3)));
-    await assertSucceeds(setDoc(doc(as(BOB), path(BOB, 'wordle', day(1))), score(BOB, 'wordle', day(1), 3)));
+describe('making and joining groups', () => {
+  it('lets anyone signed in make a group they run', async () => {
+    await assertSucceeds(setDoc(doc(as(BOB), 'groups/newgroup01'), group(BOB, 'Abcdefgh12')));
+    await assertSucceeds(setDoc(doc(as(BOB), `groups/newgroup01/members/${BOB}`), member('Abcdefgh12')));
+    await assertFails(setDoc(doc(as(BOB), 'groups/newgroup02'), group(ALICE, 'Abcdefgh12')));
+    await assertFails(setDoc(doc(as(BOB), 'groups/newgroup03'), { ...group(BOB, 'Abcdefgh12'), extra: 1 }));
+    await assertFails(setDoc(doc(as(BOB), 'groups/newgroup04'), { ...group(BOB, 'short') }));
+    await assertFails(setDoc(doc(as(null), 'groups/newgroup05'), group(BOB, 'Abcdefgh12')));
   });
 
-  it('refuses old and far-future dates', async () => {
-    await assertFails(setDoc(doc(as(BOB), path(BOB, 'wordle', day(5))), score(BOB, 'wordle', day(5), 3)));
-    await assertFails(setDoc(doc(as(BOB), path(BOB, 'wordle', day(-3))), score(BOB, 'wordle', day(-3), 3)));
+  it('lets you join only with the right invite code', async () => {
+    await assertFails(setDoc(doc(as(BOB), `groups/${G}/members/${BOB}`), member('WrongCode1', day(0))));
+    await assertFails(setDoc(doc(as(BOB), `groups/${G}/members/${CAROL}`), member(CODE, day(0))));
+    await assertSucceeds(setDoc(doc(as(BOB), `groups/${G}/members/${BOB}`), member(CODE, day(0))));
+    await assertSucceeds(getDocs(collection(as(BOB), `groups/${G}/scores`)));
   });
 
-  it('refuses posting for someone else', async () => {
-    await assertFails(setDoc(doc(as(BOB), path(ALICE, 'wordle', day(1))), score(ALICE, 'wordle', day(1), 1)));
+  it('lets members change only their own name, icon and favorites', async () => {
+    await assertSucceeds(setDoc(doc(as(ALICE), `groups/${G}/members/${ALICE}`), { name: 'Al', icon: '🦊', favs: ['wordle'], at: 2 }, { merge: true }));
+    await assertFails(setDoc(doc(as(ALICE), `groups/${G}/members/${ALICE}`), { since: day(0) }, { merge: true }));
+    await assertFails(setDoc(doc(as(ALICE), `groups/${G}/members/${ALICE}`), { code: 'Changed123' }, { merge: true }));
+    await assertFails(setDoc(doc(as(ALICE), `groups/${G}/members/${OWNER}`), { name: 'Not owner' }, { merge: true }));
+    await assertFails(setDoc(doc(as(ALICE), `groups/${G}/members/${ALICE}`), { name: 'x'.repeat(31) }, { merge: true }));
+    await assertFails(setDoc(doc(as(ALICE), `groups/${G}/members/${ALICE}`), { photo: 'javascript:alert(1)' }, { merge: true }));
   });
 
-  it('refuses badly shaped scores', async () => {
-    const db = as(BOB), p = path(BOB, 'wordle', day(0));
-    await assertFails(setDoc(doc(db, p), { ...score(BOB, 'wordle', day(0), 3), value: '3' }));
-    await assertFails(setDoc(doc(db, p), { ...score(BOB, 'wordle', day(0), 3), value: -1 }));
-    await assertFails(setDoc(doc(db, p), { ...score(BOB, 'wordle', day(0), 3), value: 1e9 }));
-    await assertFails(setDoc(doc(db, p), { ...score(BOB, 'wordle', day(0), 3), extra: true }));
-    await assertFails(setDoc(doc(db, p), { ...score(BOB, 'wordle', day(0), 3), raw: 'x'.repeat(501) }));
-    // The document id must match the date and game inside it.
-    await assertFails(setDoc(doc(db, path(BOB, 'costcodle', day(0))), score(BOB, 'wordle', day(0), 3)));
+  it('lets you leave, and only the admin remove someone', async () => {
+    await assertFails(deleteDoc(doc(as(BOB), `groups/${G}/members/${ALICE}`)));
+    await assertSucceeds(deleteDoc(doc(as(OWNER), `groups/${G}/members/${ALICE}`)));
+    await assertSucceeds(deleteDoc(doc(as(OWNER), gpath(G, ALICE, 'wordle', day(10)))));
+    await assertSucceeds(deleteDoc(doc(as(OWNER), `groups/${G}/members/${OWNER}`)));
+  });
+
+  it('a removed member can no longer see the group', async () => {
+    await assertSucceeds(deleteDoc(doc(as(ALICE), `groups/${G}/members/${ALICE}`)));
+    await assertFails(getDocs(collection(as(ALICE), `groups/${G}/scores`)));
+  });
+});
+
+describe('group settings', () => {
+  it('lets only the admin change them, and nobody take over', async () => {
+    await assertFails(updateDoc(doc(as(ALICE), `groups/${G}`), { ranked: [] }));
+    await assertFails(updateDoc(doc(as(ALICE), `groups/${G}`), { code: 'Stolen1234' }));
+    await assertSucceeds(updateDoc(doc(as(OWNER), `groups/${G}`), { ranked: ['wordle', 'globle'], name: 'New name', code: 'NewCode123' }));
+    await assertFails(updateDoc(doc(as(OWNER), `groups/${G}`), { owner: ALICE }));
+    await assertFails(updateDoc(doc(as(OWNER), `groups/${G}`), { name: '' }));
+  });
+
+  it('checks the weekly rotation and seasons', async () => {
+    const weekly = { start: '2026-12-14', rot: [{ g: ['dailytens', 'globle'] }, { g: [] }] };
+    await assertFails(updateDoc(doc(as(ALICE), `groups/${G}`), { weekly }));
+    await assertSucceeds(updateDoc(doc(as(OWNER), `groups/${G}`), { weekly }));
+    await assertFails(updateDoc(doc(as(OWNER), `groups/${G}`), { weekly: { ...weekly, extra: 1 } }));
+    const change = { season: { n: 2, start: day(0) }, past: [{ n: 1, start: '', end: day(1), ranked: ['wordle'], champ: ALICE }], ranked: ['wordle'] };
+    await assertSucceeds(updateDoc(doc(as(OWNER), `groups/${G}`), change));
+    await assertFails(updateDoc(doc(as(OWNER), `groups/${G}`), { season: { n: 0, start: day(0) } }));
+  });
+});
+
+describe('group games', () => {
+  it('lets members add a game, but only the admin change or remove one', async () => {
+    await assertSucceeds(setDoc(doc(as(ALICE), `groups/${G}/games/costcodle`), { from: 'bank', addedBy: ALICE, at: 1 }));
+    await assertSucceeds(
+      setDoc(doc(as(ALICE), `groups/${G}/games/framedtv`), { name: 'Framed TV', url: 'https://framed.wtf/tv', type: 'guesses', max: 6, blurb: '', cat: 'Added by us', addedBy: ALICE, at: 1 }),
+    );
+    await assertFails(setDoc(doc(as(BOB), `groups/${G}/games/globle`), { from: 'bank', addedBy: BOB, at: 1 }));
+    await assertFails(setDoc(doc(as(ALICE), `groups/${G}/games/Bad Id`), { from: 'bank', at: 1 }));
+    await assertFails(setDoc(doc(as(ALICE), `groups/${G}/games/other`), { from: 'bank', addedBy: OWNER, at: 1 }));
+    await assertFails(updateDoc(doc(as(ALICE), `groups/${G}/games/wordle`), { at: 2 }));
+    await assertFails(deleteDoc(doc(as(ALICE), `groups/${G}/games/wordle`)));
+    await assertSucceeds(deleteDoc(doc(as(OWNER), `groups/${G}/games/wordle`)));
+  });
+});
+
+describe('group scores', () => {
+  it('lets members post their own score for today or yesterday', async () => {
+    await assertSucceeds(setDoc(doc(as(ALICE), gpath(G, ALICE, 'globle', day(0))), score(ALICE, 'globle', day(0), 3)));
+    await assertSucceeds(setDoc(doc(as(ALICE), gpath(G, ALICE, 'globle', day(1))), score(ALICE, 'globle', day(1), 3)));
+  });
+
+  it('refuses non-members, other people, old dates and bad shapes', async () => {
+    await assertFails(setDoc(doc(as(BOB), gpath(G, BOB, 'wordle', day(0))), score(BOB, 'wordle', day(0), 3)));
+    await assertFails(setDoc(doc(as(ALICE), gpath(G, OWNER, 'wordle', day(0))), score(OWNER, 'wordle', day(0), 1)));
+    await assertFails(setDoc(doc(as(ALICE), gpath(G, ALICE, 'wordle', day(5))), score(ALICE, 'wordle', day(5), 3)));
+    await assertFails(setDoc(doc(as(ALICE), gpath(G, ALICE, 'wordle', day(-3))), score(ALICE, 'wordle', day(-3), 3)));
+    const p = gpath(G, ALICE, 'globle', day(0));
+    await assertFails(setDoc(doc(as(ALICE), p), { ...score(ALICE, 'globle', day(0), 3), value: '3' }));
+    await assertFails(setDoc(doc(as(ALICE), p), { ...score(ALICE, 'globle', day(0), 3), value: -1 }));
+    await assertFails(setDoc(doc(as(ALICE), p), { ...score(ALICE, 'globle', day(0), 3), extra: true }));
+    // The document id must match the player, date and game inside it.
+    await assertFails(setDoc(doc(as(ALICE), gpath(G, ALICE, 'costcodle', day(0))), score(ALICE, 'globle', day(0), 3)));
   });
 
   it('lets you change or delete your own score only while the day is open', async () => {
-    const db = as(ALICE);
-    await assertSucceeds(updateDoc(doc(db, path(ALICE, 'wordle', day(0))), { value: 2 }));
-    await assertFails(updateDoc(doc(db, path(ALICE, 'wordle', day(10))), { value: 1 }));
-    await assertFails(deleteDoc(doc(db, path(ALICE, 'wordle', day(10)))));
-    await assertSucceeds(deleteDoc(doc(db, path(ALICE, 'wordle', day(0)))));
+    await assertSucceeds(updateDoc(doc(as(ALICE), gpath(G, ALICE, 'wordle', day(0))), { value: 2 }));
+    await assertFails(updateDoc(doc(as(ALICE), gpath(G, ALICE, 'wordle', day(10))), { value: 1 }));
+    await assertFails(deleteDoc(doc(as(ALICE), gpath(G, ALICE, 'wordle', day(10)))));
+    await assertSucceeds(deleteDoc(doc(as(ALICE), gpath(G, ALICE, 'wordle', day(0)))));
   });
 
-  it('never lets you change someone else’s score', async () => {
-    await assertFails(updateDoc(doc(as(BOB), path(ALICE, 'wordle', day(0))), { value: 1 }));
-    await assertFails(deleteDoc(doc(as(BOB), path(ALICE, 'wordle', day(0)))));
+  it('never lets members change someone else’s score', async () => {
+    await assertFails(updateDoc(doc(as(OWNER), gpath(G, ALICE, 'wordle', day(0))), { uid: OWNER }));
+    await assertFails(updateDoc(doc(as(BOB), gpath(G, ALICE, 'wordle', day(0))), { value: 1 }));
+    await assertFails(deleteDoc(doc(as(CAROL), gpath(G, ALICE, 'wordle', day(0)))));
   });
 
-  it('lets the admin fix or remove any score, even old ones', async () => {
-    const db = as(ADMIN);
-    await assertSucceeds(updateDoc(doc(db, path(ALICE, 'wordle', day(10))), { value: 5 }));
-    await assertSucceeds(deleteDoc(doc(db, path(ALICE, 'wordle', day(10)))));
-    await assertSucceeds(setDoc(doc(db, path(ALICE, 'wordle', day(20))), score(ALICE, 'wordle', day(20), 4)));
-  });
-});
-
-describe('players', () => {
-  it('lets you edit only your own profile, with a short name', async () => {
-    await assertSucceeds(setDoc(doc(as(BOB), 'players/' + BOB), { name: 'Bob', favs: ['wordle'], at: 1 }));
-    await assertFails(setDoc(doc(as(BOB), 'players/' + ALICE), { name: 'Not Alice' }, { merge: true }));
-    await assertFails(setDoc(doc(as(BOB), 'players/' + BOB), { name: 'x'.repeat(31) }));
-    await assertFails(setDoc(doc(as(BOB), 'players/' + BOB), { name: 'Bob', admin: true }));
-  });
-
-  it('lets only the admin (or the player) delete a profile', async () => {
-    await assertFails(deleteDoc(doc(as(BOB), 'players/' + ALICE)));
-    await assertSucceeds(deleteDoc(doc(as(ADMIN), 'players/' + ALICE)));
-    await assertSucceeds(deleteDoc(doc(as(ADMIN), path(ALICE, 'wordle', day(10)))));
-  });
-
-  it('lets you set your icon and Google photo, within limits', async () => {
-    await assertSucceeds(setDoc(doc(as(ALICE), 'players/' + ALICE), { name: 'Alice', icon: '🦊', at: 2 }, { merge: true }));
-    await assertSucceeds(setDoc(doc(as(ALICE), 'players/' + ALICE), { photo: 'https://lh3.googleusercontent.com/a/abc' }, { merge: true }));
-    await assertFails(setDoc(doc(as(ALICE), 'players/' + ALICE), { icon: 'x'.repeat(17) }, { merge: true }));
-    await assertFails(setDoc(doc(as(ALICE), 'players/' + ALICE), { icon: '' }, { merge: true }));
-    await assertFails(setDoc(doc(as(ALICE), 'players/' + ALICE), { photo: 'javascript:alert(1)' }, { merge: true }));
-    await assertFails(setDoc(doc(as(BOB), 'players/' + ALICE), { icon: '🐻' }, { merge: true }));
+  it('lets the group’s admin fix or remove any score in the group, even old ones', async () => {
+    await assertSucceeds(updateDoc(doc(as(OWNER), gpath(G, ALICE, 'wordle', day(10))), { value: 5 }));
+    await assertSucceeds(deleteDoc(doc(as(OWNER), gpath(G, ALICE, 'wordle', day(10)))));
+    await assertSucceeds(setDoc(doc(as(OWNER), gpath(G, ALICE, 'wordle', day(20))), score(ALICE, 'wordle', day(20), 4)));
+    // ...but not in another group.
+    await assertFails(setDoc(doc(as(OWNER), gpath(H, CAROL, 'wordle', day(20))), score(CAROL, 'wordle', day(20), 4)));
   });
 });
 
-describe('games', () => {
-  it('lets anyone add a game, but only the admin change or remove one', async () => {
+describe('your own account', () => {
+  it('only you can read or change your private profile and group list', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'groups/main'), group(OWNER, CODE)));
+    await assertSucceeds(getDoc(doc(as(ALICE), `players/${ALICE}`)));
+    await assertFails(getDoc(doc(as(BOB), `players/${ALICE}`)));
+    await assertSucceeds(setDoc(doc(as(ALICE), `players/${ALICE}`), { groups: [G, H] }, { merge: true }));
+    await assertFails(setDoc(doc(as(BOB), `players/${ALICE}`), { name: 'Not Alice' }, { merge: true }));
+    await assertFails(setDoc(doc(as(ALICE), `players/${ALICE}`), { groups: Array(21).fill('x') }, { merge: true }));
+  });
+
+  it('keeps your personal history private, and only yours to write', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'groups/main'), group(OWNER, CODE)));
+    await assertSucceeds(getDoc(doc(as(ALICE), mine(ALICE, 'wordle', day(0)))));
+    await assertFails(getDoc(doc(as(BOB), mine(ALICE, 'wordle', day(0)))));
+    await assertSucceeds(setDoc(doc(as(ALICE), mine(ALICE, 'globle', day(1))), score(ALICE, 'globle', day(1), 2)));
+    await assertFails(setDoc(doc(as(ALICE), mine(ALICE, 'globle', day(5))), score(ALICE, 'globle', day(5), 2)));
+    await assertFails(setDoc(doc(as(BOB), mine(ALICE, 'globle', day(0))), score(ALICE, 'globle', day(0), 2)));
+  });
+});
+
+describe('the original hub, before and after the move', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'config/main'), { owner: OWNER, ranked: ['wordle'] });
+      await setDoc(doc(db, 'games/wordle'), { from: 'bank', at: 1 });
+    });
+  });
+
+  it('works as before until the group main exists', async () => {
+    await assertSucceeds(getDoc(doc(as(BOB), 'config/main')));
+    await assertSucceeds(getDocs(collection(as(BOB), 'players')));
+    await assertSucceeds(getDoc(doc(as(BOB), mine(ALICE, 'wordle', day(0)))));
     await assertSucceeds(setDoc(doc(as(BOB), 'games/costcodle'), { from: 'bank', addedBy: BOB, at: 1 }));
-    await assertSucceeds(
-      setDoc(doc(as(BOB), 'games/framedtv'), { name: 'Framed TV', url: 'https://framed.wtf/tv', type: 'guesses', max: 6, blurb: '', cat: 'Added by us', addedBy: BOB, at: 1 }),
-    );
-    await assertFails(setDoc(doc(as(BOB), 'games/Bad Id'), { from: 'bank', at: 1 }));
-    await assertFails(setDoc(doc(as(BOB), 'games/fake'), { name: 'Fake', type: 'nonsense', at: 1 }));
-    await assertFails(setDoc(doc(as(BOB), 'games/other'), { from: 'bank', addedBy: ALICE, at: 1 }));
-    await assertFails(updateDoc(doc(as(BOB), 'games/wordle'), { at: 2 }));
-    await assertFails(deleteDoc(doc(as(BOB), 'games/wordle')));
-    await assertSucceeds(deleteDoc(doc(as(ADMIN), 'games/wordle')));
-  });
-});
-
-describe('settings', () => {
-  it('lets only the admin pick ranked games, and nobody take over', async () => {
+    await assertSucceeds(updateDoc(doc(as(OWNER), 'config/main'), { ranked: ['wordle', 'globle'] }));
+    await assertSucceeds(updateDoc(doc(as(OWNER), mine(ALICE, 'wordle', day(0))), { value: 1 }));
     await assertFails(updateDoc(doc(as(BOB), 'config/main'), { ranked: [] }));
-    await assertSucceeds(updateDoc(doc(as(ADMIN), 'config/main'), { ranked: ['wordle', 'costcodle'] }));
-    await assertFails(updateDoc(doc(as(ADMIN), 'config/main'), { owner: BOB }));
   });
 
-  it('lets only the admin set the weekly rotation', async () => {
-    const weekly = { start: '2026-12-14', rot: [{ g: ['dailytens', 'globle'] }, { g: [] }] };
-    await assertFails(updateDoc(doc(as(BOB), 'config/main'), { weekly }));
-    await assertSucceeds(updateDoc(doc(as(ADMIN), 'config/main'), { weekly }));
-    await assertFails(updateDoc(doc(as(ADMIN), 'config/main'), { weekly: { ...weekly, extra: 1 } }));
-    await assertFails(updateDoc(doc(as(ADMIN), 'config/main'), { weekly: { start: '2026-12-14', rot: Array(11).fill({ g: [] }) } }));
+  it('only the original admin can make the group main', async () => {
+    await assertFails(setDoc(doc(as(BOB), 'groups/main'), group(BOB, CODE)));
+    await assertSucceeds(setDoc(doc(as(OWNER), 'groups/main'), group(OWNER, CODE)));
+    // The admin can then add everyone and copy their scores and games over.
+    await assertSucceeds(setDoc(doc(as(OWNER), `groups/main/members/${OWNER}`), member(CODE)));
+    await assertSucceeds(setDoc(doc(as(OWNER), `groups/main/members/${ALICE}`), member(CODE)));
+    await assertSucceeds(setDoc(doc(as(OWNER), gpath('main', ALICE, 'wordle', day(30))), score(ALICE, 'wordle', day(30), 3)));
+    await assertSucceeds(setDoc(doc(as(OWNER), 'groups/main/games/wordle'), { from: 'bank', addedBy: OWNER, at: 1 }));
+    // Reading the old hub still works for the admin and for everyone moved over.
+    await assertSucceeds(getDocs(collection(as(ALICE), 'players')));
+    await assertSucceeds(getDoc(doc(as(ALICE), 'config/main')));
   });
 
-  it('lets only the admin start a new season', async () => {
-    const change = {
-      season: { n: 2, start: day(0) },
-      past: [{ n: 1, start: '', end: day(1), ranked: ['wordle'], champ: ALICE }],
-      ranked: ['wordle', 'globle'],
-    };
-    await assertFails(updateDoc(doc(as(BOB), 'config/main'), change));
-    await assertSucceeds(updateDoc(doc(as(ADMIN), 'config/main'), change));
-    await assertFails(updateDoc(doc(as(ADMIN), 'config/main'), { season: { n: 3, start: day(0), extra: 1 } }));
-    await assertFails(updateDoc(doc(as(ADMIN), 'config/main'), { season: { n: 0, start: day(0) } }));
-  });
-
-  it('lets the first person claim an unclaimed hub', async () => {
-    await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), 'config/main')));
-    await assertFails(setDoc(doc(as(BOB), 'config/main'), { owner: ALICE, ranked: [] }));
-    await assertSucceeds(setDoc(doc(as(BOB), 'config/main'), { owner: BOB, ranked: ['wordle'] }));
+  it('is read-only, and hidden from people outside main, after the move', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'groups/main'), group(OWNER, CODE));
+      await setDoc(doc(ctx.firestore(), `groups/main/members/${ALICE}`), member(CODE));
+    });
+    await assertFails(getDoc(doc(as(BOB), 'config/main')));
+    await assertFails(getDocs(collection(as(BOB), 'players')));
+    await assertFails(getDoc(doc(as(BOB), mine(ALICE, 'wordle', day(0)))));
+    await assertSucceeds(getDoc(doc(as(ALICE), 'config/main')));
+    await assertFails(setDoc(doc(as(ALICE), 'games/costcodle'), { from: 'bank', addedBy: ALICE, at: 1 }));
+    await assertFails(updateDoc(doc(as(OWNER), 'config/main'), { ranked: [] }));
+    await assertFails(updateDoc(doc(as(OWNER), mine(ALICE, 'wordle', day(0))), { value: 1 }));
   });
 });

@@ -19,14 +19,40 @@
   <p class="hint" id="gateMsg"></p>
  </div>
 </div>
+<div class="gate wgate" id="welcome" hidden>
+ <div class="wbox">
+  <h1>Daily Games Hub</h1>
+  <p class="wlede" id="wcLede">Leaderboards here are shared inside a group of friends. Make your own group, or join one with an invite link.</p>
+  <div id="wcMove"></div>
+  <div class="wcgrid">
+   <form class="slip wcard" id="wcNewForm">
+    <h2>Make a group</h2>
+    <p class="hint">You’ll be its admin: you pick the ranked games and can fix scores. Then send friends the invite link.</p>
+    <label for="wcNew">Group name</label><input id="wcNew" maxlength="40" placeholder="e.g. The puzzle crew" autocomplete="off">
+    <p class="hint bad" id="wcNewHint"></p>
+    <button class="btn big" type="submit">Make group</button>
+   </form>
+   <form class="slip wcard" id="wcJoinForm">
+    <h2>Join a group</h2>
+    <p class="hint">Ask someone in the group to send you its invite link, then paste it here.</p>
+    <label for="wcJoin">Invite link</label><input id="wcJoin" placeholder="Paste the invite link" autocomplete="off">
+    <p class="hint bad" id="wcJoinHint"></p>
+    <button class="btn big" type="submit">Join group</button>
+   </form>
+  </div>
+  <button type="button" class="btn ghost" id="wcOut">Sign out</button>
+ </div>
+</div>
 <div class="app">
 <nav class="nav" aria-label="Main">
  <div class="brand"><b>Daily Games Hub</b><small id="today"></small></div>
  <div class="tops">
+  <a href="#group" class="topfr topgr" id="topGr" data-nav="group" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="10" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M6.5 20a5.5 5.5 0 0 1 11 0M1.5 19a3.6 3.6 0 0 1 5-3.3M22.5 19a3.6 3.6 0 0 0-5-3.3"/></svg><span id="topGrName">Group</span></a>
   <a href="#friends" class="topfr" data-nav="friends" aria-label="Friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Friends</span></a>
   <a href="#me" class="topme" id="topMe" data-nav="me" aria-label="Your profile" hidden></a>
  </div>
  <a href="#me" class="acct" id="acct" data-nav="me" hidden><span id="acctAv"></span><span class="acctt"><small>Your profile</small><b id="acctName"></b></span></a>
+ <a href="#group" class="acct grchip" id="grChip" data-nav="group" hidden><span class="grico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="10" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M6.5 20a5.5 5.5 0 0 1 11 0M1.5 19a3.6 3.6 0 0 1 5-3.3M22.5 19a3.6 3.6 0 0 0-5-3.3"/></svg></span><span class="acctt"><small id="grChipL">Your group</small><b id="grChipName"></b></span></a>
  <div class="links">
   <a href="#post" data-nav="post" class="cta"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lg">Post a score</span><span class="sh">Post</span></a>
   <a href="#boards" data-nav="boards"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lg">Leaderboards</span><span class="sh">Boards</span></a>
@@ -176,6 +202,49 @@
     <button type="button" class="btn ghost" id="signOut">Sign out</button>
    </aside>
   </div>
+  <section class="mehist" aria-labelledby="mhH">
+   <h2 id="mhH">Your history</h2>
+   <p class="lede">Every score you’ve posted, in every group, including from before you joined one. Only you see this.</p>
+   <div class="stats" id="mhTop"></div>
+   <div class="scroll"><table class="stack" id="mhGames"><thead><tr><th>Game</th><th class="n">Plays</th><th class="n">Best</th><th class="n">Average</th><th class="n">First played</th></tr></thead><tbody></tbody></table></div>
+  </section>
+ </section>
+
+ <section class="screen" id="s-group" hidden>
+  <header class="shd"><div><h1 id="grTitle">Your group</h1><p class="lede" id="grLede"></p></div></header>
+  <div id="grMove"></div>
+  <div class="grgrid">
+   <div class="grmain">
+    <section class="slip grcard" aria-labelledby="grInvH">
+     <h2 id="grInvH">Invite friends</h2>
+     <p class="hint" id="grInvNote"></p>
+     <div class="grlink"><input id="grLink" readonly aria-label="Invite link"><button type="button" class="btn" id="grCopy">Copy link</button></div>
+     <div class="grreset" id="grResetWrap" hidden><button type="button" class="btn ghost" id="grReset">Reset link</button><p class="hint">Makes a new link. The old one stops working, but nobody already in the group is removed.</p></div>
+    </section>
+    <section class="slip grcard" aria-labelledby="grMemH">
+     <h2 id="grMemH">Members</h2>
+     <ul class="grmem" id="grMembers"></ul>
+    </section>
+    <section class="slip grcard" id="grAdmin" hidden aria-labelledby="grNameH">
+     <h2 id="grNameH">Group name</h2>
+     <form class="grrow" id="grRename"><input id="grName" maxlength="40" aria-label="Group name" autocomplete="off"><button class="btn" type="submit">Save name</button></form>
+     <p class="hint bad" id="grRenHint"></p>
+    </section>
+   </div>
+   <aside class="grside">
+    <section class="slip grcard" aria-labelledby="grListH">
+     <h2 id="grListH">Your groups</h2>
+     <ul class="grlist" id="grList"></ul>
+    </section>
+    <section class="slip grcard">
+     <form id="grNewForm"><h2>Make a new group</h2><label for="grNew">Group name</label><input id="grNew" maxlength="40" placeholder="e.g. Work puzzlers" autocomplete="off"><p class="hint bad" id="grNewHint"></p><button class="btn" type="submit">Make group</button></form>
+    </section>
+    <section class="slip grcard">
+     <form id="grJoinForm"><h2>Join another group</h2><label for="grJoin">Invite link</label><input id="grJoin" placeholder="Paste the invite link" autocomplete="off"><p class="hint bad" id="grJoinHint"></p><button class="btn" type="submit">Join group</button></form>
+    </section>
+    <div class="grleave"><button type="button" class="btn ghost" id="grLeave">Leave this group</button><p class="hint" id="grLeaveNote"></p></div>
+   </aside>
+  </div>
  </section>
 
  <section class="screen" id="s-friends" hidden>
@@ -190,7 +259,7 @@
    <div class="scroll"><table class="stack" id="fGames"><thead><tr><th>Game</th><th class="n">Plays</th><th class="n">Best</th><th class="n">Average</th><th class="n">Daily wins</th><th class="n">Last score</th></tr></thead><tbody></tbody></table></div>
    <h2 style="margin-top:48px">Score history</h2>
    <div class="scroll"><table class="stack" id="fHist"><thead><tr><th>Date</th><th>Game</th><th class="n">Score</th><th class="n">Place that day</th><th></th></tr></thead><tbody></tbody></table></div>
-   <div class="padmin" id="fAdmin" hidden><h2>Admin</h2><p class="hint">Remove this player’s profile and all of their scores from the hub.</p><button type="button" class="btn danger" id="fDel">Delete player</button></div>
+   <div class="padmin" id="fAdmin" hidden><h2>Admin</h2><p class="hint">Take this player out of the group, along with the scores they posted here. Their own history stays with them.</p><button type="button" class="btn danger" id="fDel">Remove from group</button></div>
   </div>
  </section>
 </main>
@@ -236,11 +305,11 @@
 </dialog>
 <dialog id="delDlg" class="dlg" aria-labelledby="dTitle">
  <div class="slip">
-  <h2 id="dTitle">Delete this player?</h2>
+  <h2 id="dTitle">Remove from the group?</h2>
   <p id="dNote"></p>
-  <p class="cwarn">This can’t be undone.</p>
+  <p class="cwarn">Their scores in this group can’t be brought back.</p>
   <p class="hint bad" id="dHint"></p>
-  <div class="acts"><button class="btn big danger" type="button" id="dYes">Delete player</button><button class="btn ghost" type="button" id="dNo">Cancel</button></div>
+  <div class="acts"><button class="btn big danger" type="button" id="dYes">Remove from group</button><button class="btn ghost" type="button" id="dNo">Cancel</button></div>
  </div>
 </dialog>
 <dialog id="rmDlg" class="dlg" aria-labelledby="rmTitle">
@@ -263,6 +332,22 @@
   <p class="hint" id="wCount"></p>
   <p class="hint bad" id="wHint"></p>
   <div class="acts"><button class="btn big" type="button" id="wSave">Save rotation</button><button class="btn ghost" type="button" id="wOff" hidden>Turn off weekly Ranked</button><button class="btn ghost" type="button" id="wNo">Cancel</button></div>
+ </div>
+</dialog>
+<dialog id="joinDlg" class="dlg" aria-labelledby="jTitle">
+ <div class="slip">
+  <h2 id="jTitle">Join this group?</h2>
+  <p>You’ve been invited to a group on Daily Games Hub. Once you join, you’ll see its leaderboards, and the scores you post count there from today.</p>
+  <p class="hint bad" id="jHint"></p>
+  <div class="acts"><button class="btn big" type="button" id="jYes">Join group</button><button class="btn ghost" type="button" id="jNo">Not now</button></div>
+ </div>
+</dialog>
+<dialog id="grDlg" class="dlg" aria-labelledby="gdTitle">
+ <div class="slip">
+  <h2 id="gdTitle"></h2>
+  <p id="gdNote"></p>
+  <p class="hint bad" id="gdHint"></p>
+  <div class="acts"><button class="btn big" type="button" id="gdYes"></button><button class="btn ghost" type="button" id="gdNo">Cancel</button></div>
  </div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>

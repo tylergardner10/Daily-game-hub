@@ -123,7 +123,7 @@ export function renderBoard() {
   }
   $('#bLede').textContent = boardG
     ? KIND[G(boardG)!.type] + '. ' + (day ? 'Ranked by today’s score.' : 'Ranked by average score, ' + PERIOD_LABEL[S.period as 'week'] + '.')
-    : 'Every game has its own ranked list. Tap a game’s name for its full board, stats and a link to play it.';
+    : (S.groupName ? S.groupName + '. ' : '') + 'Every game has its own ranked list. Tap a game’s name for its full board, stats and a link to play it.';
 
   const board = $('#board');
   if (!boardG) {

@@ -1,5 +1,6 @@
 import './styles.css';
 import { today } from './core/dates';
+import { parseInvite } from './core/groups';
 import { slug } from './core/format';
 import type { Game, GameType, Period } from './core/types';
 import { backend, setBackend } from './data/backend';
@@ -10,7 +11,8 @@ import { renderBoard, showResult } from './ui/boards';
 import { $, $$, calm, input, labelStackedTables, toast } from './ui/dom';
 import { confirmDeletePlayer, openDeletePlayer, renderFriends } from './ui/friends';
 import { confirmRemoveGame, openRemoveGame, renderGames, toggleGameBoard } from './ui/games';
-import { onNameInput, pickIcon, renderAccount, renderMe, saveMe } from './ui/me';
+import { offerJoin, renderGroup, renderGroupChip, showWelcome, wireGroup } from './ui/group';
+import { onNameInput, pickIcon, renderAccount, renderHistory, renderMe, saveMe } from './ui/me';
 import { confirmScore } from './ui/confirm';
 import { commit, del, fillSelect, focusScoreBox, onPaste, pick, prepare, renderPick, resetForm, startEdit, step, syncPasteSave, syncScoreField } from './ui/post';
 import { confirmSeason, openSeasonDialog, openWeekly, renderRanked, saveWeekly, weeklyClick } from './ui/ranked';
@@ -29,11 +31,14 @@ function renderAll() {
   renderFriends();
   renderAccount();
   renderMe();
+  renderHistory();
+  renderGroupChip();
+  renderGroup();
 }
 
 /* ---------- Screens (hash routes) ---------- */
 
-const SCREENS = ['boards', 'post', 'games', 'ranked', 'stats', 'friends', 'me'];
+const SCREENS = ['boards', 'post', 'games', 'ranked', 'stats', 'friends', 'me', 'group'];
 /** After "Post" on the Games screen, put the cursor in the score box once the Post screen shows. */
 let focusScore = false;
 /** After posting your own score, scroll to "Saved. You're 2nd…" once the game's board shows. */
@@ -74,6 +79,7 @@ function route() {
   renderFriends();
   if (scr === 'post') renderPick();
   if (scr === 'me') renderMe(true);
+  if (scr === 'group') renderGroup();
   window.scrollTo(0, 0);
   // Just posted: on phones, scroll so the result line and the podium are in view.
   if (revealResult) {
@@ -239,8 +245,13 @@ function wireEvents() {
   $('#wNo').addEventListener('click', () => $<HTMLDialogElement>('#weekDlg').close());
   $('#weekDlg').addEventListener('click', weeklyClick);
   $('#weekDlg').addEventListener('change', weeklyClick);
-  $('#fDel').addEventListener('click', openDeletePlayer);
-  $('#dYes').addEventListener('click', () => confirmDeletePlayer(() => go('friends')));
+  $('#fDel').addEventListener('click', () => openDeletePlayer());
+  $('#dYes').addEventListener('click', () =>
+    confirmDeletePlayer(() => {
+      if (S.profU) go('friends');
+    }),
+  );
+  wireGroup(openDeletePlayer);
   $('#dNo').addEventListener('click', () => $<HTMLDialogElement>('#delDlg').close());
   $('#meForm').addEventListener('submit', saveMe);
   $('#meName').addEventListener('input', onNameInput);
@@ -293,6 +304,26 @@ function useSample(why: string) {
   setBackend(localBackend(renderAll));
   showBanner(why);
   renderAll();
+  joinPending();
+}
+
+/* ---------- Invite links (?join=<group>.<code>) ---------- */
+
+const JOIN_KEY = 'dgh-join';
+
+/** Keep an invite link that was opened (through sign-in), and tidy it out of the address bar. */
+function keepInvite() {
+  const inv = parseInvite(location.search);
+  if (!inv) return;
+  sessionStorage.setItem(JOIN_KEY, inv.gid + '.' + inv.code);
+  const q = location.search.replace(/([?&])join=[^&#]*&?/, '$1').replace(/[?&]$/, '');
+  history.replaceState(null, '', location.pathname + q + location.hash);
+}
+
+/** Once loaded: offer to join the group from an invite link, if one was opened. */
+function joinPending() {
+  const inv = parseInvite(sessionStorage.getItem(JOIN_KEY) || '');
+  if (inv) offerJoin(inv.gid, inv.code, () => sessionStorage.removeItem(JOIN_KEY));
 }
 
 /** Netlify deploy previews aren't Firebase authorized domains, so they skip sign-in. */
@@ -315,27 +346,21 @@ async function boot() {
         $('#gate').hidden = true;
         timer ??= setTimeout(() => useSample('The scoreboard is taking too long to load. Check your connection and refresh.'), 15000);
       },
-      noAdmin: (claim) => {
-        const b = document.createElement('div');
-        b.className = 'claim';
-        b.innerHTML =
-          '<p>This hub has no admin yet. The admin picks the ranked games and can fix scores. If this is your hub, claim it now (only the first person can).</p><button type="button" class="btn">Make me the admin</button>';
-        b.querySelector('button')!.addEventListener('click', async () => {
-          try {
-            await claim();
-            location.reload();
-          } catch (err) {
-            b.querySelector('p')!.textContent = 'Couldn’t claim it: ' + ((err as { code?: string })?.code || (err as Error)?.message);
-          }
-        });
-        $('#banner').after(b);
+      noGroup: (wait) => {
+        clearTimeout(timer);
+        $('#banner').innerHTML = '';
+        renderAccount();
+        showWelcome(wait);
+        joinPending();
       },
+      notice: toast,
       ready: () => {
         clearTimeout(timer);
         $('#banner').innerHTML = '';
         renderAll();
         // First visit: ask for the name and icon friends will see.
         if (!S.players[S.uid]?.icon) go('me');
+        joinPending();
       },
       changed: renderAll,
       failed: (why) => {
@@ -353,7 +378,14 @@ async function boot() {
 }
 
 labelStackedTables();
+keepInvite();
+if (sessionStorage.getItem(JOIN_KEY)) $('#gate .gbox p').textContent = 'You’ve been invited to a group. Sign in with Google to join it.';
 wireEvents();
+const note = sessionStorage.getItem('dgh-note');
+if (note) {
+  sessionStorage.removeItem('dgh-note');
+  setTimeout(() => toast(note), 600);
+}
 // The long date in the sidebar, a short one in the phone's top bar so it fits on one line.
 $('#today').innerHTML =
   `<span class="dlong">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span>` +

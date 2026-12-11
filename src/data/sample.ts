@@ -2,6 +2,7 @@ import { daysAgo, today } from '../core/dates';
 import { BANK, DEFAULT_RANKED, STARTERS } from '../core/games';
 import { addDays, mondayOf } from '../core/weeks';
 import type { Score } from '../core/types';
+import { cleanGroupName, newCode } from '../core/groups';
 import { applyRanked, S, scoreId, scorePath } from '../state';
 import type { Backend } from './backend';
 
@@ -36,6 +37,13 @@ export function loadSample() {
   S.isOwner = true;
   S.ownerId = 'a';
   S.uid = 'a';
+  S.gid = 'demo';
+  S.groupName = 'Sam’s friends (example)';
+  S.code = 'Example1234';
+  S.groups = [
+    { id: 'demo', name: S.groupName, since: '' },
+    { id: 'demo2', name: 'Work puzzlers (example)', since: daysAgo(5) },
+  ];
   S.rankedIds = [...DEFAULT_RANKED];
   S.season = { n: 2, start: daysAgo(2) };
   S.past = [{ n: 1, start: '', end: daysAgo(3), ranked: ['dailytens', 'perceptle', 'maptap', 'whentaken'], champ: 'b' }];
@@ -43,9 +51,16 @@ export function loadSample() {
   S.weekly = { start: addDays(mondayOf(today()), -7), rot: [[...DEFAULT_RANKED], ['dailytens', 'timeguessr', 'globle', 'costcodle', 'krillion'], [], [], []] };
   applyRanked();
   S.allScores = sampleScores();
+  // Your history includes a few scores from before this example group existed.
+  S.mine = [
+    ...S.allScores.filter((s) => s.uid === 'a'),
+    ...[12, 13, 20].map((n, i) => ({ id: '', uid: 'a', game: 'globle', date: daysAgo(n), value: 5 + i })),
+  ].map((s) => ({ ...s, id: scoreId(s) }));
   S.sampleNames = { ...SAMPLE_NAMES };
-  S.players = { a: { favs: ['costcodle'], icon: '🦊' }, b: { favs: ['costcodle'], icon: '🦉' }, c: { favs: ['krillion'] } };
+  S.players = { a: { favs: ['costcodle'], icon: '🦊', since: '' }, b: { favs: ['costcodle'], icon: '🦉', since: '' }, c: { favs: ['krillion'], since: daysAgo(3) } };
 }
+
+const exampleOnly = () => Promise.reject(new Error('This is example data, so groups can’t be made, joined or switched here'));
 
 /** Changes made with example data stay on this screen. */
 export function localBackend(rerender: () => void): Backend {
@@ -56,12 +71,15 @@ export function localBackend(rerender: () => void): Backend {
   return {
     saveScore(doc, replaces) {
       const id = scoreId(doc);
-      S.allScores = S.allScores.filter((s) => s.id !== id && (!replaces || scorePath(s) !== scorePath(replaces)));
+      const keep = (s: Score) => s.id !== id && (!replaces || scorePath(s) !== scorePath(replaces));
+      S.allScores = S.allScores.filter(keep);
       S.allScores.push({ id, ...doc });
+      if (doc.uid === S.uid) S.mine = [...S.mine.filter(keep), { id, ...doc }];
       return done();
     },
     deleteScore(x) {
       S.allScores = S.allScores.filter((s) => s.id !== x.id);
+      if (x.uid === S.uid) S.mine = S.mine.filter((s) => s.id !== x.id);
       return done();
     },
     setProfile({ name, icon }) {
@@ -90,10 +108,26 @@ export function localBackend(rerender: () => void): Backend {
       applyRanked();
       return done();
     },
-    deletePlayer(id) {
+    removeMember(id) {
       S.allScores = S.allScores.filter((s) => s.uid !== id);
       delete S.players[id];
       delete S.sampleNames[id];
+      return done();
+    },
+    createGroup: exampleOnly,
+    joinGroup: exampleOnly,
+    switchGroup: exampleOnly,
+    leaveGroup: exampleOnly,
+    moveOldHub: exampleOnly,
+    renameGroup(raw) {
+      const name = cleanGroupName(raw);
+      if (!name) return Promise.reject(new Error('Give your group a name'));
+      S.groupName = name;
+      S.groups = S.groups.map((g) => (g.id === S.gid ? { ...g, name } : g));
+      return done();
+    },
+    resetInvite() {
+      S.code = newCode();
       return done();
     },
     setWeekly(w) {

@@ -16,7 +16,7 @@ export interface Game {
   at?: number;
 }
 
-/** One posted result. Stored at scores/{uid}/e/{date}_{game}. */
+/** One posted result. Stored in each group at groups/{gid}/scores/{uid}_{date}_{game}, and in the player's history at scores/{uid}/e/{date}_{game}. */
 export interface Score {
   /** `${uid}_${date}_${game}`, used in the page only. */
   id: string;
@@ -38,6 +38,8 @@ export interface Player {
   photo?: string;
   /** Chosen icon: 'photo', 'initial', or one emoji. Missing until the player sets up their profile. */
   icon?: string;
+  /** In a group: the day they joined (YYYY-MM-DD), or '' for a founding member. */
+  since?: string;
 }
 
 /** The current Ranked season. `start` is '' for Season 1, which counts from the very first score. */
