@@ -5,6 +5,12 @@
 <meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daily Games Hub</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0e1116">
+<meta name="apple-mobile-web-app-title" content="Daily Games">
 <meta name="description" content="A shared hub where a group of friends lists the daily puzzle games they play, adds new ones they find, and posts their scores each day. Paste a game's share text and the score is read for you, or type it in by hand. Each game has its own leaderboard ranking friends by today's score or their average over a week, month or all time, plus per-game stats, a bank of daily games and favorites, styled like a bright dark arcade-style scoreboard in charcoal and light orange, split into screens for leaderboards, posting a score, games, a ranked points race and stats, with sidebar navigation and ranked lists for each game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -200,6 +206,7 @@
    </form>
    <aside class="meside">
     <a class="btn ghost" id="meScores" href="#friends">See my scores and stats →</a>
+    <button type="button" class="btn ghost" id="homeBtn" data-home="open" hidden>Add to home screen</button>
     <button type="button" class="btn ghost" id="signOut">Sign out</button>
    </aside>
   </div>
@@ -314,6 +321,16 @@
   <p class="cwarn" id="dWarn">Their scores in this group can’t be brought back.</p>
   <p class="hint bad" id="dHint"></p>
   <div class="acts"><button class="btn big danger" type="button" id="dYes">Remove from group</button><button class="btn ghost" type="button" id="dNo">Cancel</button></div>
+ </div>
+</dialog>
+<dialog id="homeDlg" class="dlg" aria-labelledby="homeTitle">
+ <div class="slip homedlg">
+  <img src="/apple-touch-icon.png" alt="" width="64" height="64">
+  <h2 id="homeTitle">Add to your home screen</h2>
+  <p>Your phone doesn’t let websites add themselves, but it only takes three taps:</p>
+  <ol class="homesteps" id="homeSteps"></ol>
+  <p class="hint">Daily Games Hub then shows up on your home screen with this icon.</p>
+  <div class="acts"><button class="btn big" type="button" id="homeOk">Got it</button></div>
  </div>
 </dialog>
 <dialog id="rmDlg" class="dlg" aria-labelledby="rmTitle">

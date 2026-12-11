@@ -15,6 +15,7 @@ const backLabel = () =>
       ? (G(S.backTo.slice(6))?.name || 'Game') + ' stats'
       : BACK[S.backTo] || BACK.boards;
 import { $, avatar, nameTag, playUrl, RANK_CHIP } from './dom';
+import { homeTip } from './install';
 import { medalClass, podiumHtml, splitPodium } from './podium';
 
 /** The group's games, most played today first. */
@@ -136,6 +137,7 @@ export function renderBoard() {
     }
     board.className = '';
     board.innerHTML =
+      homeTip() +
       recapHtml() +
       '<div class="lists">' +
       ids

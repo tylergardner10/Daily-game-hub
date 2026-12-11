@@ -1,4 +1,5 @@
 import { nice } from '../core/dates';
+import { renderHomeButton } from './install';
 import { better, esc, fmt, fmtAvg, plural } from '../core/format';
 import { streakOf } from '../core/profile';
 import { backend } from '../data/backend';
@@ -43,6 +44,7 @@ export function renderMe(force = false) {
   $('#meWelcome').hidden = !!me.icon;
   $<HTMLAnchorElement>('#meScores').href = '#player-' + encodeURIComponent(S.uid);
   $('#signOut').hidden = !S.live;
+  renderHomeButton();
 
   const opt = (val: string, face: string, label: string) =>
     `<button type="button" role="radio" class="iopt${val === picked ? ' on' : ''}" data-icon="${esc(val)}" aria-checked="${val === picked}" aria-label="${esc(label)}">${face}</button>`;

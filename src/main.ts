@@ -14,6 +14,7 @@ import { confirmRemoveGame, openRemoveGame, renderGames, toggleGameBoard } from 
 import { offerJoin, renderGroup, renderGroupChip, renderTurnOn, showWelcome, wireGroup } from './ui/group';
 import { onNameInput, pickIcon, renderAccount, renderHistory, renderMe, saveMe } from './ui/me';
 import { confirmScore } from './ui/confirm';
+import { homeClick } from './ui/install';
 import { commit, del, fillSelect, focusScoreBox, onPaste, pick, prepare, renderPick, resetForm, startEdit, step, syncPasteSave, syncScoreField } from './ui/post';
 import { confirmSeason, openSeasonDialog, openWeekly, renderRanked, saveWeekly, weeklyClick } from './ui/ranked';
 import { renderStats } from './ui/stats';
@@ -258,6 +259,7 @@ function wireEvents() {
   $('#meName').addEventListener('input', onNameInput);
   $('#snYes').addEventListener('click', confirmSeason);
   $('#snNo').addEventListener('click', () => $<HTMLDialogElement>('#seasonDlg').close());
+  $('#homeOk').addEventListener('click', () => $<HTMLDialogElement>('#homeDlg').close());
 
   document.addEventListener('click', (e) => {
     const t = (e.target as Element).closest('button');
@@ -275,6 +277,7 @@ function wireEvents() {
     else if (d.bgo) go('game-' + d.bgo);
     else if (d.gopen) toggleGameBoard(d.gopen);
     else if (d.rmgame) openRemoveGame(d.rmgame);
+    else if (d.home) homeClick(d.home);
     else if (d.pick) pick(d.pick);
     else if (d.step) step(+d.step);
     else if (d.rank) toggleRanked(d.rank);
