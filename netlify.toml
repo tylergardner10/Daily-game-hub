@@ -10,3 +10,23 @@
   # That key is public by design (it ships to every visitor); firestore.rules controls access.
   # Only this exact value is allowed through; any other key-like value still fails the build.
   SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES = "AIzaSyAwOQZfrGsSAvacL265Uu5CI1RnMr1kRbw"
+
+# The old address forwards to the real domain. Only this exact host matches, so deploy
+# previews (deploy-preview-N--daygamehub.netlify.app) are not affected.
+[[redirects]]
+  from = "https://daygamehub.netlify.app/*"
+  to = "https://dailyscoreboard.app/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://daygamehub.netlify.app/*"
+  to = "https://dailyscoreboard.app/:splat"
+  status = 301
+  force = true
+
+# Serve the app manifest (home-screen name and icons) with its proper file type.
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
