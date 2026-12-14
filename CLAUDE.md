@@ -4,7 +4,7 @@ The site is called **Daily Scoreboard** (renamed from Daily Games Hub in Dec 202
 
 A website where Tyler and his friends list the daily puzzle games they play, add new ones they find, and post their daily scores to per-game leaderboards. Groups are built but **switched off for now** (Tyler, Dec 2026): everyone shares one hub, exactly as before. When Tyler turns groups on, everyone moves into his group, and new people join a group by typing its code on first sign-in.
 
-- Live site: https://dailyscoreboard.app (custom domain bought through Netlify, Dec 2026; `www.` redirects to it). The old address https://daygamehub.netlify.app still works.
+- Live site: https://dailyscoreboard.app (custom domain bought through Netlify, Dec 2026; `www.` redirects to it). The old address https://daygamehub.netlify.app forwards to it (a redirect in `netlify.toml`; Netlify doesn't do this on its own, even with a primary domain set). Deploy previews are not affected.
 - Repo: tylergardner10/Daily-game-hub. `main` is the production branch. This repo is the source of truth for the site.
 - Owner and admin: Tyler (GitHub `tylergardner10`).
 
