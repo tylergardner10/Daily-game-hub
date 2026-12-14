@@ -542,6 +542,25 @@ label{margin:18px 0 6px}
 .iopt .emo{font-size:26px;line-height:1;font-family:system-ui,"Segoe UI Emoji","Apple Color Emoji",sans-serif}
 .av.big{width:36px;height:36px;font-size:16px}
 .meside{display:flex;flex-direction:column;gap:10px}
+/* Welcome tour */
+.tourdlg{max-width:480px}
+.tour{text-align:center;padding:32px 28px 18px!important}
+.tourart{height:80px;display:grid;place-items:center;margin-bottom:14px}
+.tourart img{border-radius:18px}
+.tico{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:rgba(255,165,82,.14);color:var(--acc)}
+.tico svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tourstep{margin:0 0 4px;font:700 12px var(--fd);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.tour h2{font-size:26px;margin:0 0 10px}
+.tourbody{margin:0 auto;max-width:380px;font-size:16px;line-height:1.55;color:var(--ink);min-height:100px}
+.tourdots{display:flex;justify-content:center;gap:8px;margin:20px 0}
+.tourdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.tourdots i.on{background:var(--acc);width:22px;border-radius:4px}
+.touracts{display:flex;gap:10px;justify-content:center}
+.touracts .btn{min-width:120px;justify-content:center}
+.touracts .btn.big{flex:1;max-width:260px}
+.tourskip{margin-top:10px;background:none;border:0;color:var(--mut);font:600 14px var(--ft);padding:10px;cursor:pointer;min-height:40px}
+.tourskip:hover{color:var(--ink);text-decoration:underline}
+@media(max-width:480px){.tour{padding:26px 18px 14px!important}.tourbody{min-height:130px}}
 /* Add to home screen: a one-time tip on Leaderboards, and the steps box */
 .hometip{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:12px 12px 12px 14px;margin:0 0 20px}
 .hometip img{border-radius:10px;flex:none}
