@@ -2,6 +2,7 @@ import { initializeApp, type FirebaseOptions } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
 import { arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, onSnapshot, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { today } from '../core/dates';
+import { withRetry } from '../core/retry';
 import { BANK, DEFAULT_RANKED, STARTERS } from '../core/games';
 import { cleanGroupName, codeProblem, copiesFor, emailProblem, normalizeCode, normalizeEmail, type GroupRef } from '../core/groups';
 import type { Game, PastSeason, Player, Score } from '../core/types';
@@ -34,6 +35,9 @@ export const CUR_KEY = 'dgh-group';
 export const NOTE_KEY = 'dgh-note';
 
 const isStr = (x: unknown): x is string => typeof x === 'string';
+
+const codeOf = (err: unknown) => (err as { code?: string })?.code || (err as Error)?.message || 'unknown error';
+
 
 /** Connect to Firebase. Wire sign-in to `signInBtn`, and return the Backend that writes to Firestore. */
 export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signInBtn: HTMLElement, onSignInError: (msg: string) => void) {
@@ -73,16 +77,17 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
     const meRef = doc(fs, 'players', u.uid);
     let listed: string[] = [];
     try {
-      const cur = await getDoc(meRef);
+      const cur = await withRetry(() => getDoc(meRef));
       const d = (cur.exists() ? cur.data() : {}) as Player & { groups?: unknown };
       listed = Array.isArray(d.groups) ? d.groups.filter(isStr) : [];
       mine = { name: d.name, favs: Array.isArray(d.favs) ? d.favs.filter(isStr) : [], icon: d.icon, photo: d.photo };
       if (!mine.name) {
         mine.name = (u.displayName || 'Player').slice(0, 30);
-        await setDoc(meRef, { name: mine.name, favs: mine.favs, at: Date.now() }, { merge: true });
+        await withRetry(() => setDoc(meRef, { name: mine.name, favs: mine.favs, at: Date.now() }, { merge: true }));
       }
-    } catch {
-      hooks.failed('Your profile couldn’t load.');
+    } catch (err) {
+      console.warn('Profile load failed', err);
+      hooks.failed(`Your profile couldn’t load (${codeOf(err)}). Check your connection and tap Try again.`);
       return;
     }
     // Keep the Google photo current for the profile icon. Separate writes, so they can never block sign-in.

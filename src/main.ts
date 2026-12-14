@@ -1,7 +1,7 @@
 import './styles.css';
 import { today } from './core/dates';
 import { parseInvite } from './core/groups';
-import { slug } from './core/format';
+import { esc, slug } from './core/format';
 import type { Game, GameType, Period } from './core/types';
 import { backend, setBackend } from './data/backend';
 import { loadSample, localBackend } from './data/sample';
@@ -267,7 +267,8 @@ function wireEvents() {
     const t = (e.target as Element).closest('button');
     if (!t) return;
     const d = t.dataset;
-    if (d.add !== undefined) {
+    if (d.reload !== undefined) location.reload();
+    else if (d.add !== undefined) {
       $<HTMLFormElement>('#addForm').reset();
       input('#aName').value = d.add;
       $<HTMLDialogElement>('#addDlg').showModal();
@@ -299,16 +300,19 @@ function wireEvents() {
 
 /* ---------- Start ---------- */
 
-function showBanner(why: string) {
-  $('#banner').innerHTML = `<div class="banner">${why} You’re seeing example players and scores; anything you post here stays on this screen.</div>`;
+function showBanner(why: string, retry = false) {
+  $('#banner').innerHTML = `<div class="banner">${esc(why)} You’re seeing example players and scores; anything you post here stays on this screen.${
+    retry ? ' <button type="button" class="btn bretry" data-reload>Try again</button>' : ''
+  }</div>`;
 }
 
 /** Run on example data. */
-function useSample(why: string) {
+/** Show example data. `retry` adds a Try again button, for when the real data failed to load. */
+function useSample(why: string, retry = false) {
   if (S.live) return;
   loadSample(new URLSearchParams(location.search).has('groups'));
   setBackend(localBackend(renderAll));
-  showBanner(why);
+  showBanner(why, retry);
   renderAll();
   joinPending();
 }
@@ -350,7 +354,7 @@ async function boot() {
       },
       signedIn: () => {
         $('#gate').hidden = true;
-        timer ??= setTimeout(() => useSample('The scoreboard is taking too long to load. Check your connection and refresh.'), 15000);
+        timer ??= setTimeout(() => useSample('The scoreboard is taking too long to load. Check your connection and tap Try again.', true), 15000);
       },
       noGroup: () => {
         clearTimeout(timer);
@@ -371,7 +375,7 @@ async function boot() {
       changed: renderAll,
       failed: (why) => {
         clearTimeout(timer);
-        useSample(why);
+        useSample(why, true);
       },
     },
     $('#signIn'),
