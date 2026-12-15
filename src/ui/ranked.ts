@@ -3,20 +3,22 @@ import { esc, failed, fmt, fmtAvg, ORD, plural } from '../core/format';
 import { inSeason, nextSeason, pastStandings, RANKED_POINTS, rankedAwards, rankedStandings, rankRows, type RaceRow } from '../core/scoring';
 import type { PastSeason } from '../core/types';
 import { backend } from '../data/backend';
-import { addDays, mondayOf, nextMonday, pastWeeks, weekOf, weekStandings, type Week } from '../core/weeks';
-import { allIds, G, isRanked, nameOf, ownerName, S, thisWeek } from '../state';
+import { addDays, mondayOf, nextMonday, pastWeeks, WEEK_DAYS, weekOf, weekStandings, type Week } from '../core/weeks';
+import { allIds, G, isRanked, nameOf, ownerName, rankedWeekend, S, thisWeek } from '../state';
 import { $, avatar, input, nameTag, toast } from './dom';
 import { medalClass, podiumHtml, splitPodium } from './podium';
+import { winnerCard } from './winner';
 
 const rankedGames = () => Object.keys(S.ours).filter(isRanked).sort((a, b) => G(a)!.name.localeCompare(G(b)!.name));
 
 /**
- * Scores that count on the Ranked screen right now. Weekly mode: today, or this Monday to today.
+ * Scores that count on the Ranked screen right now. Weekly mode: today, or this Monday to today
+ * (to Friday at most: weekend scores earn no ranked points).
  * Otherwise the chosen period, inside the current season.
  */
 function keep(s: { date: string }) {
   const wk = thisWeek(), t = today();
-  if (wk) return S.rperiod === 'today' ? s.date === t : s.date >= wk.start && s.date <= t;
+  if (wk) return s.date <= wk.end && (S.rperiod === 'today' ? s.date === t : s.date >= wk.start && s.date <= t);
   return inPeriod(S.rperiod, s.date) && inSeason(s.date, S.season);
 }
 
@@ -24,7 +26,7 @@ function keep(s: { date: string }) {
 const weeklySoon = () => !!S.weekly && !thisWeek();
 
 const periodLabel = () =>
-  S.rperiod === 'today' ? 'Today' : thisWeek() ? 'This week' : S.rperiod === 'all' ? (S.weekly ? 'So far' : 'This season') : PERIOD_LABEL[S.rperiod];
+  S.rperiod === 'today' ? 'Today' : thisWeek() ? (rankedWeekend() ? 'This week · final' : 'This week') : S.rperiod === 'all' ? (S.weekly ? 'So far' : 'This season') : PERIOD_LABEL[S.rperiod];
 
 const weekDates = (w: Week) => nice(w.start) + ' – ' + nice(w.end);
 const gameNames = (ids: string[]) => ids.map((id) => G(id)?.name || id).join(', ');
@@ -34,26 +36,30 @@ const seasonSince = () => (S.season.start ? 'started ' + nice(S.season.start) : 
 /** The Ranked screen: the season's points race, each ranked game's leaders, how it works, past seasons. */
 export function renderRanked() {
   const wk = thisWeek();
-  // Weekly mode only has Today and This week.
-  if (wk && (S.rperiod === 'month' || S.rperiod === 'all')) S.rperiod = 'week';
+  const weekend = rankedWeekend();
+  // Weekly mode only has Today and This week; at the weekend (no points today) only the finished week.
+  if (wk && (S.rperiod === 'month' || S.rperiod === 'all' || (weekend && S.rperiod === 'today'))) S.rperiod = 'week';
   for (const b of document.querySelectorAll<HTMLButtonElement>('#rkTabs button')) {
     const p = b.dataset.rp!;
-    b.hidden = !!wk && (p === 'month' || p === 'all');
+    b.hidden = !!wk && (p === 'month' || p === 'all' || (weekend && p === 'today'));
     if (p === 'week') b.textContent = wk ? 'This week' : '7 days';
     if (p === 'all') b.textContent = S.weekly ? 'So far' : 'This season';
     b.setAttribute('aria-pressed', String(p === S.rperiod));
   }
+  $('#rkTabs').hidden = weekend; // only one tab left at the weekend
   const rg = rankedGames();
   const next = weeklySoon() ? weekOf(S.weekly, mondayOf(S.weekly!.start)) : null;
   $('#rkLede').textContent = wk
-    ? `Ranked is weekly. This week runs ${weekDates(wk)}, and the ranked games change every Monday. Points add up from Monday to Sunday; the most points by Sunday night wins the week.`
+    ? rankedWeekend()
+      ? `This week’s Ranked ended Friday night (${weekDates(wk)}). No ranked points at the weekend; the next week starts Monday with its own games.`
+      : `Ranked is weekly. This week runs ${weekDates(wk)}, and the ranked games change every Monday. Points add up from Monday to Friday; the most points by Friday night wins the week.`
     : next
       ? `Ranked goes weekly on ${nice(next.start)}. Until then, points keep adding up as they do now.`
       : `Season ${S.season.n} · ${seasonSince()}. Each day, the top three in each ranked game earn points. Most points when the season ends wins.`;
   const nx = $('#rkNext');
   nx.hidden = !next;
   nx.innerHTML = next
-    ? `<b>Weekly Ranked starts ${esc(nice(next.start))}.</b> Week 1 games: ${esc(gameNames(next.games))}. Points will reset every Monday.`
+    ? `<b>Weekly Ranked starts ${esc(nice(next.start))}.</b> Week 1 games: ${esc(gameNames(next.games))}. Each week runs Monday to Friday.`
     : '';
   $('#rgHead').textContent = wk ? 'This week’s ranked games' : 'Ranked games';
   const after = wk ? weekOf(S.weekly, addDays(wk.end, 1)) : null;
@@ -69,6 +75,8 @@ export function renderRanked() {
       (S.isOwner ? 'Turn on “Ranked” for any game on the Games screen.' : esc(ownerName()) + ' picks them on the Games screen.') +
       '</p>';
 
+  // At the weekend the points board itself shows the finished week, so the card would repeat it.
+  $('#rkWin').innerHTML = weekend ? '' : winnerCard(false);
   renderPoints(rg);
   renderLeaders(rg);
   renderHow(rg);
@@ -107,7 +115,7 @@ function renderPoints(rg: string[]) {
       '</div>';
 }
 
-/** Days left in the week, counting today (Sunday is the last day). */
+/** Days left in the week, counting today (Friday is the last day). */
 function daysLeft(end: string) {
   let n = 0;
   for (let d = today(); d <= end && n < 8; d = addDays(d, 1)) n++;
@@ -122,13 +130,16 @@ function raceLine(rows: RaceRow[]) {
   let mine = '';
   if (!me || !lead) mine = 'Post a ranked game to get on the board';
   else if (!lead.pts) mine = '';
-  else if (me.rank === 1) {
+  else if (wk && rankedWeekend()) {
+    const tied = rows.filter((r) => r.rank === 1).length > 1;
+    mine = me.rank === 1 ? (tied ? 'You tied for 1st this week' : 'You won this week') : `You finished ${ORD(me.rank)}, ${plural(lead.pts - me.pts, 'pt')} behind ${nameOf(lead.id)}`;
+  } else if (me.rank === 1) {
     const tied = rows.filter((r) => r.rank === 1).length > 1;
     const next = rows.find((r) => r.rank > 1);
     mine = tied ? 'You’re tied for 1st' : next ? `You’re leading by ${plural(me.pts - next.pts, 'pt')}` : 'You’re in 1st';
   } else mine = `You’re ${plural(lead.pts - me.pts, 'pt')} behind ${nameOf(lead.id)}`;
   const n = wk ? daysLeft(wk.end) : 0;
-  const days = wk ? (n <= 1 ? 'Last day of the week' : `${n} days left this week`) : '';
+  const days = !wk ? '' : rankedWeekend() ? 'Week over · next one starts Monday' : n <= 1 ? 'Last day: ends tonight' : `${n} days left this week`;
   if (!mine && !days) return '';
   return `<p class="rkstat">${mine ? `<span class="rkme">${esc(mine)}</span>` : ''}${days ? `<span class="rkdays">${esc(days)}</span>` : ''}</p>`;
 }
@@ -181,10 +192,10 @@ function renderHow(rg: string[]) {
   if (cur && S.weekly) {
     const slots = S.weekly.rot.map((g, i) => ({ g, i })).filter((x) => x.g.length);
     $('#howBody').innerHTML = `
-  <p><b>Ranked is weekly.</b> Each week, Monday to Sunday, has its own set of ranked games, and the games change every Monday.${wk ? '' : ` The first week starts ${esc(nice(first!.start))}.`}</p>
-  <p><b>${wk ? 'This week’s games.' : 'Week 1 games.'}</b> ${esc(wk ? games.join(', ') : gameNames(first!.games)) || 'None'}.</p>${points}
+  <p><b>Ranked is weekly.</b> Each week, Monday to Friday, has its own set of ranked games, and the games change every Monday. Saturday and Sunday earn no ranked points (scores still go on each game’s board).${wk ? '' : ` The first week starts ${esc(nice(first!.start))}.`}</p>
+  <p><b>${wk ? 'This week’s games.' : 'Week 1 games.'}</b> ${esc(wk ? games.join(', ') : gameNames(first!.games)) || 'None'}.</p>${points.replace('Every day, in each ranked game:', 'Every weekday (Monday to Friday), in each ranked game:')}
   <p><b>Each day</b> starts at 0: the Today tab shows the points earned today.</p>
-  <p><b>Each week</b> your daily points add up. The <b>most points by Sunday night wins the week</b>; if points are tied, more first places wins. Every Monday the totals reset to 0 and the next week’s games take over.</p>
+  <p><b>Each week</b> your daily points add up from Monday to Friday. The <b>most points by Friday night wins the week</b>; if points are tied, more first places wins. The winner is shown as <b>Last week’s winner</b> until the next week ends. Every Monday the totals reset to 0 and the next week’s games take over.</p>
   <p><b>Which games, which week.</b> The games follow a rotation that ${esc(ownerName())} sets:</p>
   <ol class="rot">${slots
     .map((x) => `<li class="${wk && x.i === wk.slot ? 'on' : ''}"><b>Week ${x.i + 1}${wk && x.i === wk.slot ? ' · this week' : ''}</b><span>${esc(gameNames(x.g))}</span></li>`)
@@ -200,6 +211,10 @@ function renderHow(rg: string[]) {
 
 function renderToday() {
   const t = today();
+  if (rankedWeekend()) {
+    $('#ptoday').innerHTML = '<p class="hint">No ranked points at the weekend. They start again on Monday.</p>';
+    return;
+  }
   const td = rankedAwards(S.scores, isRanked, G, (s) => s.date === t).sort((a, b) => a.s.game.localeCompare(b.s.game) || a.place - b.place);
   $('#ptoday').innerHTML = td.length
     ? td
@@ -304,7 +319,7 @@ export function openWeekly() {
 /** Redraw the editor. `list` false keeps the game list (and its scroll position) as it is. */
 function drawWeekly(list = true) {
   const start = input('#wStart').value;
-  $('#wStartNote').textContent = start ? 'Week 1 runs ' + nice(mondayOf(start)) + ' – ' + nice(addDays(mondayOf(start), 6)) + '.' : '';
+  $('#wStartNote').textContent = start ? 'Week 1 runs ' + nice(mondayOf(start)) + ' – ' + nice(addDays(mondayOf(start), WEEK_DAYS - 1)) + '.' : '';
   $('#wTabs').innerHTML = draft
     .map(
       (g, i) =>

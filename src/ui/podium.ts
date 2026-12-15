@@ -17,7 +17,7 @@ export interface PodiumItem {
 }
 
 const MEDAL = ['gold', 'silver', 'bronze'];
-const CROWN =
+export const CROWN =
   '<svg class="crown" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14 0.5 3.5l6 4.5L12 0l5.5 8 6-4.5L22 14z"/></svg>';
 
 export const medalClass = (rank: number) => MEDAL[rank - 1] || '';

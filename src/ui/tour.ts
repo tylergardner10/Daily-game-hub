@@ -44,7 +44,7 @@ function steps(): Step[] {
       nav: '#ranked',
       title: 'Ranked',
       body: weekly
-        ? `Each week a few games are ranked. Every day, the top three in each one earn <b>${p1}, ${p2} and ${p3} points</b>. Most points by Sunday night wins the week, then the games change on Monday.`
+        ? `Each week a few games are ranked. Every day, the top three in each one earn <b>${p1}, ${p2} and ${p3} points</b>. Weeks run Monday to Friday: most points by Friday night wins the week, then the games change on Monday.`
         : `A few games are ranked. Every day, the top three in each one earn <b>${p1}, ${p2} and ${p3} points</b>, and the points add up in one race.`,
     },
     {
