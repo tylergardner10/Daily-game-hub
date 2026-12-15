@@ -624,6 +624,7 @@ label{margin:18px 0 6px}
 .rot li.on{background:color-mix(in srgb,var(--acc) 12%,transparent);box-shadow:inset 0 0 0 1px var(--acc)}
 .rot li.on b{color:var(--acc)}
 .pss{font-size:16px;margin:18px 0 10px;color:var(--mut)}
+.older{margin-top:12px}
 #editWeekly{margin-top:16px;width:100%}
 #editWeekly+#newSeason{margin-top:10px}
 .wkdlg{max-width:560px}

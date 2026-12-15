@@ -138,7 +138,7 @@ export function openRemoveGame(id: string) {
   $('#rmTitle').textContent = `Remove the ${name} leaderboard?`;
   $('#rmNote').textContent =
     `${name} comes off the Leaderboards tab. ` +
-    (n ? `The ${plural(n, 'score')} already posted are kept and still show in Stats and score history. ` : '') +
+    (n ? `The ${S.liveFrom && S.oldState !== 'done' ? 'scores' : plural(n, 'score')} already posted are kept and still show in Stats and score history. ` : '') +
     `It stays in All games, and if anyone posts a ${name} score again, its leaderboard comes back.`;
   $('#rmHint').textContent = block;
   $<HTMLButtonElement>('#rmYes').disabled = !!block;

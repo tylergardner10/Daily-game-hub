@@ -174,6 +174,7 @@ export function localBackend(rerender: () => void): Backend {
       applyRanked();
       return done();
     },
+    loadOld: () => Promise.resolve({ scores: [], mine: [] }),
     startSeason(c) {
       S.season = c.season;
       S.past = c.past;

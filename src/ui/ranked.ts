@@ -3,6 +3,7 @@ import { esc, failed, fmt, fmtAvg, ORD, plural } from '../core/format';
 import { inSeason, nextSeason, pastStandings, RANKED_POINTS, rankedAwards, rankedStandings, rankRows, type RaceRow } from '../core/scoring';
 import type { PastSeason } from '../core/types';
 import { backend } from '../data/backend';
+import { loadOld } from '../data/history';
 import { addDays, mondayOf, nextMonday, pastWeeks, WEEK_DAYS, weekOf, weekStandings, type Week } from '../core/weeks';
 import { allIds, G, isRanked, nameOf, ownerName, rankedWeekend, S, thisWeek } from '../state';
 import { $, avatar, input, nameTag, toast } from './dom';
@@ -243,19 +244,28 @@ function pastCard(title: string, dates: string, rows: RaceRow[], champ: string, 
 
 function renderPast() {
   const wk = thisWeek();
-  const weeks = pastWeeks(S.weekly, today()).map((w) =>
+  // Until older scores are loaded, only the weeks inside the live window are shown, with a button for the rest.
+  const loaded = !S.liveFrom || S.oldState === 'done';
+  const all = pastWeeks(S.weekly, today());
+  const shown = loaded ? all : all.filter((w) => w.start >= S.liveFrom);
+  const weeks = shown.map((w) =>
     pastCard(`Week of ${nice(w.start)}`, weekDates(w) + ' · rotation week ' + (w.slot + 1), weekStandings(w, S.scores, G), '', w.games, 'Winner'),
   );
   // Once weekly Ranked is running, the season that was going when it started is finished too.
   const seasons: PastSeason[] = [...S.past];
   if (wk && S.weekly) seasons.push({ n: S.season.n, start: S.season.start, end: addDays(S.weekly.start, -1), ranked: S.rankedIds, champ: '' });
-  const ss = seasons
+  const ss = (loaded ? seasons : [])
     .filter((p) => !p.start || p.start <= p.end)
     .reverse()
     .map((p) => pastCard(`Season ${p.n}`, seasonDates(p), pastStandings(p, S.scores, G), p.champ, p.ranked));
-  $('#pastHead').hidden = !weeks.length && !ss.length;
-  $('#pastHead').textContent = weeks.length ? 'Past weeks' : S.weekly ? 'Before weekly Ranked' : 'Past seasons';
-  $('#pseasons').innerHTML = weeks.join('') + (weeks.length && ss.length ? '<h3 class="pss">Before weekly Ranked</h3>' : '') + ss.join('');
+  const more = !loaded && (all.length > shown.length || seasons.some((p) => !p.start || p.start <= p.end));
+  $('#pastHead').hidden = !weeks.length && !ss.length && !more;
+  $('#pastHead').textContent = weeks.length || (more && wk) ? 'Past weeks' : S.weekly ? 'Before weekly Ranked' : 'Past seasons';
+  $('#pseasons').innerHTML =
+    weeks.join('') +
+    (weeks.length && ss.length ? '<h3 class="pss">Before weekly Ranked</h3>' : '') +
+    ss.join('') +
+    (more ? `<button type="button" class="btn ghost older" data-older>Show older ${wk ? 'weeks and seasons' : 'seasons'}</button>` : '');
 }
 
 /* ---------- Admin: start a new season ---------- */
@@ -286,6 +296,8 @@ export async function confirmSeason() {
   btn.disabled = true;
   try {
     for (const id of ranked) if (!S.ours[id]) await backend().adoptGame(id);
+    await loadOld(); // the champion is worked out from every score in the season
+    if (S.liveFrom && S.oldState !== 'done') throw new Error('older scores couldn’t load');
     const change = nextSeason(S.season, S.past, S.rankedIds, ranked, S.allScores, G, today(), daysAgo(1));
     await backend().startSeason(change);
     $<HTMLDialogElement>('#seasonDlg').close();

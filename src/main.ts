@@ -4,9 +4,10 @@ import { parseInvite } from './core/groups';
 import { esc, slug } from './core/format';
 import type { Game, GameType, Period } from './core/types';
 import { backend, setBackend } from './data/backend';
+import { loadOld } from './data/history';
 import { loadSample, localBackend } from './data/sample';
 import { firebaseConfig } from './firebase-config';
-import { applyRanked, applyVis, G, iLike, favsOf, isRanked, S } from './state';
+import { applyRanked, applyVis, G, iLike, favsOf, isRanked, S, thisWeek } from './state';
 import { renderBoard, showResult } from './ui/boards';
 import { $, $$, calm, input, labelStackedTables, toast } from './ui/dom';
 import { confirmDeletePlayer, openDeletePlayer, renderFriends } from './ui/friends';
@@ -37,6 +38,27 @@ function renderAll() {
   renderGroupChip();
   renderGroup();
   renderTurnOn();
+  maybeOld();
+}
+
+/* ---------- Older scores (see src/data/history.ts) ---------- */
+
+/** Ranked's "Show older weeks and seasons" was tapped. */
+let olderRanked = false;
+
+/** Whether the screen showing now needs scores older than the live window: all-time numbers, 30 days, history. */
+function needsOld() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const long = (p: Period) => p === 'month' || p === 'all';
+  if (h.startsWith('stats') || h === 'friends' || h.startsWith('player-') || h === 'me') return true;
+  if (h === 'ranked') return olderRanked || (!thisWeek() && long(S.rperiod));
+  return (h === '' || h === 'boards' || h.startsWith('game-')) && long(S.period);
+}
+
+/** Load older scores when the screen needs them, then redraw. */
+function maybeOld() {
+  if (S.oldState === 'done' || !needsOld()) return;
+  loadOld().then((added) => added && renderAll());
 }
 
 /* ---------- Screens (hash routes) ---------- */
@@ -94,6 +116,7 @@ function route() {
     focusScore = false;
     requestAnimationFrame(focusScoreBox);
   }
+  maybeOld();
 }
 
 const go = (h: string) => {
@@ -192,17 +215,20 @@ function wireEvents() {
     b.addEventListener('click', () => {
       setPeriod(b.dataset.p as Period);
       renderBoard();
+      maybeOld();
     });
   for (const b of $$<HTMLButtonElement>('#sgTabs button'))
     b.addEventListener('click', () => {
       S.speriod = b.dataset.sp as Period;
       renderStats();
+      maybeOld();
     });
   $('#sgBack').addEventListener('click', () => go('stats'));
   for (const b of $$<HTMLButtonElement>('#rkTabs button'))
     b.addEventListener('click', () => {
       S.rperiod = b.dataset.rp as Period;
       renderRanked();
+      maybeOld();
     });
   for (const b of $$<HTMLButtonElement>('.ftabs button'))
     b.addEventListener('click', () => {
@@ -268,6 +294,12 @@ function wireEvents() {
     if (!t) return;
     const d = t.dataset;
     if (d.reload !== undefined) location.reload();
+    else if (d.older !== undefined) {
+      olderRanked = true;
+      t.disabled = true;
+      t.textContent = 'Loading…';
+      maybeOld();
+    }
     else if (d.add !== undefined) {
       $<HTMLFormElement>('#addForm').reset();
       input('#aName').value = d.add;

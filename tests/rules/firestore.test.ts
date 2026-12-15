@@ -3,7 +3,7 @@
 */
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where, writeBatch, type Firestore } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
 let env: RulesTestEnvironment;
@@ -268,6 +268,13 @@ describe('group games', () => {
 });
 
 describe('group scores', () => {
+  it('lets members read recent or older scores by date (the page only loads the days it needs)', async () => {
+    const scores = (who: string) => collection(as(who), `groups/${G}/scores`);
+    await assertSucceeds(getDocs(query(scores(ALICE), where('date', '>=', day(15)))));
+    await assertSucceeds(getDocs(query(scores(ALICE), where('date', '>=', day(40)), where('date', '<', day(15)))));
+    await assertFails(getDocs(query(scores(BOB), where('date', '>=', day(15)))));
+  });
+
   it('lets members post their own score for today or yesterday', async () => {
     await assertSucceeds(setDoc(doc(as(ALICE), gpath(G, ALICE, 'globle', day(0))), score(ALICE, 'globle', day(0), 3)));
     await assertSucceeds(setDoc(doc(as(ALICE), gpath(G, ALICE, 'globle', day(1))), score(ALICE, 'globle', day(1), 3)));
@@ -341,6 +348,8 @@ describe('the original hub, before and after the move', () => {
     await assertSucceeds(getDoc(doc(as(BOB), 'config/main')));
     await assertSucceeds(getDocs(collection(as(BOB), 'players')));
     await assertSucceeds(getDoc(doc(as(BOB), mine(ALICE, 'wordle', day(0)))));
+    await assertSucceeds(getDocs(query(collection(as(BOB), `scores/${ALICE}/e`), where('date', '>=', day(15)))));
+    await assertSucceeds(getDocs(query(collection(as(BOB), `scores/${ALICE}/e`), where('date', '<', day(15)))));
     await assertSucceeds(setDoc(doc(as(BOB), 'games/costcodle'), { from: 'bank', addedBy: BOB, at: 1 }));
     await assertSucceeds(updateDoc(doc(as(OWNER), 'config/main'), { ranked: ['wordle', 'globle'] }));
     await assertSucceeds(updateDoc(doc(as(OWNER), mine(ALICE, 'wordle', day(0))), { value: 1 }));

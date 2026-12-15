@@ -1,7 +1,7 @@
-import { collection, deleteDoc, deleteField, doc, getDocs, onSnapshot, setDoc, updateDoc, type Firestore } from 'firebase/firestore';
+import { collection, deleteDoc, deleteField, doc, getDocs, onSnapshot, query, setDoc, updateDoc, where, type Firestore, type QueryConstraint } from 'firebase/firestore';
 import { BANK } from '../core/games';
 import type { Game, PastSeason, Player, Score } from '../core/types';
-import { applyRanked, minePath, S, scoreId } from '../state';
+import { applyRanked, minePath, S, scoreId, setLiveMine, setLiveScores } from '../state';
 import type { Backend, ScoreDoc } from './backend';
 import { readPast, readSeason, readWeekly } from './read';
 
@@ -25,21 +25,18 @@ export function watchClassic(fs: Firestore, me: string, hooks: ClassicHooks) {
     if (!S.live) hooks.failed(why);
   };
 
-  // Each player's scores live in their own collection.
+  // Each player's scores live in their own collection. Only recent ones are watched (see src/data/history.ts).
   const perPlayer: Record<string, Score[]> = {};
   const subscribed = new Set<string>();
   const watchScores = (id: string) => {
     if (!id || subscribed.has(id)) return;
     subscribed.add(id);
     onSnapshot(
-      collection(fs, 'scores', id, 'e'),
+      query(collection(fs, 'scores', id, 'e'), where('date', '>=', S.liveFrom)),
       (snap) => {
-        perPlayer[id] = snap.docs
-          .map((d) => ({ ...(d.data() as ScoreDoc), uid: id }))
-          .filter((s) => s.game && s.date && typeof s.value === 'number')
-          .map((s) => ({ ...s, id: scoreId(s) }));
-        S.allScores = Object.values(perPlayer).flat();
-        S.mine = perPlayer[me] || [];
+        perPlayer[id] = readPlayer(id, snap.docs.map((d) => d.data()));
+        setLiveScores(Object.values(perPlayer).flat());
+        setLiveMine(perPlayer[me] || []);
         if (S.live) hooks.loaded();
       },
       () => {},
@@ -100,6 +97,17 @@ export function watchClassic(fs: Firestore, me: string, hooks: ClassicHooks) {
   );
 }
 
+/** One player's score docs, checked. */
+const readPlayer = (id: string, docs: unknown[]): Score[] =>
+  (docs as ScoreDoc[])
+    .map((d) => ({ ...d, uid: id }))
+    .filter((s) => s.game && s.date && typeof s.value === 'number')
+    .map((s) => ({ ...s, id: scoreId(s) }));
+
+/** Date limits for a one-time read of older scores. */
+export const dateRange = (since: string, before: string): QueryConstraint[] =>
+  since ? [where('date', '>=', since), where('date', '<', before)] : [where('date', '<', before)];
+
 const notYet = () => Promise.reject(new Error('Groups aren’t turned on yet'));
 
 /** Writes for the shared hub. */
@@ -127,6 +135,14 @@ export function classicBackend(fs: Firestore, uid: () => string): Backend {
     setWeekly: (w) =>
       updateDoc(doc(fs, 'config', 'main'), { weekly: w ? { start: w.start, rot: w.rot.map((g) => ({ g })) } : deleteField() }),
     startSeason: (c) => updateDoc(doc(fs, 'config', 'main'), { season: c.season, past: c.past, ranked: c.ranked }),
+    async loadOld(since, before) {
+      const ids = [...new Set([uid(), ...Object.keys(S.players)])];
+      const each = await Promise.all(
+        ids.map(async (id) => readPlayer(id, (await getDocs(query(collection(fs, 'scores', id, 'e'), ...dateRange(since, before)))).docs.map((d) => d.data()))),
+      );
+      const scores = each.flat();
+      return { scores, mine: scores.filter((s) => s.uid === uid()) };
+    },
     createGroup: notYet,
     joinGroup: notYet,
     switchGroup: notYet,
