@@ -4,7 +4,8 @@ import { KIND, LOWER } from '../core/games';
 import { dayRecap } from '../core/recap';
 import { RANKED_POINTS, rankedAwards, rankRows, type RankRow } from '../core/scoring';
 import type { Game } from '../core/types';
-import { canChange, G, isRanked, nameOf, rankedOn, S, thisWeek } from '../state';
+import { canChange, G, isRanked, nameOf, rankedOn, rankedWeekend, S, thisWeek } from '../state';
+import { winnerCard } from './winner';
 
 /** The Back button's text on a game's board: the screen it was opened from. */
 const BACK: Record<string, string> = { boards: 'All leaderboards', ranked: 'Ranked', games: 'Games', stats: 'Stats', friends: 'Friends' };
@@ -78,7 +79,8 @@ function resultFor(id: string): { html: string; drop: boolean } {
   if (rows.length === 1) return { html: box(`You’re the first to post ${g.name} today.`), drop: false };
   const tied = rows.filter((r) => r.rank === me.rank).length > 1;
   const place = (tied ? 'tied for ' : '') + ORD(me.rank);
-  const award = isRanked(id) ? rankedAwards(S.scores, isRanked, G, (s) => s.date === t && s.game === id).find((a) => a.s.uid === S.uid) : undefined;
+  const on = rankedOn(t);
+  const award = on(id) ? rankedAwards(S.scores, on, G, (s) => s.date === t && s.game === id).find((a) => a.s.uid === S.uid) : undefined;
   const pts = award ? ` · +${plural(award.pts, 'ranked point')}` : '';
   const lead = rows[0];
   const line = me.rank === 1 ? `You’re ${place} in ${g.name}${pts}` : `You’re ${place} in ${g.name}, ${gap(g, lead.v, me.v)} behind ${nameOf(lead.id)}${pts}`;
@@ -115,7 +117,11 @@ export function renderBoard() {
   $('#bTitle').textContent = boardG ? G(boardG)!.name : 'Leaderboards';
   const rank = $('#bRank');
   rank.hidden = !boardG || !isRanked(boardG);
-  rank.innerHTML = rank.hidden ? '' : `${RANK_CHIP} ${thisWeek() ? 'this week · ' : S.weekly ? '' : 'this season · '}1st earns ${RANKED_POINTS[0]} pts a day`;
+  rank.innerHTML = rank.hidden
+    ? ''
+    : rankedWeekend()
+      ? `${RANK_CHIP} this week · no ranked points at the weekend`
+      : `${RANK_CHIP} ${thisWeek() ? 'this week · ' : S.weekly ? '' : 'this season · '}1st earns ${RANKED_POINTS[0]} pts a day`;
   const url = boardG ? playUrl(G(boardG)!.url) : '';
   play.hidden = !url;
   if (url) {
@@ -138,6 +144,7 @@ export function renderBoard() {
     board.className = '';
     board.innerHTML =
       homeTip() +
+      winnerCard() +
       recapHtml() +
       '<div class="lists">' +
       ids

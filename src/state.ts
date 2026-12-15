@@ -57,7 +57,7 @@ export const S = {
 
   /* Screen state */
   period: 'today' as Period,
-  /** The Ranked tab's own period. In weekly mode 'week' means this Monday–Sunday. */
+  /** The Ranked tab's own period. In weekly mode 'week' means this Monday–Friday. */
   rperiod: 'today' as Period,
   /** The period on a game's stats page (#stats-<id>). */
   speriod: 'week' as Period,
@@ -90,10 +90,19 @@ export const isRanked = (id: string) => !!S.ours[id]?.ranked;
 /** This week's rotation week, when weekly Ranked has started. */
 export const thisWeek = () => weekOf(S.weekly, today());
 
-/** Whether a game was ranked on a given day: that week's games, the current season's, or a past season's. */
+/** Weekly Ranked is running and today is Saturday or Sunday: no ranked points today. */
+export const rankedWeekend = () => {
+  const wk = thisWeek();
+  return !!wk && today() > wk.end;
+};
+
+/**
+ * Whether a game earned ranked points on a given day: that week's games (Monday to Friday only),
+ * the current season's, or a past season's.
+ */
 export function rankedOn(date: string): (id: string) => boolean {
   const wk = weekOf(S.weekly, date);
-  if (wk) return (id) => wk.games.includes(id);
+  if (wk) return date > wk.end ? () => false : (id) => wk.games.includes(id);
   if (!S.season.start || date >= S.season.start) return (id) => S.rankedIds.includes(id);
   const p = S.past.find((x) => (!x.start || date >= x.start) && date <= x.end);
   return p ? (id) => p.ranked.includes(id) : () => false;
