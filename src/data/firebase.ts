@@ -2,13 +2,14 @@ import { initializeApp, type FirebaseOptions } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
 import { arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, onSnapshot, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { today } from '../core/dates';
+import { liveStart } from './history';
 import { withRetry } from '../core/retry';
 import { BANK, DEFAULT_RANKED, STARTERS } from '../core/games';
 import { cleanGroupName, codeProblem, copiesFor, emailProblem, normalizeCode, normalizeEmail, type GroupRef } from '../core/groups';
 import type { Game, PastSeason, Player, Score } from '../core/types';
-import { applyRanked, minePath, S, scoreId, scorePath } from '../state';
+import { applyRanked, minePath, S, scoreId, scorePath, setLiveMine, setLiveScores } from '../state';
 import type { Backend, ScoreDoc } from './backend';
-import { classicBackend, watchClassic } from './classic';
+import { classicBackend, dateRange, watchClassic } from './classic';
 import { moveOldHub, pool } from './migrate';
 import { readPast, readSeason, readWeekly } from './read';
 
@@ -72,6 +73,7 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
     if (started) return;
     started = true;
     S.uid = u.uid;
+    S.liveFrom = liveStart();
 
     // Your private profile. Make sure it has a name.
     const meRef = doc(fs, 'players', u.uid);
@@ -285,10 +287,11 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
       fail('The group’s game list couldn’t load.'),
     );
 
+    // Only recent scores are watched; older ones load when a screen needs them (see src/data/history.ts).
     onSnapshot(
-      collection(g, 'scores'),
+      query(collection(g, 'scores'), where('date', '>=', S.liveFrom)),
       (snap) => {
-        S.allScores = readScores(snap.docs.map((d) => d.data()));
+        setLiveScores(readScores(snap.docs.map((d) => d.data())));
         got.scores = true;
         loaded();
       },
@@ -297,9 +300,9 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
 
     // Your personal history (every score you've posted, in any group). Not needed to show the group.
     onSnapshot(
-      collection(fs, 'scores', me, 'e'),
+      query(collection(fs, 'scores', me, 'e'), where('date', '>=', S.liveFrom)),
       (snap) => {
-        S.mine = readScores(snap.docs.map((d) => ({ ...d.data(), uid: me })));
+        setLiveMine(readScores(snap.docs.map((d) => ({ ...d.data(), uid: me }))));
         if (S.live) hooks.changed();
       },
       () => {},
@@ -450,6 +453,13 @@ export function startFirebase(cfg: FirebaseOptions, hooks: FirebaseHooks, signIn
     setWeekly: (w) =>
       updateDoc(doc(fs, 'groups', S.gid), { weekly: w ? { start: w.start, rot: w.rot.map((g) => ({ g })) } : deleteField() }),
     startSeason: (c) => updateDoc(doc(fs, 'groups', S.gid), { season: c.season, past: c.past, ranked: c.ranked }),
+    async loadOld(since, before) {
+      const [g, m] = await Promise.all([
+        getDocs(query(collection(fs, 'groups', S.gid, 'scores'), ...dateRange(since, before))),
+        getDocs(query(collection(fs, 'scores', uid(), 'e'), ...dateRange(since, before))),
+      ]);
+      return { scores: readScores(g.docs.map((d) => d.data())), mine: readScores(m.docs.map((d) => ({ ...d.data(), uid: uid() }))) };
+    },
 
     async createGroup(raw, rawCode) {
       const name = cleanGroupName(raw);

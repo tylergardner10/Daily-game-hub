@@ -5,6 +5,7 @@ import { detectGame, parseScore } from '../core/parse';
 import { validateScore } from '../core/validate';
 import type { Score } from '../core/types';
 import { backend, type ScoreDoc } from '../data/backend';
+import { noteOldChange } from '../data/history';
 import { allIds, G, isRanked, nameOf, S, scoreId } from '../state';
 import { $, $$, input, RANK_CHIP, toast } from './dom';
 
@@ -231,6 +232,7 @@ export async function commit(p: Pending): Promise<string | null> {
   try {
     if (!S.ours[doc.game]) await backend().adoptGame(doc.game);
     await backend().saveScore(doc, replaces);
+    noteOldChange({ ...doc, id: scoreId(doc) }, replaces);
     resetForm();
     return doc.game;
   } catch (err) {
@@ -259,6 +261,7 @@ export async function del(b: HTMLButtonElement, sid: string) {
   if (!x) return;
   try {
     await backend().deleteScore(x);
+    noteOldChange(null, x);
     toast('Score deleted');
   } catch {
     toast('Couldn’t delete that score');

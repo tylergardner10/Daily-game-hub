@@ -31,6 +31,11 @@ export interface Backend {
   setWeekly(w: Weekly | null): Promise<void>;
   /** Admin only: close the current Ranked season and start the next one. */
   startSeason(change: SeasonChange): Promise<void>;
+  /**
+   * One-time read of older scores: the group's and your own history, dated from `since` ('' = the start)
+   * up to but not including `before`. See src/data/history.ts.
+   */
+  loadOld(since: string, before: string): Promise<{ scores: Score[]; mine: Score[] }>;
 
   /* ---------- Groups ---------- */
   /** Make a group (you're its admin) with a code nobody else uses, and switch to it. */

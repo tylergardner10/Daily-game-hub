@@ -36,10 +36,19 @@ export const S = {
   ours: {} as Record<string, Game>,
   /** Games the group added that aren't in the bank. */
   custom: {} as Record<string, Game>,
-  /** Every score in the group. */
+  /**
+   * Every score in the group that has been loaded: the live recent ones (from `liveFrom`), plus older
+   * ones once a screen that needs them has loaded them (`oldState` 'done'). See src/data/history.ts.
+   */
   allScores: [] as Score[],
-  /** The signed-in player's personal history: every score they ever posted, in any group. */
+  /** The signed-in player's personal history: every score they ever posted, in any group (same loading as allScores). */
   mine: [] as Score[],
+  /** First date loaded live on every visit; older scores load only when needed. '' = everything is loaded (example data). */
+  liveFrom: '',
+  /** Scores before `liveFrom`, once loaded. */
+  old: [] as Score[],
+  oldMine: [] as Score[],
+  oldState: 'none' as 'none' | 'done',
   /** The scores the signed-in player may see (see applyVisibility). */
   scores: [] as Score[],
   hiddenToday: {} as Record<string, number>,
@@ -116,6 +125,30 @@ export const canChange = (s: Score) => S.isOwner || (s.uid === S.uid && s.date >
 
 /** The games ranked right now: this week's rotation games once weekly Ranked has started, else the season's. */
 export const currentRanked = () => thisWeek()?.games || S.rankedIds;
+
+/* Scores: the live recent ones plus the older ones (see src/data/history.ts). */
+let liveScores: Score[] = [];
+let liveMine: Score[] = [];
+
+/** The live listener's scores (dates from `liveFrom`). */
+export function setLiveScores(list: Score[]) {
+  liveScores = list;
+  S.allScores = S.old.length ? [...S.old, ...list] : list;
+}
+
+/** The live listener's part of your own history. */
+export function setLiveMine(list: Score[]) {
+  liveMine = list;
+  S.mine = S.oldMine.length ? [...S.oldMine, ...list] : list;
+}
+
+/** Scores before `liveFrom`, once loaded. */
+export function setOld(scores: Score[], mine: Score[]) {
+  S.old = scores;
+  S.oldMine = mine;
+  S.allScores = [...scores, ...liveScores];
+  S.mine = [...mine, ...liveMine];
+}
 
 export function applyRanked() {
   const ids = currentRanked();
