@@ -29,6 +29,8 @@ A Vite + TypeScript app (vanilla TS, no UI framework). The `firebase` npm packag
 - `netlify.toml`: build with `npm run build`, publish `dist/`.
 - `public/`: copied to the site as-is: the icon (`favicon.svg`, an orange podium with a crown on charcoal; PNGs `apple-touch-icon.png` 180, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`) and `manifest.webmanifest` (`display: browser`, so a home-screen icon opens the normal browser and keeps the sign-in). To redraw the PNGs, change the shapes in `favicon.svg` and redraw them to match.
 - `README.md`: short human-facing notes.
+- `ROADMAP.md`: Tyler's roadmap (Next up, the ideas backlog, his to-dos, ideas he decided against, recently done). Add new ideas there as they come up and move finished items to Done; Tyler picks what's next.
+- `.claude/agents/`: Tyler's agent team: `ui-designer` (design reviews and polish), `qa-tester` (checks a change before merge; reports, never fixes), `site-health-check` (checks the live site from outside; reports only), `game-scout` (finds and adds games, suggests weekly Ranked rotations).
 
 To run locally: `npm install`, then `npm run dev` and open http://localhost:5173. Add `?demo` for example data without sign-in. Google sign-in only works on Firebase authorized domains (`localhost` is authorized by default; check if it fails). Before committing, run `npm test` and `npm run build`.
 
